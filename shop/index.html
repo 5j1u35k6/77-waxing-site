@@ -56,7 +56,7 @@
   <link rel="stylesheet" href="./select-home.css?v=20261125-review1">
   <link rel="stylesheet" href="./select-product-page.css?v=20261124-series2">
   <link rel="stylesheet" href="./select-ai.css?v=20261123-select2">
-  <link rel="stylesheet" href="./skin-quiz.css?v=20261130-quiz1">
+  <link rel="stylesheet" href="./skin-quiz.css?v=20261130-quiz2">
   <link rel="stylesheet" href="./select-checkout-mini.css?v=20261124-mini1">
   <link rel="stylesheet" href="./brand-wordmark.css?v=20261125-brand1">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js" crossorigin></head>
@@ -161,25 +161,10 @@
         </div>
       </section>
 
-      <section class="select-section select-ai" id="select-ai" aria-labelledby="select-ai-title" data-ai-endpoint="https://77select-care.max19450.workers.dev/v1/chat">
+      <section class="select-section select-ai" id="select-ai" aria-labelledby="select-ai-title">
         <div class="select-ai-intro">
           <h2 id="select-ai-title">AI 保養問答</h2>
           <p>選擇想了解的保養主題，回答幾個問題，就能取得適合你的保養建議。</p>
-          <button class="select-ai-quiz-link" type="button" data-skin-quiz-jump>先做肌膚小測驗（免登入）↓</button>
-        </div>
-        <div class="select-ai-panel">
-          <div class="select-ai-gate">
-            <p data-ai-auth-status role="status">正在確認會員狀態…</p>
-            <button class="select-link-button" type="button" data-ai-sign-in hidden>登入會員</button>
-            <button class="select-link-button" type="button" data-ai-retry hidden>重新連線</button>
-          </div>
-          <div data-ai-conversation hidden>
-            <div class="select-ai-guide" data-ai-guide></div>
-            <div class="select-ai-log" role="log" aria-label="保養問答紀錄" aria-live="polite" tabindex="0" data-ai-log hidden></div>
-            <p class="select-ai-privacy">選擇的答案會傳給 AI，以提供日常保養建議。</p>
-            <p class="select-ai-status" role="status" data-ai-status hidden></p>
-          </div>
-          <noscript><p>請開啟瀏覽器的 JavaScript，才能使用 AI 保養問答。</p></noscript>
         </div>
         <div class="sq" id="select-skin-quiz" data-skin-quiz aria-labelledby="select-skin-quiz-title" role="region">
           <div class="sq-band">
@@ -419,7 +404,6 @@
   <script type="module" src="./promotion-storefront.js?v=20261124-cart-stability"></script>
   <script type="module" src="./checkout-submit-fix.js?v=20261026-audit1"></script>
   <script type="module" src="./cart-summary-polish.js?v=20261124-cart-stability"></script>
-  <script type="module" src="./select-ai.js?v=20261124-series1"></script>
   <script src="./skin-quiz.js?v=20261130-quiz1" defer></script>
 </body>
 </html>
