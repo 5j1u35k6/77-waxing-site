@@ -1,6 +1,6 @@
 import { allProducts, catalogCategories, catalogCategory, categoryFromCollectionKey, filterProducts } from "./series.js?v=20261124-series1";
 import { collectionHref, enableStoreNavigation, storeHomeHref, storeRoute } from "./select-routes.js?v=20261124-speed2";
-import { renderSelectCatalogSlogan, renderSelectHomeSettings } from "./select-home-content.js?v=20261125-review1";
+import { renderSelectCatalogSlogan, renderSelectHomeProducts, renderSelectHomeSettings } from "./select-home-content.js?v=20261125-review1";
 import { setStorePageMetadata } from "./seo.js?v=20261125-brand1";
 import { initialPublicCatalog, initialPublicHomeSettings, readPublicShopProduct } from "./initial-products.js?v=20261124-series-ready";
 import { catalogPriceText, compareProducts, normalizeVariants, primaryImage } from "./select-catalog-model.js?v=20261124-series-ready";
@@ -151,6 +151,18 @@ window.addEventListener("77select:catalog-unavailable", () => {
   }
 });
 initialPublicHomeSettings.then((settings) => applyStoreHomeSettings(settings));
+// Paint the featured cards from the lightweight catalog and bundled thumbnails
+// instead of waiting for the Firebase SDK and every product photo.
+Promise.all([initialPublicCatalog, initialPublicHomeSettings, initialMarket]).then(async ([rows, settings, market]) => {
+  const ids = settings?.homeContent?.featuredProductIds;
+  if (!rows || !Array.isArray(ids) || catalogReady) return;
+  const featured = rows.filter((product) => ids.slice(0, 3).includes(product.id));
+  const cards = (await Promise.all(featured.map(loadCard))).filter(Boolean);
+  if (catalogReady) return;
+  renderSelectHomeProducts(cards.map((product) => ({
+    id: product.id, name: product.name, imageUrl: product.imageUrl, priceText: catalogPriceText(product, market),
+  })));
+});
 initialPublicCatalog.then((products) => {
   if (!products || storeRoute.view !== "shop") return;
   const warmed = new Set();
