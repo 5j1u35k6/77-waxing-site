@@ -23,7 +23,7 @@ async function unitTests() {
   assert.equal(series.seriesSlogan('all'), '', 'only the individual series display slogans');
   const heroHtml = read('shop/index.html');
   assert.doesNotMatch(heroHtml, /把日常保養需要的，簡單整理給你/);
-  assert.match(heroHtml, /<h1 id="hero-title">77select<\/h1>/);
+  assert.match(heroHtml, /<h1 id="hero-title"[^>]*>77select<\/h1>/);
   assert.match(heroHtml, /\.shop-hero-pending #hero-title\{visibility:hidden\}/);
   const heroBootstrap = heroHtml.match(/<script id="shop-hero-loading">([\s\S]*?)<\/script>/)[1];
   const heroDefaults = part('shop/app.js', 'const DEFAULT_SETTINGS =', 'const STATUS =');
@@ -332,7 +332,7 @@ async function browserTests() {
       const marketBadge = page.getByLabel('目前地區：台灣', { exact: true });
       await marketBadge.waitFor({ state: 'visible' });
       assert.ok(await marketBadge.evaluate(el => el.previousElementSibling?.dataset.tab === 'contact'), 'market badge follows contact in the header');
-      assert.ok(await page.locator('.select-hero').evaluate(hero => hero.getBoundingClientRect().bottom >= innerHeight - 1), 'hero fills the first screen under the header');
+      assert.ok(await page.locator('.everyday-hero').evaluate(hero => hero.getBoundingClientRect().bottom >= innerHeight - 1), 'hero fills the first screen under the header');
       assert.ok(await page.locator('#cart-count').evaluate(badge => {
         badge.textContent = '10';
         const bounds = badge.getBoundingClientRect();

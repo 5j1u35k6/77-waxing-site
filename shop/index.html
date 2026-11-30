@@ -59,10 +59,64 @@
   <link rel="stylesheet" href="./skin-quiz.css?v=20261130-quiz2">
   <link rel="stylesheet" href="./select-checkout-mini.css?v=20261124-mini1">
   <link rel="stylesheet" href="./brand-wordmark.css?v=20261125-brand1">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js" crossorigin></head>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js" crossorigin><style id="select-everyday-design">
+.everyday-hero{width:100%;background:#241915}
+.everyday-hero a,.everyday-hero img{display:block;width:100%}
+.everyday-hero img{height:auto}
+
+.shop-nav.select-header{background:#eee8dc!important;color:#392b23!important;border-bottom:1px solid rgba(57,43,35,.12)}
+.shop-nav.select-header a,.shop-nav.select-header button,.shop-nav.select-header svg,.shop-nav.select-header .market-badge{color:#392b23!important}
+.shop-nav.select-header{position:relative;display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:131px;padding:43px 0 0!important;overflow:visible!important}
+.shop-nav.select-header .shop-brand.select-brand-image{position:absolute!important;left:50%;top:43px;transform:translateX(-50%);z-index:5;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;width:160px;height:116px;padding:7px 0 0!important;margin:0!important;flex:none;line-height:1;overflow:visible;background:#eee8dc;border-radius:0 0 69px 69px;box-shadow:none;text-decoration:none}
+.shop-nav.select-header .shop-brand.select-brand-image .select-logo-symbol{width:46px;height:61px;display:block;background:#a65331;border-radius:0;overflow:hidden;mask:url("./77select-mark.png?v=20261130-everyday1") center/contain no-repeat;-webkit-mask:url("./77select-mark.png?v=20261130-everyday1") center/contain no-repeat}
+.shop-nav.select-header .shop-brand.select-brand-image img{display:none!important}
+.shop-nav.select-header .shop-brand.select-brand-image .select-logo-wordmark{margin-top:2px;color:#96502f;font:11px Georgia,"Times New Roman",serif;letter-spacing:.25em;padding-left:.25em}
+.shop-nav.select-header .select-nav{position:relative;z-index:6;width:100%;min-height:88px;display:flex!important;align-items:center;justify-content:space-between;padding:0 30px!important}.shop-nav.select-header .select-nav>*:nth-child(2){margin-right:auto}.shop-nav.select-header .select-nav>*:nth-child(3){margin-left:auto}
+@media(max-width:820px){.shop-nav.select-header{min-height:115px;padding:38px 0 0!important}.shop-nav.select-header .shop-brand.select-brand-image{top:38px;width:160px;height:108px;padding-top:6px!important;border-radius:0 0 80px 80px}.shop-nav.select-header .shop-brand.select-brand-image .select-logo-symbol{width:39px;height:52px}.shop-nav.select-header .shop-brand.select-brand-image .select-logo-wordmark{font-size:10px;letter-spacing:.25em;padding-left:.25em}.shop-nav.select-header .select-nav{gap:8px;width:100%;min-height:77px;justify-content:space-between;padding:0 14px!important}.shop-nav.select-header .select-nav>*:nth-child(2){margin-right:auto}.shop-nav.select-header .select-nav>*:nth-child(3){margin-left:auto}}
+.select-home .select-about{background:#f7f1e9!important;color:#513d32!important;padding:78px 24px 84px!important;text-align:center;border:0!important}
+.select-home .select-about h2{margin:0 0 30px!important;font:500 15px/1.4 Arial,"PingFang TC","Microsoft JhengHei",sans-serif!important;letter-spacing:.24em!important;color:#806959!important}
+.select-home .about-story-copy{max-width:790px;margin:0 auto!important}
+.select-home .about-story-copy h3{margin:0!important;font-family:Arial,"PingFang TC","Microsoft JhengHei",sans-serif!important;font-size:clamp(25px,3vw,34px)!important;line-height:1.5!important;font-weight:700!important;letter-spacing:.07em!important;color:#30221b!important}
+.select-home .select-about-rule{display:block;width:58px;height:4px;margin:31px auto 35px;background:#c58a55}
+.select-home .about-story-copy p{margin:0!important;font-family:Arial,"PingFang TC","Microsoft JhengHei",sans-serif!important;font-size:17px!important;font-weight:400!important;line-height:2.15!important;letter-spacing:.045em!important;color:#65554a!important}
+@media(max-width:600px){.select-home .select-about{padding:61px 25px 66px!important}.select-home .select-about h2{margin-bottom:24px!important;font-size:13px!important}.select-home .about-story-copy h3{font-size:23px!important;line-height:1.5!important;letter-spacing:.06em!important}.select-home .select-about-rule{margin:24px auto 27px}.select-home .about-story-copy p{font-size:15px!important;line-height:2.05!important;letter-spacing:.035em!important}.about-desktop-break{display:none}}
+.select-announcement{position:absolute;left:0;right:0;top:0;height:43px;display:flex;align-items:center;justify-content:center;background:#654638;color:#f7efe6;font-size:12px;letter-spacing:.18em;text-align:center}
+@media(max-width:820px){.select-announcement{height:38px;font-size:10px;letter-spacing:.11em}}
+
+/* Final header composition: clear the inherited storefront wordmark and draw one centered mark. */
+header.shop-nav.select-header{position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;min-height:88px!important;height:auto!important;padding:0!important;overflow:visible!important;background:#f4ece2!important}
+header.shop-nav.select-header .select-announcement{display:none!important}
+header.shop-nav.select-header #select-logo-center{position:absolute!important;left:50%!important;top:0!important;transform:translateX(-50%)!important;z-index:10!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;width:160px!important;height:116px!important;padding:7px 0 0!important;margin:0!important;flex:none!important;overflow:hidden!important;background:#f4ece2!important;background-image:none!important;border:0!important;border-radius:0 0 80px 80px!important;box-shadow:none!important;line-height:1!important;text-decoration:none!important}
+header.shop-nav.select-header #select-logo-center:before{content:""!important;display:block!important;width:46px!important;height:61px!important;flex:none!important;background:#a65331!important;-webkit-mask:url("./77select-mark.png?v=20261130-everyday1") center/contain no-repeat!important;mask:url("./77select-mark.png?v=20261130-everyday1") center/contain no-repeat!important}
+header.shop-nav.select-header #select-logo-center:after{content:"77select"!important;display:block!important;margin-top:2px!important;color:#96502f!important;font:11px Georgia,"Times New Roman",serif!important;letter-spacing:.25em!important;padding-left:.25em!important}
+header.shop-nav.select-header #select-logo-center>*{display:none!important}
+header.shop-nav.select-header .select-nav{position:relative!important;inset:auto!important;z-index:7!important;display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;min-height:88px!important;height:88px!important;padding:0 30px!important;margin:0!important;background:transparent!important}
+header.shop-nav.select-header .select-nav>*:nth-child(2){margin-right:auto!important}
+header.shop-nav.select-header .select-nav>*:nth-child(3){margin-left:auto!important}
+@media(max-width:820px){header.shop-nav.select-header{min-height:77px!important;padding-top:0!important}header.shop-nav.select-header .select-announcement{display:none!important}header.shop-nav.select-header #select-logo-center{top:0!important;width:160px!important;height:108px!important;padding-top:6px!important;border-radius:0 0 80px 80px!important}header.shop-nav.select-header #select-logo-center:before{width:42px!important;height:55px!important}header.shop-nav.select-header #select-logo-center:after{font-size:10px!important}header.shop-nav.select-header .select-nav{min-height:77px!important;height:77px!important;padding:0 14px!important;gap:8px!important}}
+
+
+/* 77select: the motto is the first row, above the navigation. */
+body > .select-announcement{position:relative!important;inset:auto!important;z-index:20!important;display:flex!important;width:100%!important;height:44px!important;min-height:44px!important;align-items:center!important;justify-content:center!important;padding:8px 16px!important;margin:0!important;box-sizing:border-box!important;background:#a65331!important;color:#fff5e9!important;font-size:12px!important;letter-spacing:.16em!important;line-height:1.5!important;text-align:center!important}
+header.shop-nav.select-header{position:relative!important;inset:auto!important;min-height:88px!important;height:88px!important;padding:0!important}
+header.shop-nav.select-header .select-announcement{display:none!important}
+header.shop-nav.select-header #select-logo-center{left:50%!important;top:0!important;width:138px!important;height:88px!important;padding:0!important;justify-content:center!important;border-radius:0!important;background:transparent!important;filter:none!important;box-shadow:none!important}
+header.shop-nav.select-header #select-logo-center:before{width:44px!important;height:57px!important}
+header.shop-nav.select-header #select-logo-center:after{margin-top:2px!important;font-size:10px!important;letter-spacing:.22em!important;padding-left:0!important;text-align:center!important}
+@media(max-width:820px){body > .select-announcement{height:40px!important;min-height:40px!important;padding:7px 12px!important;font-size:10px!important;letter-spacing:.1em!important}header.shop-nav.select-header{width:100vw!important;max-width:100vw!important;margin-left:calc(50% - 50vw)!important;box-sizing:border-box!important;min-height:77px!important;height:77px!important;padding:0!important}header.shop-nav.select-header #select-logo-center{position:absolute!important;left:50%!important;right:auto!important;top:0!important;transform:translateX(-50%)!important;margin:0!important;width:116px!important;height:77px!important;padding:0!important;justify-content:center!important;border-radius:0!important;background:transparent!important;filter:none!important;box-shadow:none!important}header.shop-nav.select-header #select-logo-center:before{width:37px!important;height:49px!important}header.shop-nav.select-header #select-logo-center:after{margin-top:2px!important;font-size:8px!important;letter-spacing:.2em!important;padding-left:0!important;text-align:center!important}}
+
+
+/* Keep the brand centered independently from the navigation controls. */
+header.shop-nav.select-header{width:100vw!important;max-width:none!important;margin-left:calc(50% - 50vw)!important;box-sizing:border-box!important}
+header.shop-nav.select-header .select-member{display:none!important}
+header.shop-nav.select-header #select-logo-center{left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important;align-items:center!important;text-align:center!important}
+
+</style><style>.everyday-hero{position:relative}.everyday-hero .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.everyday-hero img{aspect-ratio:941/1672;object-fit:cover}@media(min-width:821px){.everyday-hero a{width:fit-content;margin:0 auto}.everyday-hero img{width:auto;height:calc(100vh - 132px);min-height:560px;max-height:1100px}}</style>
+</head>
 <body class="select-store">
+  <div class="select-announcement">找到適合自己的保養，比買很多更重要</div>
   <header class="shop-nav select-header">
-    <a class="shop-brand select-brand-lockup" href="./" data-shop-home-link aria-label="77select 首頁"><img src="./77select-wordmark.svg?v=20261125-brand1" alt="77select" width="222" height="64"></a>
+    <a id="select-logo-center" class="shop-brand select-brand-image select-arc-brand" href="./" data-shop-home-link aria-label="77select 首頁"><span class="select-logo-symbol"><img src="./77select-mark.png?v=20261130-everyday1" width="140" height="193" alt=""></span><span class="select-logo-wordmark">77select</span></a>
     <nav class="select-nav" aria-label="77 Select 主選單">
       <a class="select-nav-text on" href="./" data-shop-home-link data-select-nav="shop" aria-current="page">首頁</a>
       <a class="select-nav-text" href="./?collection=all" data-shop-collection="all" data-select-nav="products">更多商品</a>
@@ -84,21 +138,18 @@
 
   <main>
     <div class="select-home" data-view="shop">
-      <section class="select-hero" aria-labelledby="hero-title">
-        <div class="select-hero-media">
-          <img src="./select-studio-hero.jpg" width="1122" height="1402" alt="無香修護乳液、前導精華水與全能奇蹟油的棚拍合照" loading="lazy" fetchpriority="high">
-        </div>
-        <div class="select-hero-content">
-          <p class="select-hero-brand select-brand-lockup"><img src="./77select-wordmark.svg?v=20261125-brand1" alt="77select" width="222" height="64"></p>
-          <span id="hero-eyebrow" hidden></span>
-          <h1 id="hero-title">77select</h1>
-          <p id="hero-description" hidden></p>
-          <a id="hero-shop" class="select-link-button" href="./?collection=all" data-shop-collection="all">探索商品</a>
-        </div>
+      <section class="everyday-hero" aria-labelledby="hero-title">
+        <h1 id="hero-title" class="sr-only">77select</h1>
+        <a href="./?collection=all" data-shop-collection="all" aria-label="探索 77select 商品"><picture><source media="(max-width:720px)" srcset="./77select-everyday-720.webp?v=20261130-everyday1"><img src="./77select-everyday.webp?v=20261130-everyday1" width="941" height="1672" alt="銀色按壓瓶與手背上的精華水，77 SELECT, EVERYDAY，款款心動，瓶瓶用空。" fetchpriority="high"></picture></a>
       </section>
 
       <section class="select-section select-about" aria-labelledby="select-about-title">
-        <h2 id="select-about-title" lang="en">ABOUT 77 Select</h2>
+        <h2 id="select-about-title" lang="en">ABOUT 77SELECT</h2>
+        <div class="about-story-copy">
+          <h3>從 9 年的肌膚困擾出發</h3>
+          <span class="select-about-rule" aria-hidden="true"></span>
+          <p>走過長時間的親身摸索，我開始重新認識日常保養。<br class="about-desktop-break">77select 將這些體會整理成清楚、實用的保養提案，讓保養回歸簡單，也讓每一次選擇更有方向。</p>
+        </div>
         <div class="select-about-content"></div>
       </section>
 
