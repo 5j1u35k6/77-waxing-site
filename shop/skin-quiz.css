@@ -1,4 +1,5 @@
 /* 77select 肌膚小測驗（AI 保養問答區塊內） */
+.select-section.select-ai{grid-template-columns:minmax(0,1fr);gap:clamp(20px,3vw,32px)}
 .select-section.select-ai .sq{grid-column:1 / -1}
 .sq{
   --sq-band:#b9a291; --sq-band-ink:#3f342d; --sq-band-soft:#5b4c41; --sq-cream:#fbf3e6; --bg:#f7f1e8; --paper:#fffaf4; --ink:#3b2a22;
