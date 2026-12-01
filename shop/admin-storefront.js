@@ -2,7 +2,7 @@
 // 每個商品的前台文字／圖片／搭配，以及建立設計稿裡的組合商品。
 import { getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { addDoc, collection, doc, getDoc, getFirestore, onSnapshot, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { collection, doc, getDoc, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { FAQ, GIFTS, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS } from "./store/catalog.js?v=20261201-store1";
 import { DETAILS } from "./store/details.js?v=20261201-store1";
 import { normalizeVariants, variantGiftPoints } from "./store/pricing.js?v=20261201-store1";
@@ -113,88 +113,212 @@ function basicPanel() {
       ${chk("sf-gifts", s.giftsEnabled !== false, "開放購物車自選贈品（每瓶正裝 1 點）")}
       <div class="field"><label>多少錢算 1 點（預設 1380，大瓶會自動算多點）</label><input id="sf-pointprice" type="number" min="1" value="${num(s.pointPrice) || 1380}"></div>
     </div>
-    <p class="sf-help">7-11／全家運費、自取、付款方式仍在「商店設定」頁籤。首頁「關於」文字仍在「首頁」頁籤。</p>
+    <p class="sf-help">7-11／全家運費、自取、付款方式在「商店設定」頁籤。</p>
   </details>`;
 }
 function listPanel(key, title, sub, help, open = false) {
   return `<details class="panel sf-panel" ${open ? "open" : ""}><summary><b>${title}</b><span>${sub}</span></summary><p class="sf-help">${help}</p>${rowsHtml(key, COLS[key], currentRows()[key])}</details>`;
 }
-function productPanel() {
-  const list = [...products].sort((a, b) => (PRODUCTS[slugOf(a)]?.sort ?? 999) - (PRODUCTS[slugOf(b)]?.sort ?? 999));
-  const p = products.find((x) => x.id === editing);
-  return `<details class="panel sf-panel" ${editing ? "open" : ""}><summary><b>商品前台內容</b><span>名稱、標籤、介紹、圖片、搭配、贈品點數</span></summary>
-    <p class="sf-help">價格、規格、庫存、上下架請在「商品」頁籤修改。這裡只管前台怎麼呈現；欄位留白就會用新版設計的預設內容。</p>
-    <div class="field"><label>選擇商品</label><select id="sf-product"><option value="">— 選一個商品 —</option>${list.map((x) => `<option value="${esc(x.id)}" ${x.id === editing ? "selected" : ""}>${esc(x.name)}${x.active === false ? "（下架）" : ""}</option>`).join("")}</select></div>
-    ${p ? productForm(p) : ""}
-  </details>`;
+
+/* ---------- 前台樣子的商品編輯 ---------- */
+const SEED_PREFIX = "select-";
+const OIL = { id: "AHZlpxLifX5PLZ4xXogl", variant: "cd2b8a0f-dd22-489d-bc68-6c1df35beb63", capacity: "30ml" };
+let tab = "products", slide = 0, loaded = {}, autoRan = false, gotProducts = false, gotShop = false;
+const money = (n) => "NT$" + num(n).toLocaleString("en-US");
+const nameOf = (p) => p.store?.name || PRODUCTS[slugOf(p)]?.name || p.name || "未命名商品";
+function slidesOf(p) {
+  const s = p.store || {}, def = PRODUCTS[slugOf(p)] || {};
+  if (Array.isArray(s.slides) && s.slides.length) return s.slides;
+  if (def.slides?.length) return def.slides.map((x) => absImg(x.src));
+  const media = (Array.isArray(p.media) ? p.media : []).map((m) => m?.url).filter(Boolean);
+  return media.length ? media : p.imageUrl ? [p.imageUrl] : [];
 }
-function productForm(p) {
-  const s = p.store || {};
-  const slug = slugOf(p);
-  const def = PRODUCTS[slug] || {};
+function groupOf(p) {
+  const s = p.store || {}, def = PRODUCTS[slugOf(p)] || {};
+  if (p.active === false) return "off";
+  if (s.hidden) return "hidden";
+  if (s.bundle ?? def.bundle) return "bundle";
+  const cats = Array.isArray(s.cats) && s.cats.length ? s.cats : def.cats || [];
+  return cats.includes("face") ? "face" : cats.includes("body") ? "body" : "face";
+}
+function cardHtml(p) {
+  const vs = normalizeVariants(p), img = slidesOf(p)[0];
+  const stock = vs.reduce((sum, v) => sum + v.stock, 0);
+  const low = vs.some((v) => v.stock <= 3);
+  const state = p.active === false ? "下架中" : p.store?.hidden ? "前台隱藏" : stock ? "上架中" : "已售完";
+  return `<button type="button" class="sfv-card" data-edit="${esc(p.id)}">
+    <span class="sfv-pimg">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<i>${esc(nameOf(p).slice(0, 2))}</i>`}</span>
+    <span class="sfv-pinfo"><small>${esc(p.store?.catLabel || PRODUCTS[slugOf(p)]?.catLabel || p.category || "")}</small><b>${esc(nameOf(p))}</b>
+    <span class="sfv-price">${money(Math.min(...vs.map((v) => v.priceTWD)))}${vs.length > 1 ? " 起" : ""}</span>
+    <em class="${p.active === false || !stock ? "off" : low ? "low" : ""}">${state}・庫存 ${stock}${low && stock ? "（有規格快沒了）" : ""}</em></span>
+  </button>`;
+}
+function missingSeeds() { return Object.entries(PRODUCTS).filter(([slug, d]) => !d.fid && !products.some((p) => slugOf(p) === slug)); }
+function gridView() {
+  const groups = [["bundle", "明星組合"], ["face", "臉部保養"], ["body", "身體保養"], ["hidden", "前台隱藏"], ["off", "下架中"]];
+  const sorted = [...products].sort((a, b) => num(a.store?.sort ?? PRODUCTS[slugOf(a)]?.sort ?? 999) - num(b.store?.sort ?? PRODUCTS[slugOf(b)]?.sort ?? 999));
+  const missing = missingSeeds();
+  return `<p class="sfv-lead">跟前台一樣的商品卡片，點一下就能改名稱、價格、庫存、圖片和介紹。</p>
+    ${missing.length ? `<div class="sfv-note">還有 ${missing.length} 個新版商品沒建立（${missing.map(([, d]) => esc(d.name)).join("、")}），正在自動建立…若一直停在這裡，請到「基本設定」按建立。</div>` : ""}
+    ${groups.map(([key, label]) => {
+      const list = sorted.filter((p) => groupOf(p) === key);
+      return list.length ? `<section class="sfv-group"><h3>${label}<small>${list.length} 個</small></h3><div class="sfv-grid">${list.map(cardHtml).join("")}</div></section>` : "";
+    }).join("")}`;
+}
+function editorView(p) {
+  const s = p.store || {}, slug = slugOf(p), def = PRODUCTS[slug] || {};
   const cats = Array.isArray(s.cats) && s.cats.length ? s.cats : def.cats || [];
   const bundle = Boolean(s.bundle ?? def.bundle);
   const pairs = Array.isArray(s.pairs) ? s.pairs : (PAIRS[slug] || []).map(([ps, v, why]) => ({ slug: ps, v, why }));
-  const variants = normalizeVariants(p);
-  return `<div class="sf-product" data-id="${esc(p.id)}">
-    <div class="settings-grid">
-      <div class="field"><label>前台網址代號（網址 #後面那段，只用英文小寫和 -）</label><input id="sfp-slug" value="${esc(s.slug || slug)}" pattern="[a-z0-9-]+"></div>
-      <div class="field"><label>前台顯示名稱</label><input id="sfp-name" value="${esc(s.name || def.name || p.name)}"></div>
-      <div class="field"><label>分類標籤文字（例如：臉部・身體）</label><input id="sfp-catlabel" value="${esc(s.catLabel || def.catLabel || "")}"></div>
-      <div class="field"><label>出現在哪些分類</label><div class="sf-checks">
-        <label class="check-line"><input type="checkbox" data-cat="face" ${cats.includes("face") ? "checked" : ""}><span>臉部保養</span></label>
-        <label class="check-line"><input type="checkbox" data-cat="body" ${cats.includes("body") ? "checked" : ""}><span>身體保養</span></label>
-        <label class="check-line"><input type="checkbox" id="sfp-bundle" ${bundle ? "checked" : ""}><span>這是組合（放在明星組合、不累積點數）</span></label>
-        <label class="check-line"><input type="checkbox" id="sfp-hidden" ${s.hidden ? "checked" : ""}><span>先不要在新版前台顯示</span></label></div></div>
-      <div class="field"><label>標籤（用逗號分開）</label><input id="sfp-tags" value="${esc((Array.isArray(s.tags) && s.tags.length ? s.tags : def.tags || []).join("，"))}"></div>
-      <div class="field"><label>卡片短語</label><input id="sfp-badge" value="${esc(s.badge ?? def.badge ?? "")}"></div>
-      <div class="field"><label>角標（例如：🔥 熱銷 No.1）</label><input id="sfp-hot" value="${esc(s.hot ?? def.hot ?? "")}"></div>
-      <div class="field"><label>排列順序（數字小的在前）</label><input id="sfp-sort" type="number" value="${esc(s.sort ?? def.sort ?? "")}"></div>
-      <div class="field"><label>組合附贈（例如：C粉 試用瓶）</label><input id="sfp-gift" value="${esc(s.bundleGift ?? def.gift ?? "")}"></div>
-      <div class="field"><label>組合原價（顯示「省多少」用）</label><input id="sfp-original" type="number" min="0" value="${esc(s.original ?? def.original ?? "")}"></div>
-      <div class="field wide"><label>商品圖片網址（一行一張；留白用預設圖片，再沒有就用「商品」頁籤上傳的圖）</label><textarea id="sfp-slides" rows="3">${esc((Array.isArray(s.slides) ? s.slides : []).join("\n"))}</textarea></div>
+  const variants = normalizeVariants(p), imgs = slidesOf(p);
+  const legacy = !Array.isArray(p.variants) || !p.variants.length;
+  loaded = Object.fromEntries(variants.map((v) => [v.id, v.stock]));
+  slide = Math.min(slide, Math.max(0, imgs.length - 1));
+  const tags = Array.isArray(s.tags) && s.tags.length ? s.tags : def.tags || [];
+  return `<div class="sfv-edit" data-id="${esc(p.id)}">
+    <div class="sfv-crumb"><button type="button" class="sfv-back" data-back>← 全部商品</button><span>${esc(nameOf(p))}</span><a href="https://5j1u35k6.github.io/77select/#${esc(s.slug || slug)}" target="_blank" rel="noopener">在前台看 ↗</a></div>
+    <div class="sfv-wrap">
+      <div class="sfv-left">
+        <div class="sfv-stage">${imgs.length ? `<img src="${esc(imgs[slide])}" alt="">` : `<i>還沒有圖片</i>`}
+          ${imgs.length > 1 ? `<button type="button" class="sfv-arrow prev" data-slide="-1" aria-label="上一張">‹</button><button type="button" class="sfv-arrow next" data-slide="1" aria-label="下一張">›</button><span class="sfv-dots">${imgs.map((_, i) => `<i class="${i === slide ? "on" : ""}"></i>`).join("")}</span>` : ""}
+        </div>
+        <details class="sfv-more"><summary>換商品圖片</summary><p class="sf-help">一行一張圖片網址，第一張是封面。留白會用新版設計的圖片；要上傳新圖，可以在「商品」頁籤上傳後把網址貼過來。</p><textarea id="sfp-slides" rows="4" placeholder="${esc(imgs.join("\n"))}">${esc((Array.isArray(s.slides) ? s.slides : []).join("\n"))}</textarea></details>
+      </div>
+      <div class="sfv-card2">
+        <input id="sfp-catlabel" class="sfv-cat" value="${esc(s.catLabel || def.catLabel || "")}" placeholder="分類（例如：臉部保養）" aria-label="分類文字">
+        <input id="sfp-name" class="sfv-h1" value="${esc(s.name || def.name || p.name)}" aria-label="商品名稱">
+        <input id="sfp-tags" class="sfv-tags" value="${esc(tags.join("｜"))}" placeholder="特色，用｜分開" aria-label="特色標籤">
+        <div class="sfv-vars">${variants.map((v) => {
+          const dv = (def.variants || []).find((x) => x.fv === v.id || (x.key && s.variantKeys?.[v.id] === x.key));
+          const auto = variantGiftPoints({ store: { bundle } }, v, num(sf().pointPrice) || 1380);
+          const raw = [v.name, v.capacity].filter(Boolean).join("｜");
+          return `<div class="sfv-var" data-vid="${esc(v.id)}">
+            <input class="sfv-spec" data-spec="${esc(v.id)}" value="${esc(s.specs?.[v.id] || dv?.spec || "")}" placeholder="${esc(raw || "規格名稱")}" aria-label="前台顯示的規格">
+            <label class="sfv-price-in">NT$<input data-price="${esc(v.id)}" type="number" min="0" value="${v.priceTWD}" aria-label="價格"></label>
+            <div class="sfv-mini">
+              <label>庫存<input data-stock="${esc(v.id)}" type="number" min="0" value="${v.stock}"></label>
+              <label>點數<input data-points="${esc(v.id)}" type="number" min="0" value="${esc(s.giftPoints?.[v.id] ?? "")}" placeholder="${auto}"></label>
+              <label title="2 件以上的單價，0 = 不打折">2 件起單價<input data-bulk="${esc(v.id)}" type="number" min="0" value="${v.bulkMinQty >= 2 ? v.bulkPriceTWD : 0}"></label>
+            </div>
+            ${raw && raw !== (s.specs?.[v.id] || dv?.spec) ? `<small class="sfv-raw">後台規格：${esc(raw)}</small>` : ""}
+          </div>`;
+        }).join("")}</div>
+        ${legacy ? `<p class="sf-help">這個商品還是舊格式（沒有規格），價格和庫存請在「商品」頁籤修改。</p>` : ""}
+        <div class="sfv-bundle" ${bundle ? "" : "hidden"}>
+          <label>組合附贈<input id="sfp-gift" value="${esc(s.bundleGift ?? def.gift ?? "")}" placeholder="例如：C粉 試用瓶"></label>
+          <label>原價（顯示省多少）<input id="sfp-original" type="number" min="0" value="${esc(s.original ?? def.original ?? "")}"></label>
+        </div>
+        <div class="sfv-toggles">
+          <label class="sfv-switch"><input type="checkbox" id="sfp-active" ${p.active !== false ? "checked" : ""}><span>上架販售</span></label>
+          <label class="sfv-switch"><input type="checkbox" data-cat="face" ${cats.includes("face") ? "checked" : ""}><span>臉部保養</span></label>
+          <label class="sfv-switch"><input type="checkbox" data-cat="body" ${cats.includes("body") ? "checked" : ""}><span>身體保養</span></label>
+          <label class="sfv-switch"><input type="checkbox" id="sfp-bundle" ${bundle ? "checked" : ""}><span>組合（不累積點數）</span></label>
+          <label class="sfv-switch"><input type="checkbox" id="sfp-hidden" ${s.hidden ? "checked" : ""}><span>先不在前台顯示</span></label>
+        </div>
+        <details class="sfv-more"><summary>卡片短語、角標、排序、網址</summary><div class="sfv-fields">
+          <label>卡片短語<input id="sfp-badge" value="${esc(s.badge ?? def.badge ?? "")}"></label>
+          <label>角標（例如：🔥 熱銷 No.1）<input id="sfp-hot" value="${esc(s.hot ?? def.hot ?? "")}"></label>
+          <label>排列順序（小的在前）<input id="sfp-sort" type="number" value="${esc(s.sort ?? def.sort ?? "")}"></label>
+          <label>網址代號（英文小寫和 -）<input id="sfp-slug" value="${esc(s.slug || slug)}"></label>
+        </div></details>
+        <button type="button" class="sfv-save" id="sfp-save">儲存這個商品</button>
+        <p class="sfv-hint">價格、庫存、上下架和前台文字會一起儲存。庫存若在你編輯時剛好有訂單扣掉，會用「你改的差額」加減，不會蓋掉。</p>
+      </div>
     </div>
-    <h3 class="sf-h3">規格顯示與贈品點數</h3>
-    <div class="table-wrap"><table class="admin-table" style="min-width:0"><thead><tr><th>規格</th><th>前台顯示文字</th><th>每件累積點數</th></tr></thead><tbody>${variants.map((v) => {
-      const dv = (def.variants || []).find((x) => x.fv === v.id);
-      const auto = variantGiftPoints({ store: { bundle } }, v, num(sf().pointPrice) || 1380);
-      return `<tr><td>${esc([v.name, v.capacity].filter(Boolean).join("｜"))}<div class="order-date">NT$${v.priceTWD}・庫存 ${v.stock}</div></td><td><input data-spec="${esc(v.id)}" value="${esc(s.specs?.[v.id] || dv?.spec || "")}" placeholder="${esc([v.name, v.capacity].filter(Boolean).join("｜"))}"></td><td><input data-points="${esc(v.id)}" type="number" min="0" value="${esc(s.giftPoints?.[v.id] ?? "")}" placeholder="自動：${auto}"></td></tr>`;
-    }).join("")}</tbody></table></div>
-    <h3 class="sf-h3">搭配一起用（商品頁和購物車推薦）</h3>
-    ${rowsHtml("pairs", COLS.pairs, pairs)}
-    <h3 class="sf-h3">商品介紹內容</h3>
-    <p class="sf-help">可用 HTML：&lt;h2&gt;標題&lt;/h2&gt;、&lt;ul class="feats"&gt;特色清單、&lt;div class="tip"&gt;小叮嚀、&lt;details&gt;成分等。清空後儲存會回到預設內容。</p>
-    <textarea id="sfp-detail" class="sf-code" rows="16">${esc(s.detailHtml || DETAILS[slug] || "")}</textarea>
-    <div class="sf-inline"><button type="button" class="primary-btn" id="sfp-save">儲存這個商品的前台內容</button><a class="mini-btn" href="https://5j1u35k6.github.io/77select/#${esc(s.slug || slug)}" target="_blank" rel="noopener">在前台看</a></div>
+    <section class="sfv-detail">
+      <div class="sfv-detail-head"><h2>商品介紹</h2><label class="sfv-switch"><input type="checkbox" id="sfp-code-toggle"><span>編輯 HTML</span></label></div>
+      <div class="sfv-detail-body">
+        <textarea id="sfp-detail" class="sf-code" rows="18" hidden>${esc(s.detailHtml || DETAILS[slug] || "")}</textarea>
+        <div class="sfv-preview" id="sfp-preview"></div>
+      </div>
+      <p class="sf-help">右邊就是前台的樣子。可用 &lt;h2&gt;標題、&lt;ul class="feats"&gt;特色、&lt;div class="tip"&gt;小叮嚀、&lt;details&gt;成分。清空後儲存會回到預設內容。</p>
+    </section>
+    <section class="sfv-detail"><h2>搭配一起用</h2><p class="sf-help">商品頁「搭配一起用」和購物車「順便帶一瓶？」會推薦這些。</p>${rowsHtml("pairs", COLS.pairs, pairs)}</section>
   </div>`;
 }
+const PREVIEW_VARS = ":host{--bg:#f6efe6;--ink:#392b23;--soft:#6f5d50;--card:#fffdf9;--line:#e6d9ca;--rust:#a65331;--rust-ink:#a65331;--sand:#ead8c3;--sand2:#d9bb9a;--chip:#f3e7da;display:block}.pv{background:var(--card);color:var(--ink);font:16px/1.7 'Noto Sans TC','PingFang TC',sans-serif;border-radius:24px;padding:4px 26px 26px}";
+function paintPreview() {
+  const host = $("#sfp-preview"); if (!host) return;
+  const root = host.shadowRoot || host.attachShadow({ mode: "open" });
+  const html = $("#sfp-detail").value;
+  const box = document.createElement("div"); box.className = "pv";
+  // 只拿來預覽：去掉 script 與 on* 屬性。
+  const tpl = document.createElement("template"); tpl.innerHTML = html;
+  tpl.content.querySelectorAll("script,iframe,object,embed").forEach((n) => n.remove());
+  tpl.content.querySelectorAll("*").forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
+  tpl.content.querySelectorAll("img[src]").forEach((i) => { i.src = absImg(i.getAttribute("src")); });
+  box.append(tpl.content);
+  root.replaceChildren(Object.assign(document.createElement("link"), { rel: "stylesheet", href: SITE + "store/store.css?v=20261201-store1" }), Object.assign(document.createElement("style"), { textContent: PREVIEW_VARS }), box);
+}
 
+/* ---------- 版面 ---------- */
 function render() {
   if (!active) return;
   ensureNav();
   $$(".admin-nav button").forEach((b) => b.classList.toggle("on", Boolean(b.dataset.storefrontNav)));
-  const title = $("#admin-title"); if (title) title.textContent = "前台內容";
+  const title = $("#admin-title"); if (title) title.textContent = "前台編輯";
   const host = $("#admin-view"); if (!host) return;
-  host.innerHTML = `<div class="sf-view">
-    ${seedPanel()}
+  const p = products.find((x) => x.id === editing);
+  const tabs = [["products", "商品"], ["home", "首頁內容"], ["basic", "基本設定"]];
+  host.innerHTML = `<div class="sf-view sfv">
+    <div class="sfv-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-tab-sf="${k}" aria-selected="${tab === k}">${l}</button>`).join("")}<a class="sfv-open" href="https://5j1u35k6.github.io/77select/" target="_blank" rel="noopener">開啟前台 ↗</a></div>
+    <div data-pane="products" ${tab === "products" ? "" : "hidden"}>${p ? editorView(p) : gridView()}</div>
     <form id="sf-form" class="sf-form">
-      ${basicPanel()}
-      ${listPanel("stars", "明星商品", "首頁最上面的推薦", "第一個會放大顯示。商品要先在「商品」頁籤上架才會出現。", false)}
-      ${listPanel("gifts", "贈品點數表", "購物車自選贈品", "顧客每買 1 瓶正裝累積 1 點（組合、試用瓶不算；套用折扣活動的訂單也不累積）。選了「對應庫存規格」的贈品，接單時會扣那個規格的庫存。")}
-      ${listPanel("faq", "常見問題", "首頁 Q&A", "同一個分類的問題請放在一起，會依序顯示。")}
-      ${listPanel("reviews", "客人好評", "首頁「客人怎麼說」", "只放客人真實的回饋，不要放全名或大頭照。")}
-      ${listPanel("upsell", "購物車預設推薦", "「順便帶一瓶？」", "購物車裡的商品沒有設定搭配時，會從這裡推薦。")}
-      <details class="panel sf-panel"><summary><b>客人照片</b><span>首頁「客人帶回家的保養」</span></summary><p class="sf-help">一行一個圖片網址，留白會用設計稿的 6 張照片。</p><div class="field"><textarea id="sf-photos" rows="4">${esc((Array.isArray(sf().reviewPhotos) ? sf().reviewPhotos : []).join("\n"))}</textarea></div><p class="sf-help">預設：${REVIEW_PHOTOS.map((x) => `<a href="${SITE + x}" target="_blank" rel="noopener">${x.split("/").pop()}</a>`).join("、")}</p></details>
-      <div class="sf-sticky"><button type="submit" class="primary-btn">儲存前台設定</button><a class="mini-btn" href="https://5j1u35k6.github.io/77select/" target="_blank" rel="noopener">開啟前台</a></div>
+      <div data-pane="home" ${tab === "home" ? "" : "hidden"} class="sf-form">
+        <details class="panel sf-panel" open><summary><b>關於 77select</b><span>首頁中段的品牌介紹</span></summary><p class="sf-help">第一段是標題，空一行後是內文。留白會用新版設計的文字。</p><div class="field"><textarea id="sf-about" rows="5">${esc(shop.homeContent?.about || "")}</textarea></div></details>
+        ${listPanel("stars", "明星商品", "首頁最上面的推薦", "第一個會放大顯示。商品要先上架才會出現。", true)}
+        ${listPanel("faq", "常見問題", "首頁 Q&A", "同一個分類的問題請放在一起，會依序顯示。")}
+        ${listPanel("reviews", "客人好評", "首頁「客人怎麼說」", "只放客人真實的回饋，不要放全名或大頭照。")}
+        <details class="panel sf-panel"><summary><b>客人照片</b><span>首頁「客人帶回家的保養」</span></summary><p class="sf-help">一行一個圖片網址，留白會用設計稿的 6 張照片。</p><div class="field"><textarea id="sf-photos" rows="4">${esc((Array.isArray(sf().reviewPhotos) ? sf().reviewPhotos : []).join("\n"))}</textarea></div><p class="sf-help">預設：${REVIEW_PHOTOS.map((x) => `<a href="${SITE + x}" target="_blank" rel="noopener">${x.split("/").pop()}</a>`).join("、")}</p></details>
+      </div>
+      <div data-pane="basic" ${tab === "basic" ? "" : "hidden"} class="sf-form">
+        ${basicPanel()}
+        ${listPanel("gifts", "贈品點數表", "購物車自選贈品", "顧客每買 1 瓶正裝累積 1 點（組合、試用瓶不算；套用折扣活動的訂單也不累積）。選了「對應庫存規格」的贈品，接單時會扣那個規格的庫存。", true)}
+        ${listPanel("upsell", "購物車預設推薦", "「順便帶一瓶？」", "購物車裡的商品沒有設定搭配時，會從這裡推薦。")}
+      </div>
+      <div class="sf-sticky" ${tab === "products" ? "hidden" : ""}><button type="submit" class="primary-btn">儲存${tab === "home" ? "首頁內容" : "設定"}</button></div>
     </form>
-    ${productPanel()}
+    <div data-pane="basic" ${tab === "basic" ? "" : "hidden"}>${seedPanel()}</div>
   </div>`;
   bind();
+  if (p) paintPreview();
 }
 function bind() {
   const view = $(".sf-view");
-  view.addEventListener("input", () => { dirty = true; });
+  view.addEventListener("input", (e) => {
+    if (e.target.id === "sfp-code-toggle") return;
+    dirty = true;
+    if (e.target.id === "sfp-detail") paintPreview();
+    if (e.target.id === "sfp-bundle") $(".sfv-bundle").hidden = !e.target.checked;
+  });
+  view.addEventListener("change", (e) => {
+    if (e.target.id === "sfp-code-toggle") $("#sfp-detail").hidden = !e.target.checked;
+    if (e.target.id === "sfp-bundle") $(".sfv-bundle").hidden = !e.target.checked;
+  });
   view.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tab-sf]");
+    if (t) {
+      if (tab === "products" && editing && dirty && !confirm("這個商品還有沒儲存的修改，確定要離開嗎？")) return;
+      if (tab === "products" && editing && dirty) { editing = ""; dirty = false; }
+      tab = t.dataset.tabSf; $$("[data-tab-sf]").forEach((b) => b.setAttribute("aria-selected", String(b === t)));
+      $$("[data-pane]").forEach((x) => { x.hidden = x.dataset.pane !== tab; });
+      const sticky = $(".sf-sticky"); sticky.hidden = tab === "products"; sticky.querySelector("button").textContent = tab === "home" ? "儲存首頁內容" : "儲存設定";
+      return;
+    }
+    const card = e.target.closest("[data-edit]");
+    if (card) { editing = card.dataset.edit; slide = 0; dirty = false; render(); scrollTo(0, 0); return; }
+    if (e.target.closest("[data-back]")) {
+      if (dirty && !confirm("這個商品還有沒儲存的修改，確定要回到全部商品嗎？")) return;
+      editing = ""; dirty = false; render(); scrollTo(0, 0); return;
+    }
+    const arrow = e.target.closest("[data-slide]");
+    if (arrow) {
+      const imgs = slidesOf(products.find((x) => x.id === editing) || {});
+      slide = (slide + Number(arrow.dataset.slide) + imgs.length) % imgs.length;
+      $(".sfv-stage img").src = imgs[slide];
+      $$(".sfv-dots i").forEach((d, i) => d.classList.toggle("on", i === slide));
+      return;
+    }
     const add = e.target.closest("[data-add]");
     const del = e.target.closest("[data-del]");
     const mv = e.target.closest("[data-move]");
@@ -208,13 +332,8 @@ function bind() {
     box.outerHTML = rowsHtml(key, COLS[key], rows);
     dirty = true;
   });
-  $("#sf-seed")?.addEventListener("click", seed);
+  $("#sf-seed")?.addEventListener("click", () => seed(false));
   $("#sf-form").addEventListener("submit", saveSettings);
-  $("#sf-product").addEventListener("change", (e) => {
-    if (dirty && !confirm("還有沒儲存的修改，確定要切換商品嗎？")) { e.target.value = editing; return; }
-    editing = e.target.value; dirty = false; render();
-    $(".sf-product")?.scrollIntoView({ block: "start" });
-  });
   $("#sfp-save")?.addEventListener("click", saveProduct);
 }
 
@@ -240,15 +359,17 @@ async function saveSettings(e) {
     reviews: readRows("reviews").filter((r) => r.text).map((r) => ({ name: r.name, prod: r.prod, text: r.text })),
     upsell: readRows("upsell").filter((r) => r.slug).map((r) => ({ slug: r.slug, v: num(r.v), why: r.why })),
     seeded: Boolean(sf().seeded),
+    migrations: sf().migrations || {},
     reviewPhotos: $("#sf-photos").value.split("\n").map((x) => x.trim()).filter((x) => /^https:\/\//.test(x)),
   };
+  const about = $("#sf-about").value.trim();
   btn.disabled = true;
   try {
-    await setDoc(doc(db, "shopSettings", "public"), { storefront, updatedAt: serverTimestamp() }, { merge: true });
+    await setDoc(doc(db, "shopSettings", "public"), { storefront, homeContent: { about }, updatedAt: serverTimestamp() }, { merge: true });
     const check = await getDoc(doc(db, "shopSettings", "public"));
     if (JSON.stringify(check.data()?.storefront?.faq) !== JSON.stringify(storefront.faq)) throw new Error("儲存後讀回的內容不一致，請重新整理再試一次。");
     dirty = false;
-    flash("前台設定已儲存，重新整理前台就會看到。");
+    flash("已儲存，重新整理前台就會看到。");
   } catch (error) {
     console.error(error);
     flash(error?.message || "儲存失敗，請確認管理員登入狀態後再試。", true);
@@ -262,19 +383,26 @@ async function saveProduct() {
   if (!/^[a-z0-9-]+$/.test(slug)) return flash("網址代號只能用英文小寫、數字和 -。", true);
   const clash = products.find((x) => x.id !== p.id && slugOf(x) === slug);
   if (clash) return flash(`「${clash.name}」已經用了這個網址代號。`, true);
+  const name = $("#sfp-name").value.trim();
+  if (!name) return flash("請填商品名稱。", true);
   const def = PRODUCTS[slugOf(p)] || {};
-  const specs = {}, giftPoints = {};
+  const specs = {}, giftPoints = {}, edits = {};
   $$("[data-spec]").forEach((i) => { if (i.value.trim()) specs[i.dataset.spec] = i.value.trim(); });
   $$("[data-points]").forEach((i) => { if (i.value.trim() !== "") giftPoints[i.dataset.points] = num(i.value); });
+  $$("[data-vid]").forEach((row) => {
+    const id = row.dataset.vid;
+    edits[id] = { price: num($(`[data-price]`, row).value), stock: num($(`[data-stock]`, row).value), bulk: num($(`[data-bulk]`, row).value) };
+  });
+  if (Object.values(edits).some((x) => x.price <= 0)) return flash("每個規格都要有價格。", true);
   const detail = $("#sfp-detail").value.trim();
   const store = {
-    slug,
-    name: $("#sfp-name").value.trim(),
+    ...(p.store || {}),
+    slug, name,
     catLabel: $("#sfp-catlabel").value.trim(),
     cats: $$("[data-cat]").filter((i) => i.checked).map((i) => i.dataset.cat),
     bundle: $("#sfp-bundle").checked,
     hidden: $("#sfp-hidden").checked,
-    tags: $("#sfp-tags").value.split(/[，,]/).map((x) => x.trim()).filter(Boolean),
+    tags: $("#sfp-tags").value.split(/[｜|，,]/).map((x) => x.trim()).filter(Boolean),
     badge: $("#sfp-badge").value.trim(),
     hot: $("#sfp-hot").value.trim(),
     sort: $("#sfp-sort").value === "" ? null : Number($("#sfp-sort").value),
@@ -286,75 +414,127 @@ async function saveProduct() {
     detailHtml: detail && detail !== (DETAILS[slug] || DETAILS[slugOf(p)] || "").trim() ? detail : "",
   };
   if (!store.cats.length && !store.bundle) store.cats = def.cats || ["face"];
-  const btn = $("#sfp-save"); btn.disabled = true;
+  const active = $("#sfp-active").checked;
+  const btn = $("#sfp-save"); btn.disabled = true; btn.textContent = "儲存中…";
   try {
-    await updateDoc(doc(db, "shopProducts", p.id), { store, updatedAt: serverTimestamp() });
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, "shopProducts", p.id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("這個商品已經被刪除了。");
+      const latest = snap.data();
+      const data = { store, active, updatedAt: serverTimestamp() };
+      if (Array.isArray(latest.variants) && latest.variants.length) {
+        const variants = latest.variants.map((v) => {
+          const e = edits[v.id]; if (!e) return v;
+          const stock = Math.max(0, num(v.stock) + (e.stock - num(loaded[v.id])));
+          const out = { ...v, priceTWD: e.price, stock };
+          if (e.bulk > 0 && e.bulk < e.price) Object.assign(out, { bulkMinQty: Math.max(2, num(v.bulkMinQty)), bulkPriceTWD: e.bulk });
+          else Object.assign(out, { bulkMinQty: 0, bulkPriceTWD: 0 });
+          return out;
+        });
+        Object.assign(data, { variants, price: Math.min(...variants.map((v) => num(v.priceTWD))), stock: variants.reduce((sum, v) => sum + num(v.stock), 0) });
+      }
+      tx.update(ref, data);
+    });
     dirty = false;
-    flash(`「${store.name || p.name}」的前台內容已儲存。`);
+    flash(`「${name}」已儲存。`);
   } catch (error) {
     console.error(error);
-    flash("儲存失敗，請確認管理員登入狀態後再試。", true);
-  } finally { btn.disabled = false; }
+    flash("儲存失敗：" + (error?.message || "請確認管理員登入狀態後再試。"), true);
+  } finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = "儲存這個商品"; } }
 }
 
-async function seed() {
-  const missing = Object.entries(PRODUCTS).filter(([slug, d]) => !d.fid && !products.some((p) => slugOf(p) === slug));
+// 建立設計稿裡的組合與防曬。用固定 id（select-<slug>），重複執行或兩個分頁同時開都不會建立兩次。
+async function seed(auto = false) {
+  const missing = missingSeeds();
   if (!missing.length) return;
   const stock = num($("#sf-seed-stock")?.value ?? 20);
-  if (!confirm(`要建立 ${missing.map(([, d]) => d.name).join("、")}，每個規格庫存 ${stock} 件，並直接上架嗎？`)) return;
-  const btn = $("#sf-seed"); btn.disabled = true; btn.textContent = "建立中…";
+  if (!auto && !confirm(`要建立 ${missing.map(([, d]) => d.name).join("、")}，每個規格庫存 ${stock} 件，並直接上架嗎？`)) return;
+  const btn = $("#sf-seed"); if (btn) { btn.disabled = true; btn.textContent = "建立中…"; }
+  let created = 0;
   try {
     for (const [slug, d] of missing) {
-      const variants = d.variants.map((v) => {
+      const variants = d.variants.map((v, i) => {
         const [name, capacity = ""] = v.spec.split("｜");
-        const id = globalThis.crypto?.randomUUID?.() || `${slug}-${Math.random().toString(36).slice(2)}`;
-        return { id, name: capacity ? name : v.spec, capacity, priceTWD: v.price, priceHKD: 0, stock, bulkMinQty: 0, bulkPriceTWD: 0, bulkPriceHKD: 0, _key: v.key, _img: v.img };
+        return { id: `${slug}-${v.key || i + 1}`, name: capacity ? name : v.spec, capacity, priceTWD: v.price, priceHKD: 0, stock, bulkMinQty: 0, bulkPriceTWD: 0, bulkPriceHKD: 0, _key: v.key || "", _img: v.img };
       });
       const media = d.slides.map((s, i) => ({ id: `${slug}-${i}`, url: absImg(s.src), variantId: "", sortOrder: i }));
-      const prices = variants.map((v) => v.priceTWD);
       const data = {
         name: d.name, category: d.bundle ? "明星組合" : d.catLabel, active: true,
         variants: variants.map(({ _key, _img, ...v }) => v),
         media, imageUrl: media[0]?.url || "",
-        price: Math.min(...prices), priceHKD: 0, stock: stock * variants.length,
+        price: Math.min(...variants.map((v) => v.priceTWD)), priceHKD: 0, stock: stock * variants.length,
         pricingModel: "regional-variants-bulk-v2", supportedRegions: ["TW"],
         sortOrder: Math.round((d.sort || 900) / 10), description: (d.tags || []).join("｜"), spec: "",
         store: {
           slug, bundle: Boolean(d.bundle), bundleGift: d.gift || "", original: num(d.original),
           variantImages: Object.fromEntries(variants.map((v) => [v.id, absImg(v._img)])),
-          variantKeys: Object.fromEntries(variants.map((v) => [v.id, v._key])),
-          specs: Object.fromEntries(variants.map((v) => [v.id, d.variants.find((x) => x.key === v._key)?.spec || ""])),
+          variantKeys: Object.fromEntries(variants.filter((v) => v._key).map((v) => [v.id, v._key])),
+          specs: Object.fromEntries(variants.map((v, i) => [v.id, d.variants[i]?.spec || ""])),
         },
         createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       };
-      await addDoc(collection(db, "shopProducts"), data);
+      const made = await runTransaction(db, async (tx) => {
+        const ref = doc(db, "shopProducts", SEED_PREFIX + slug);
+        if ((await tx.get(ref)).exists()) return false;
+        tx.set(ref, data); return true;
+      });
+      if (made) created += 1;
     }
     await setDoc(doc(db, "shopSettings", "public"), { storefront: { seeded: true }, updatedAt: serverTimestamp() }, { merge: true });
-    flash("新版商品已建立並上架。");
+    if (created) flash(`已建立並上架 ${created} 個新版商品（每個規格庫存 ${stock} 件）。`);
   } catch (error) {
     console.error(error);
-    flash("建立失敗：" + (error?.message || "請確認管理員登入狀態後再試。"), true);
-  } finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = "建立商品"; } }
+    if (!auto) flash("建立失敗：" + (error?.message || "請確認管理員登入狀態後再試。"), true);
+  } finally { if (btn?.isConnected) { btn.disabled = false; btn.textContent = "建立商品"; } }
+}
+
+// 一次性資料修正：潔膚油小瓶是 30ml。
+async function migrate() {
+  if (sf().migrations?.oil30) return;
+  try {
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, "shopProducts", OIL.id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const variants = snap.data().variants;
+      if (!Array.isArray(variants)) return;
+      const next = variants.map((v) => (v.id === OIL.variant && v.capacity !== OIL.capacity ? { ...v, capacity: OIL.capacity } : v));
+      if (JSON.stringify(next) !== JSON.stringify(variants)) tx.update(ref, { variants: next, updatedAt: serverTimestamp() });
+    });
+    await setDoc(doc(db, "shopSettings", "public"), { storefront: { migrations: { oil30: true } } }, { merge: true });
+  } catch (error) { console.error("oil capacity migration", error); }
+}
+async function autoSetup() {
+  if (autoRan || !gotProducts || !gotShop) return;
+  autoRan = true;
+  await migrate();
+  if (missingSeeds().length) await seed(true);
 }
 
 function ensureNav() {
   const nav = $(".admin-nav");
   if (!nav || nav.querySelector("[data-storefront-nav]")) return;
   const b = document.createElement("button");
-  b.type = "button"; b.textContent = "前台內容"; b.dataset.storefrontNav = "1";
+  b.type = "button"; b.textContent = "前台編輯"; b.dataset.storefrontNav = "1";
   b.addEventListener("click", () => {
     if (active && dirty && !confirm("還有沒儲存的修改，確定要重新載入嗎？")) return;
     active = true; editing = ""; dirty = false; render(); scrollTo(0, 0);
   });
-  nav.insertBefore(b, nav.querySelector('[data-view="products"]') || null);
+  nav.insertBefore(b, nav.querySelector('[data-view="homepage"]') || nav.querySelector('[data-view="products"]') || null);
+  // 舊的「首頁」頁籤只剩「關於」文字會影響新版前台，已搬到「前台編輯 → 首頁內容」。
+  const oldHome = nav.querySelector('[data-view="homepage"]'); if (oldHome) oldHome.hidden = true;
+  const oldProducts = nav.querySelector('[data-view="products"]'); if (oldProducts) oldProducts.textContent = "商品進階";
 }
 function subscribe() {
   unsubs.push(onSnapshot(collection(db, "shopProducts"), (snap) => {
     products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    gotProducts = true; autoSetup();
     if (active && !dirty) render();
   }, console.error));
   unsubs.push(onSnapshot(doc(db, "shopSettings", "public"), (snap) => {
     shop = snap.exists() ? snap.data() : {};
+    gotShop = true; autoSetup();
     if (active && !dirty) render();
   }, console.error));
 }
@@ -365,13 +545,13 @@ try {
   new MutationObserver(ensureNav).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener("click", (e) => {
     if (e.target.closest?.(".admin-nav button") && !e.target.closest("[data-storefront-nav]")) {
-      if (active && dirty && !confirm("前台內容還有沒儲存的修改，確定要離開嗎？")) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (active && dirty && !confirm("前台編輯還有沒儲存的修改，確定要離開嗎？")) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       active = false; dirty = false;
     }
   }, true);
   onAuthStateChanged(auth, async (user) => {
     const version = ++authVersion;
-    unsubs.forEach((u) => u?.()); unsubs = []; active = false; products = []; shop = {};
+    unsubs.forEach((u) => u?.()); unsubs = []; active = false; products = []; shop = {}; gotProducts = gotShop = autoRan = false;
     if (!user || user.isAnonymous) return;
     const ok = await getDoc(doc(db, "admins", user.uid)).then((s) => s.exists()).catch(() => false);
     if (version !== authVersion || !ok) return;

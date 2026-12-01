@@ -1,0 +1,18 @@
+/* 77select 後台：沿用新版前台的配色與字體（奶茶底、深咖啡字、鏽紅重點、Noto Serif 標題）。 */
+:root{--paper:#f6efe6;--paper-2:#fffdf9;--ink:#392b23;--muted:#6f5d50;--line:#e6d9ca;--warm:#a65331;--warm-2:#ead8c3;--warm-3:#a65331;--shadow:0 10px 30px rgba(57,43,35,.08)}
+body{background:var(--paper);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+#admin-app .admin-shell{background:var(--paper)!important}
+#admin-app .admin-side{background:#392b23!important;color:#f6efe6}
+#admin-app .admin-nav button{letter-spacing:.04em}
+#admin-app .admin-nav button.on{background:#a65331!important;color:#fff5e9!important}
+#admin-app .admin-nav button:hover:not(.on){background:rgba(246,239,230,.12)!important}
+.admin-main{background:var(--paper)}
+.admin-top h1,#admin-title{font-family:"Noto Serif TC",serif!important;font-weight:600!important;letter-spacing:.06em}
+.admin-top .eyebrow{color:#a65331;border-color:#e6d9ca;background:#fffdf9}
+.panel,.metric{border-radius:24px!important;border-color:var(--line)!important;background:#fffdf9!important;box-shadow:var(--shadow)}
+.panel h2,.panel h3{font-family:"Noto Serif TC",serif;font-weight:600;letter-spacing:.04em}
+.primary-btn{background:#a65331!important;border-color:#a65331!important;color:#fff5e9!important;border-radius:999px!important}
+.secondary-btn,.mini-btn{border-radius:999px!important}
+.admin-table th{color:var(--muted)}
+input:focus,select:focus,textarea:focus{outline-color:#a65331}
+.live-dot{color:#55745b}
