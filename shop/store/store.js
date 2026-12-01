@@ -122,9 +122,12 @@ function buildCatalog(fsProducts) {
     const variants = fv.map((v) => {
       const dv = (def.variants || []).find((x) => x.fv === v.id || (x.key && s.variantKeys?.[v.id] === x.key));
       const specOverride = s.specs?.[v.id];
+      const spec = specOverride || dv?.spec || [v.name, v.capacity].filter(Boolean).join("｜") || "一般規格";
+      // 訂單上的容量跟前台顯示一致（例如精華油小瓶前台寫 30ml，就以 30ml 下單）。
+      const shownCapacity = (spec.split("｜").pop().match(/\d+(?:\.\d+)?\s*(?:ml|g|mL|ML)\b/) || [])[0];
       return {
-        productId: fp.id, variantId: v.id, raw: v,
-        spec: specOverride || dv?.spec || [v.name, v.capacity].filter(Boolean).join("｜") || "一般規格",
+        productId: fp.id, variantId: v.id, raw: v, capacity: shownCapacity || v.capacity || "",
+        spec,
         price: v.priceTWD, stock: v.stock, img: dv?.img || s.variantImages?.[v.id] || "", pairImg: dv?.pairImg || "",
         slide: dv?.slide ?? null, points: variantGiftPoints(fp, v, pointPrice), orderable: true,
         order: dv ? def.variants.indexOf(dv) : 100 + fv.indexOf(v),
@@ -823,7 +826,7 @@ $("checkout-form").addEventListener("submit", async (e) => {
     trimPick(pr.earned);
     const fee = shipFee(o, pr.total);
     const items = pr.rows.map((r) => ({
-      productId: r.productId, variantId: r.variantId, name: r.row.p.name, variantName: r.row.v.raw.name, capacity: r.row.v.raw.capacity || "",
+      productId: r.productId, variantId: r.variantId, name: r.row.p.name, variantName: r.row.v.raw.name, capacity: r.row.v.capacity || "",
       region: "TW", currency: "TWD", quantity: r.qty, listUnitPrice: r.listPrice, unitPrice: r.unitPrice, discountApplied: r.unitPrice < r.listPrice,
       bulkMinQty: int(r.row.v.raw.bulkMinQty), imageUrl: "", ...(r.row.p.bundle && r.row.p.gift ? { bundleGift: r.row.p.gift } : {}),
     }));
