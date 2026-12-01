@@ -237,7 +237,7 @@ function scheduleRerender() {
 }
 function rerender() {
   if (!$("#admin-view")) return;
-  if ($("#promotion-form") || $("#product-form") || homepageIsEditing()) return;
+  if ($("#promotion-form") || $("#product-form") || $(".sf-view") || homepageIsEditing()) return;
   showView(currentView);
 }
 function homepageIsEditing() {
