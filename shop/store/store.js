@@ -9,8 +9,8 @@ import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, wh
 import { getPublicFirebase } from "../../assets/public-firebase.js?v=20261026-audit1";
 import { firebaseConfig } from "../../assets/firebase-config.js?v=20261026-audit1";
 import { DETAILS } from "./details.js?v=20261201-store1";
-import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261201-store1";
-import { int, normalizeVariants, promotionPricing, unitPriceTWD, variantGiftPoints } from "./pricing.js?v=20261201-store1";
+import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261201-bundle1";
+import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unitPriceTWD, variantGiftPoints } from "./pricing.js?v=20261201-bundle1";
 
 const CART_KEY = "77select_cart_v4";
 const GIFT_KEY = "77select-giftpick";
@@ -101,7 +101,7 @@ function fetchMedia(id) {
 
 let settings = {};
 let SF = { ...SETTINGS };
-let catalog = { list: [], bySlug: new Map(), byVariant: new Map() };
+let catalog = { list: [], bySlug: new Map(), byVariant: new Map(), stock: new Map() };
 let catalogReady = false;
 
 function buildCatalog(fsProducts) {
@@ -110,6 +110,10 @@ function buildCatalog(fsProducts) {
   const fidToSlug = new Map(Object.entries(PRODUCTS).filter(([, d]) => d.fid).map(([slug, d]) => [d.fid, slug]));
   const linked = new Set();
   const pointPrice = int(SF.pointPrice) || 1380;
+  // 每個單品規格的實際庫存（組合會用這些算出還能賣幾組）。
+  const stock = new Map();
+  for (const fp of fsProducts) normalizeVariants(fp).forEach((v) => stock.set(`${fp.id}::${v.id}`, v.stock));
+  const stockOf = (productId, variantId) => stock.get(`${productId}::${variantId}`) ?? 0;
 
   for (const fp of fsProducts) {
     const s = fp.store && typeof fp.store === "object" ? fp.store : {};
@@ -125,10 +129,13 @@ function buildCatalog(fsProducts) {
       const spec = specOverride || dv?.spec || [v.name, v.capacity].filter(Boolean).join("｜") || "一般規格";
       // 訂單上的容量跟前台顯示一致（例如精華油小瓶前台寫 30ml，就以 30ml 下單）。
       const shownCapacity = (spec.split("｜").pop().match(/\d+(?:\.\d+)?\s*(?:ml|g|mL|ML)\b/) || [])[0];
+      // 組合：庫存＝各單品能湊出的組數，下單後也是扣單品庫存。
+      const parts = bundleParts(fp, v.id).filter((x) => !(x.productId === fp.id && x.variantId === v.id));
       return {
+        parts,
         productId: fp.id, variantId: v.id, raw: v, capacity: shownCapacity || v.capacity || "",
         spec,
-        price: v.priceTWD, stock: v.stock, img: dv?.img || s.variantImages?.[v.id] || "", pairImg: dv?.pairImg || "",
+        price: v.priceTWD, stock: parts.length ? partsStock(parts, stockOf) : v.stock, img: dv?.img || s.variantImages?.[v.id] || "", pairImg: dv?.pairImg || "",
         slide: dv?.slide ?? null, points: variantGiftPoints(fp, v, pointPrice), orderable: true,
         order: dv ? def.variants.indexOf(dv) : 100 + fv.indexOf(v),
       };
@@ -165,7 +172,7 @@ function buildCatalog(fsProducts) {
     }
   }
   const list = [...bySlug.values()].sort((a, b) => a.sort - b.sort);
-  return { list, bySlug, byVariant };
+  return { list, bySlug, byVariant, stock };
 }
 const findVariant = (productId, variantId) => {
   const hit = catalog.byVariant.get(`${productId}::${variantId}`);
@@ -203,13 +210,39 @@ let pick = load(GIFT_KEY, {}) || {};
 const saveCart = () => { store(CART_KEY, cart); badge(); };
 const cartRows = () => cart.map((r) => { const hit = findVariant(r.productId, r.variantId); return hit ? { ...r, ...hit } : null; }).filter(Boolean);
 
+// 這個商品會用到哪些單品庫存：組合展開成裡面的單品，單品就是自己。
+function usesOf(productId, variantId) {
+  const hit = findVariant(productId, variantId);
+  return hit?.v.parts?.length ? hit.v.parts : [{ productId, variantId, qty: 1 }];
+}
+// 扣掉購物車其他列已經用掉的單品庫存後，這個商品最多還能放幾件（組合和單品共用同一份庫存）。
+function maxFor(productId, variantId, others = []) {
+  const hit = findVariant(productId, variantId);
+  if (!hit) return 0;
+  const used = new Map();
+  others.forEach((r) => usesOf(r.productId, r.variantId).forEach((u) => {
+    const k = `${u.productId}::${u.variantId}`;
+    used.set(k, (used.get(k) || 0) + u.qty * int(r.qty));
+  }));
+  const own = !hit.v.parts?.length;
+  return Math.min(...usesOf(productId, variantId).map((u) => {
+    const k = `${u.productId}::${u.variantId}`;
+    const have = own ? hit.v.stock : catalog.stock.get(k) ?? 0;
+    return Math.floor(Math.max(0, have - (used.get(k) || 0)) / Math.max(1, u.qty));
+  }));
+}
+const othersOf = (row) => cart.filter((r) => r !== row && !(r.productId === row.productId && r.variantId === row.variantId));
+
 function reconcile() {
   if (!catalogReady) return;
-  cart = cart.map((r) => {
+  const kept = [];
+  cart.forEach((r) => {
     const hit = findVariant(r.productId, r.variantId);
-    if (!hit || !hit.v.orderable || hit.v.stock <= 0) return null;
-    return { ...r, qty: Math.min(r.qty, hit.v.stock, 20) };
-  }).filter(Boolean);
+    if (!hit || !hit.v.orderable || hit.v.stock <= 0) return;
+    const qty = Math.min(r.qty, maxFor(r.productId, r.variantId, kept), 20);
+    if (qty > 0) kept.push({ ...r, qty });
+  });
+  cart = kept;
   store(CART_KEY, cart);
 }
 function badge() {
@@ -222,8 +255,11 @@ function add(productId, variantId, qty = 1) {
   const hit = findVariant(productId, variantId);
   if (!hit || !hit.v.orderable) return false;
   const row = cart.find((r) => r.productId === productId && r.variantId === variantId);
-  const max = Math.min(20, hit.v.stock);
-  if (max <= 0) { toast("這個規格目前已售完，可以 LINE 問 77 補貨時間", false); return false; }
+  const max = Math.min(20, maxFor(productId, variantId, row ? othersOf(row) : cart));
+  if (max <= 0 || (row && row.qty >= max)) {
+    toast(max >= 20 ? "同一個商品一次最多 20 件" : hit.v.stock > 0 ? "購物車裡的數量已經用完目前庫存（組合和單品共用庫存）" : "這個規格目前已售完，可以 LINE 問 77 補貨時間", false);
+    return false;
+  }
   if (row) row.qty = Math.min(max, row.qty + qty); else cart.push({ productId, variantId, qty: Math.min(max, qty) });
   saveCart();
   return true;
@@ -232,7 +268,7 @@ function setQty(productId, variantId, qty) {
   const row = cart.find((r) => r.productId === productId && r.variantId === variantId);
   if (!row) return;
   const hit = findVariant(productId, variantId);
-  row.qty = Math.min(qty, hit ? Math.min(20, hit.v.stock) : 20);
+  row.qty = Math.min(qty, hit ? Math.min(20, maxFor(productId, variantId, othersOf(row))) : 20);
   if (row.qty < 1) cart = cart.filter((r) => r !== row);
   saveCart();
   renderCart();
@@ -679,7 +715,7 @@ function renderCart() {
     nm.append(el("small", null, v.spec + "・" + unitText));
     const rt = el("div", "rt");
     const q = el("div", "qty"); const m = el("button", null, "−"), o = el("output", null, r.qty), pl = el("button", null, "＋");
-    m.type = pl.type = "button"; m.setAttribute("aria-label", "減少"); pl.setAttribute("aria-label", "增加"); pl.disabled = r.qty >= Math.min(20, v.stock);
+    m.type = pl.type = "button"; m.setAttribute("aria-label", "減少"); pl.setAttribute("aria-label", "增加"); pl.disabled = r.qty >= Math.min(20, maxFor(r.productId, r.variantId, othersOf(cart.find((c) => c.productId === r.productId && c.variantId === r.variantId) || {})));
     m.addEventListener("click", () => setQty(r.productId, r.variantId, r.qty - 1));
     pl.addEventListener("click", () => setQty(r.productId, r.variantId, r.qty + 1));
     q.append(m, o, pl);

@@ -38,6 +38,21 @@ export function variantGiftPoints(product = {}, variant = {}, pointPrice = DEFAU
   return Math.round(int(variant.priceTWD) / Math.max(1, int(pointPrice) || DEFAULT_POINT_PRICE));
 }
 
+// 組合商品：store.components[規格 id] = [{ productId, variantId, qty }]。
+// 賣出 1 組就扣每個單品 qty 件（含贈送的試用瓶）；組合本身的庫存欄位不再使用。
+export function bundleParts(product = {}, variantId = "") {
+  const rows = product?.store?.components?.[variantId];
+  return (Array.isArray(rows) ? rows : [])
+    .map((row) => ({ productId: String(row?.productId || ""), variantId: String(row?.variantId || "default"), qty: Math.max(1, int(row?.qty || 1)) }))
+    .filter((row) => row.productId);
+}
+
+// 組合還能賣幾組＝每個單品「庫存 ÷ 每組用量」取最小值。stockOf(productId, variantId) 回傳單品庫存。
+export function partsStock(parts, stockOf) {
+  if (!parts?.length) return null;
+  return Math.min(...parts.map((row) => Math.floor(int(stockOf(row.productId, row.variantId)) / Math.max(1, int(row.qty)))));
+}
+
 export function normalizePromotions(settings = {}) {
   const source = Array.isArray(settings.promotions) ? settings.promotions : [];
   return source.map((promo, index) => {
