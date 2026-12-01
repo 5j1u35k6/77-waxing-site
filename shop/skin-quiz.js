@@ -14,7 +14,7 @@ const FACE=[
  {t:"到了下午，臉上的出油狀況？",o:[
   ["幾乎不出油，有時還會脫屑",{d:2}],["微微有光澤，不太需要處理",{n:2}],["T 字部位明顯出油，臉頰正常",{c:2}],["全臉都油，常需要吸油面紙",{o:2}]]},
  {t:"照鏡子時，毛孔看起來？",o:[
-  ["幾乎看不到，膚觸偏細",{d:1,n:1}],["鼻頭附近稍微明顯",{n:1,c:1}],["額頭、鼻子周圍比較明顯",{c:2}],["臉頰也看得到，整體偏粗",{o:2}]]},
+  ["幾乎看不到，膚觸偏細",{d:1,n:1}],["鼻頭附近稍微明顯",{n:1,c:1}],["額頭、鼻子周圍比較明顯",{c:2}],["臉頰也看得到，整體偏粗",{o:2}],["只有臉頰毛孔比較明顯，摸起來粗粗的",{pore:2,d:1}]]},
  {t:"換新保養品或季節交替時，肌膚通常？",o:[
   ["很少有不舒服",{n:1}],["偶爾會有點泛紅或癢",{s:2}],["常常刺刺癢癢、容易泛紅",{s:4}],["比較容易冒痘或長粉刺",{o:1,c:1,acne:1}]]},
  {t:"現在最在意的臉部問題是？",h:"選一個你最想先照顧的。",o:[
@@ -39,7 +39,9 @@ const BODY=[
  {t:"擦身體乳時，你比較喜歡哪種感覺？",o:[
   ["清爽、很快吸收",{light:2}],["滋潤、有被包覆的感覺",{rich:2}],["都可以",{}]]},
  {t:"身體保養最在意的是？",o:[
-  ["膚色暗沉、不均勻",{tone:1}],["乾燥、摸起來粗粗的",{rich:1,dry:1}],["想要透亮有光澤",{glow:1}]]}
+  ["膚色暗沉、不均勻",{tone:1}],["乾燥、摸起來粗粗的",{rich:1,dry:1}],["想要透亮有光澤",{glow:1}]]},
+ {t:"身體摸起來有顆粒感嗎？",h:"像是手臂上小小的顆粒，或背部、胸口容易長痘痘，都算在這裡。",o:[
+  ["沒有，摸起來滑順",{}],["手臂內側或外側有一些小小的顆粒（不是痘痘）",{bump:1}],["背部或身體容易長痘痘，顆粒感比較明顯",{bump:2}]]}
 ];
 BODY.forEach(q=>q.part="身體");
 
@@ -99,7 +101,7 @@ function renderQ(){
     const b=document.createElement("button");
     b.className="opt"; b.type="button"; 
     b.setAttribute("aria-pressed",store[k0]===k?"true":"false");
-    b.innerHTML='<span class="k">'+"ABCD"[k]+'</span><span></span>';
+    b.innerHTML='<span class="k">'+"ABCDEF"[k]+'</span><span></span>';
     b.lastChild.textContent=label;
     b.onclick=()=>{store[k0]=k; if(q===PICK)buildFlow(); renderQ(); setTimeout(()=>{if(store[k0]===k&&flow[i]&&flow[i][0]===q)go(1)},260)};
     box.appendChild(b);
@@ -140,19 +142,20 @@ function faceResult(withBody){
   if(key==="s")tags.push("底層偏"+TYPES[base].name.replace("肌膚",""));
   else if(s.s>=2)tags.push("偶爾敏感");
   concerns.forEach(c=>tags.push("在意"+CONCERN[c]));
+  if(s.pore>0)tags.push("臉頰毛孔較明顯");
   tags.push(ROUTINE[s.r]);
   if(s.mk>0)tags.push("有化妝習慣");
   const overClean=s.rm>=2&&(s.mk||0)<2, shower=s.shower>0, barrier=overClean||shower;
   const C=barrier?{
     clean:["用「氨基酸溫和洗」溫和清潔，不要過度清潔","沒化妝的日子不需要卸妝","洗臉時不要用力搓揉"],
-    care:[["清潔","氨基酸溫和洗","溫和清潔，先讓肌膚休息"],["修護","修護凝膠","幫助受損的肌膚修護"],["保濕","無香滋潤乳","補充滋潤，把水分留住"],["白天","水光防曬","每天出門前擦"]]}:T;
-  if(barrier)tags.unshift("屏障可能受損");
+    care:[["清潔","氨基酸溫和洗","溫和清潔，先讓肌膚休息"],["精華水","前導穩膚水","每種肌膚都適合，洗完臉第一步補水"],["修護","修護凝膠","給肌膚溫和的照顧"],["保濕","無香滋潤乳","補充滋潤，把水分留住"],["白天","水光防曬","每天出門前擦"]]}:T;
+  if(barrier)tags.unshift("需要多一點保濕");
 
   const cOK=!barrier&&(key==="o"||key==="c"||(key!=="s"&&s.dull>0));
   let extra="";
   if((key==="s"||barrier)&&s.dull>0){
     extra=`<div class="pick"><span class="lbl">美白提亮｜等肌膚穩定再開始</span>
-      <p>肌膚處於敏感或屏障受損的狀態時，不適合使用 C 粉。先照上面的保養把肌膚養穩，穩定後再詢問 77 是否適合加入。</p></div>`;
+      <p>肌膚比較敏感，或正在加強保濕的這段時間，先暫停 C 粉會比較安心。先照上面的保養讓肌膚穩定下來，之後再詢問 77 是否適合加入。</p></div>`;
   }else if(cOK){
     const how=key==="d"?"乾性肌膚使用時，要搭配無香滋潤乳，或混在最後一步保養品裡一起擦。":(key==="o"||key==="c")?"油性、混合肌膚很適合加入日常保養。":"";
     extra=`<div class="pick"><div class="pick-head">${tile("cp")}<span class="lbl">進階保養｜超激光白皙 C 粉</span></div>
@@ -164,14 +167,16 @@ function faceResult(withBody){
   }else if(top==="hydra"){
     extra=`<div class="pick"><span class="lbl">保養小重點｜補水鎖水</span><p>前導穩膚水可以分 2–3 次輕拍，再用乳液把水分留住。冷氣房裡記得多喝水。</p></div>`;
   }
+  const poreTip=s.pore>0?`<div class="pick"><span class="lbl">保養小重點｜臉頰毛孔粗糙</span>
+      <p>臉頰毛孔明顯、摸起來粗粗的，很多時候是肌膚缺水。洗完臉先用前導穩膚水分 2–3 次輕拍臉頰，再擦無香滋潤乳把水分留住。清潔時溫和就好，不要用力搓揉或過度清潔。</p></div>`:"";
   const routineTip=s.r===0?"你目前只有洗臉，建議先從「清潔 → 前導穩膚水 → 保濕 → 白天防曬」開始就很好。":
                    s.r===3?"你的步驟比較多，可以試著精簡，避免疊擦太多造成負擔。":"";
   const mkTip=s.mk>0?`<div class="pick"><span class="lbl">上妝前推薦｜前導穩膚水</span>
       <p>有化妝的你非常推薦前導穩膚水！上妝前先擦，讓妝感更服貼。</p></div>`:"";
-  const barrierTip=barrier?`<div class="pick" style="background:var(--blush)"><span class="lbl">特別提醒｜肌膚屏障可能受損</span>
-      <p>${overClean?"你沒有化妝也每天卸妝，容易清潔過度。":""}${shower?"你習慣邊洗澡邊洗臉，這類型的肌膚比較容易屏障受損。":""}</p>
-      <p>這類型的人常常覺得臉不夠乾淨、一直清潔，結果皮膚反而變得很油。但其實肌膚已經受損，是太乾燥、水分不夠。${key==="o"||key==="c"?"你測出來偏油，有可能就是缺水造成的出油。":""}</p>
-      <p>${overClean?"沒化妝的日子不需要卸妝，溫和清潔就好。":""}${shower?"建議洗完澡後，在洗手台另外洗臉。":""}先把保濕做好，不確定怎麼調整可以詢問 77。</p></div>`:"";
+  const barrierTip=barrier?`<div class="pick" style="background:var(--blush)"><span class="lbl">貼心提醒｜肌膚屏障需要多一點照顧</span>
+      <p>${overClean?"沒有化妝的日子也每天卸妝，肌膚可能會被清潔得比較多。":""}${shower?"邊洗澡邊洗臉時，熱水和蒸氣比較容易帶走臉上的水分。":""}</p>
+      <p>很多人會因為覺得臉不夠乾淨而加強清潔，結果肌膚反而變得比較油。其實這有可能是肌膚太乾、水分不夠，才用出油來保護自己。${key==="o"||key==="c"?"你的結果偏油，也有可能和缺水有關喔。":""}</p>
+      <p>${overClean?"沒化妝的日子，用溫和的潔膚露清潔就可以了。":""}${shower?"可以試試洗完澡後，在洗手台另外洗臉。":""}先把保濕做好，有任何不確定的地方，都歡迎詢問 77。</p></div>`:"";
   const bodyHint=withBody?"":`<div class="body-care"><strong>BODY CARE / 身體保養</strong>
       <p>想一起照顧身體嗎？再測一次時選「身體」，就會推薦適合你的香氛美白乳液和亮白油。</p></div>`;
 
@@ -183,11 +188,11 @@ function faceResult(withBody){
       <p style="margin-top:6px">${T.desc}</p>
     </div>
     <div class="sec"><h3>清潔建議</h3><ul>${C.clean.map(x=>`<li>${x}</li>`).join("")}</ul></div>
-    <div class="sec"><h3>保養提案</h3>${barrier?`<p class="disc">你的肌膚屏障可能受損，先用以下溫和的組合把肌膚養穩：</p>`:""}${rows(C.care)}
+    <div class="sec"><h3>保養提案</h3>${barrier?`<p class="disc">建議先用以下溫和的組合，讓肌膚慢慢回到穩定的狀態：</p>`:""}${rows(C.care)}
       ${routineTip?`<p class="disc">${routineTip}</p>`:""}
       ${T.note?`<p class="disc">${T.note}</p>`:""}
     </div>
-    ${barrierTip}${extra}${mkTip}${bodyHint}`;
+    ${barrierTip}${poreTip}${extra}${mkTip}${bodyHint}`;
   const text=`【臉部】${T.name}
 特點：${tags.join("、")}
 推薦搭配：${C.care.map(x=>x[1]).join("、")}${cOK&&key!=="s"?"、超激光白皙 C 粉":""}
@@ -198,7 +203,7 @@ ${FACE.map((q,qi)=>`${qi+1}. ${q.o[faceAns[qi]][0]}`).join("\n")}`;
 
 /* ---------- 身體結果 ---------- */
 function bodyResult(){
-  const s=tally(BODY,bodyAns,{light:0,rich:0,tone:0,dry:0,glow:0,veryDry:0});
+  const s=tally(BODY,bodyAns,{light:0,rich:0,tone:0,dry:0,glow:0,veryDry:0,bump:0});
   const diff=s.rich-s.light;
   let pickName,pickWhy,lotionRow;
   if(diff>0){
@@ -218,7 +223,20 @@ function bodyResult(){
     lotionRow=["滋潤","無香滋潤乳","身體也能用，非常適合很乾燥的肌膚"];
     oilRow=["光澤","亮白油","可以和無香滋潤乳混在一起擦，更滋潤、更有光澤"];
   }
+  const isDry=s.veryDry||s.rich>s.light||s.dry>0;
+  const washRows=[];
+  if(isDry)washRows.push(["身體清潔","氨基酸溫和洗","身體偏乾，洗澡時用溫和的潔膚露清潔，不緊繃"]);
+  if(s.bump===1)washRows.push(["局部清潔","毛孔淨化潔膚油","洗澡時用在手臂等有小顆粒的地方"]);
+  let mainRows=[...washRows,lotionRow,oilRow], extraSec="";
+  if(s.bump>=2){
+    headName="毛孔淨化潔膚油<br>＋ 修護凝膠"; headText="毛孔淨化潔膚油＋修護凝膠";
+    pickWhy="你的身體顆粒感比較明顯。洗澡時先用毛孔淨化潔膚油清潔顆粒感明顯的地方（例如背部、胸口），洗完再擦修護凝膠，清爽不厚重。"+(isDry?"身體其他偏乾的地方，可以用氨基酸溫和洗溫和清潔。":"");
+    mainRows=[...(isDry?[["身體清潔","氨基酸溫和洗","身體偏乾的地方，用溫和的潔膚露清潔"]]:[]),["局部清潔","毛孔淨化潔膚油","洗澡時用在顆粒感明顯的地方"],["保養","修護凝膠","清爽凝膠質地，洗完澡後擦在顆粒感明顯的地方"]];
+    extraSec=`<div class="sec"><h3>日常身體保養，還可以搭配</h3>${rows([lotionRow,oilRow])}</div>`;
+  }
+  const cpBody=!s.veryDry&&(s.tone>0||s.glow>0);
   const tags=[];
+  if(s.bump>=2)tags.push("身體顆粒感");else if(s.bump===1)tags.push("手臂有小顆粒");
   if(s.veryDry)tags.push("非常乾燥");else if(s.rich>s.light)tags.push("偏乾");else if(s.light>s.rich)tags.push("喜歡清爽");else tags.push("乾燥度適中");
   if(s.tone)tags.push("在意膚色不均");
   if(s.dry)tags.push("在意乾燥粗糙");
@@ -230,14 +248,19 @@ function bodyResult(){
       <div class="tags">${tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>
       <p style="margin-top:6px">${pickWhy}</p>
     </div>
-    <div class="sec"><h3>推薦搭配</h3>${rows([lotionRow,oilRow])}</div>
-    <div class="sec"><h3>使用小提醒</h3><ul>
+    <div class="sec"><h3>推薦搭配</h3>${rows(mainRows)}</div>${extraSec}${cpBody?`
+    <div class="pick"><div class="pick-head">${tile("cp")}<span class="lbl">想要更美白 Plus｜超激光白皙 C 粉</span></div>
+      <p>${s.tone?"你提到在意膚色不均，":"你想要身體更透亮，"}想再加強美白的話，可以搭配 C 粉。取少量混進香氛美白乳液裡一起擦就可以了。白天出門記得擦水光防曬。</p></div>`:""}${s.veryDry?`
+    <div class="pick"><span class="lbl">想要更白｜先保濕，再提亮</span>
+      <p>身體比較乾的時候，先把保濕做好最重要。等肌膚狀態穩定下來，我們再一起來做提亮方案，搭配 C 粉讓膚色更透亮。</p></div>`:""}
+    <div class="sec"><h3>使用小提醒</h3><ul>${s.bump>=2?`
+      <li>如果痘痘紅腫、疼痛，或範圍越來越大，建議先諮詢皮膚科醫師</li>`:""}
       <li>香氛美白乳液是身體專用的美白乳，請不要擦在臉上</li>
       <li>亮白油和乳液可以混在一起，同時擦就好</li>
       <li>亮白油全身上下都能用，頭髮、臉部、身體和私密處都可以</li>
       <li>想知道兩款香氛美白乳液的差異，可以直接詢問 77</li>
     </ul></div>`;
-  const text=`【身體】${headText}＋亮白油
+  const text=`【身體】${s.bump>=2?headText:headText+"＋亮白油"}${mainRows.filter(r=>/潔膚油|溫和洗/.test(r[1])&&!headText.includes(r[1])).map(r=>"＋"+r[1]).join("")}${cpBody?"＋超激光白皙 C 粉（加強美白）":""}
 特點：${tags.join("、")}
 我的回答：
 ${BODY.map((q,qi)=>`${qi+1}. ${q.o[bodyAns[qi]][0]}`).join("\n")}`;
@@ -269,10 +292,5 @@ $("again").onclick=restart;
 $("prev").onclick=()=>go(-1);
 $("next").onclick=()=>go(1);
 $("copy").onclick=copyResult;
-document.querySelectorAll("[data-skin-quiz-jump]").forEach(btn=>btn.addEventListener("click",()=>{
-  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  root.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});
-  $("start").focus({preventScroll:true});
-}));
 buildFlow();
 })();

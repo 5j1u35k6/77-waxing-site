@@ -102,3 +102,4 @@
 @media (prefers-reduced-motion:reduce){.sq .fade{animation:none}.sq .bar i,.sq .btn{transition:none}}
 .select-ai .select-ai-quiz-link{display:inline-block;margin-top:18px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:.875rem;text-decoration:underline;text-underline-offset:.22em;cursor:pointer}
 .select-ai .select-ai-quiz-link:focus-visible{outline:2px solid #835737;outline-offset:3px}
+.sq .sec ul.routine{padding-left:0;gap:10px}
