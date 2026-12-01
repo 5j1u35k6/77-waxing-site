@@ -105,7 +105,7 @@ async function unitTests() {
     legacy: { active: true, name: '舊商品', stock: 10, price: 75 },
   };
   let order, settings = {}, updates = [];
-  const inventory = vm.createContext({ console, Map, Set, JSON, Promise,
+  const inventory = vm.createContext({ console, Map, Set, JSON, Promise, bundleParts: pricing.bundleParts,
     int: n => Math.max(0, Math.round(Number(n) || 0)),
     doc: (_db, col, id) => ({ col, id }), serverTimestamp: () => 1,
     runTransaction: async (_db, callback) => callback({
@@ -147,6 +147,37 @@ async function unitTests() {
   order.items[0].promotionSummary.discountTotal = 50;
   settings.promotions[0].active = false;
   await assert.rejects(inventory.confirmVariantOrder({}, 'expired'), /促銷內容已變更/);
+
+  // 組合：接單時扣組合裡的單品（含贈送的試用瓶），組合本身不扣；取消時照訂單記錄加回。
+  settings = {};
+  Object.assign(products, {
+    toner: { active: true, name: '穩膚水', variants: [{ id: 't', name: '正裝', stock: 5, priceTWD: 1380 }] },
+    trial: { active: true, name: 'C粉', variants: [{ id: 'full', name: '正裝', stock: 9, priceTWD: 1380 }, { id: 'tr', name: '試用瓶', stock: 1, priceTWD: 380 }] },
+    set: { active: true, name: '5 分鐘出門系列', variants: [{ id: 's', name: '組合', stock: 20, priceTWD: 2880 }],
+      store: { bundle: true, components: { s: [{ productId: 'toner', variantId: 't', qty: 1 }, { productId: 'trial', variantId: 'tr', qty: 1 }] } } },
+  });
+  order = { status: 'pending', shippingFee: 0, items: [{ productId: 'set', variantId: 's', region: 'TW', quantity: 1, unitPrice: 2880 }] };
+  updates = [];
+  await inventory.confirmVariantOrder({}, 'set-order');
+  const wrote = id => updates.find(row => row.ref.id === id)?.data;
+  assert.equal(wrote('toner').variants[0].stock, 4, 'a bundle deducts its full-size component');
+  assert.equal(wrote('trial').variants[1].stock, 0, 'a bundle deducts its free sample');
+  assert.equal(wrote('set').variants[0].stock, 20, 'the bundle itself keeps its own stock field');
+  const setItem = updates.at(-1).data.items[0];
+  assert.deepEqual(setItem.components.map(c => [c.productId, c.variantId, c.qty]), [['toner', 't', 1], ['trial', 'tr', 1]], 'order records what was deducted');
+  order = { status: 'pending', shippingFee: 0, items: [{ productId: 'set', variantId: 's', region: 'TW', quantity: 2, unitPrice: 2880 }] };
+  updates = [];
+  await assert.rejects(inventory.confirmVariantOrder({}, 'set-short'), /C粉｜試用瓶.*庫存不足/, 'a missing sample blocks the bundle');
+  assert.equal(updates.length, 0);
+  order = { status: 'confirmed', inventoryCommitted: true, items: [{ ...setItem, quantity: 1 }] };
+  products.set.store.components.s = [{ productId: 'trial', variantId: 'full', qty: 1 }];
+  updates = [];
+  await inventory.cancelVariantOrder({}, 'set-cancel', '測試');
+  assert.equal(wrote('toner').variants[0].stock, 6, 'cancel restores the recorded components');
+  assert.equal(wrote('trial').variants[1].stock, 2);
+  assert.equal(wrote('trial').variants[0].stock, 9, 'a later bundle edit does not change what cancel restores');
+  assert.equal(wrote('set'), undefined, 'cancel does not touch the bundle stock');
+  assert.equal(pricing.partsStock([{ productId: 'toner', variantId: 't', qty: 1 }, { productId: 'trial', variantId: 'tr', qty: 2 }], (p, v) => ({ 'toner::t': 5, 'trial::tr': 7 })[`${p}::${v}`]), 3, 'sellable sets = smallest component stock / qty');
 
   const transitions = vm.createContext({ doc: (_d, col, id) => ({ col, id }), db: {}, serverTimestamp: () => 1,
     runTransaction: async (_d, callback) => callback({ get: async () => snap({ status: 'completed' }), update() { throw Error('must not write'); } }) });
