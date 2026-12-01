@@ -50,7 +50,7 @@ service cloud.firestore {
         && request.resource.data.email.size() > 3
         && request.resource.data.email.size() <= 160
         && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
-        && request.resource.data.deliveryMethod in ['pickup', '7-11', 'family']
+        && request.resource.data.deliveryMethod in ['pickup', '7-11', 'family', 'home']
         && request.resource.data.paymentMethod in ['pickup_cash', 'transfer']
         && request.resource.data.storeInfo is string
         && request.resource.data.storeInfo.size() <= 180
