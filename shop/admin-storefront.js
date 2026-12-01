@@ -3,9 +3,9 @@
 import { getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { collection, doc, getDoc, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { FAQ, GIFTS, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS } from "./store/catalog.js?v=20261201-store1";
+import { FAQ, GIFTS, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS } from "./store/catalog.js?v=20261201-bundle1";
 import { DETAILS } from "./store/details.js?v=20261201-store1";
-import { normalizeVariants, variantGiftPoints } from "./store/pricing.js?v=20261201-store1";
+import { bundleParts, normalizeVariants, partsStock, variantGiftPoints } from "./store/pricing.js?v=20261201-bundle1";
 
 const APP = "77waxing-shop-admin";
 const SITE = "https://5j1u35k6.github.io/77-waxing-site/shop/";
@@ -39,6 +39,57 @@ function variantOptions(selected = "") {
     const key = `${p.id}::${v.id}`;
     return `<option value="${esc(key)}" ${key === selected ? "selected" : ""}>${esc(p.name)}｜${esc([v.name, v.capacity].filter(Boolean).join(" "))}</option>`;
   })).join("");
+}
+
+/* ---------- 組合內容（扣單品庫存） ---------- */
+const isBundle = (p) => Boolean(p.store?.bundle ?? PRODUCTS[slugOf(p)]?.bundle);
+function stockOf(productId, variantId) {
+  const p = products.find((x) => x.id === productId);
+  return p ? normalizeVariants(p).find((v) => v.id === variantId)?.stock ?? 0 : 0;
+}
+// 組合某個規格目前還能賣幾組；沒有設定組合內容時回傳 null（沿用組合自己的庫存）。
+const bundleStock = (p, vid) => (isBundle(p) ? partsStock(bundleParts(p, vid), stockOf) : null);
+// 組合可以選的單品：所有不是組合的商品規格（含試用瓶、小瓶）。
+function partOptions(selected = "") {
+  const rows = products.filter((p) => !isBundle(p)).sort((a, b) => num(a.store?.sort ?? PRODUCTS[slugOf(a)]?.sort ?? 999) - num(b.store?.sort ?? PRODUCTS[slugOf(b)]?.sort ?? 999));
+  return '<option value="">— 選擇單品 —</option>' + rows.flatMap((p) => normalizeVariants(p).map((v) => {
+    const key = `${p.id}::${v.id}`;
+    const label = `${nameOf(p)}｜${p.store?.specs?.[v.id] || [v.name, v.capacity].filter(Boolean).join(" ")}（庫存 ${v.stock}）`;
+    return `<option value="${esc(key)}" ${key === selected ? "selected" : ""}>${esc(label)}</option>`;
+  })).join("");
+}
+function partRow(part = {}) {
+  const key = part.productId ? `${part.productId}::${part.variantId || "default"}` : "";
+  return `<div class="sfv-part"><select data-part aria-label="組合裡的單品">${partOptions(key)}</select>
+    <label class="sfv-part-qty">×<input data-part-qty type="number" min="1" step="1" value="${Math.max(1, num(part.qty || 1))}" aria-label="每組用幾件"></label>
+    <button type="button" class="sfv-part-rm" data-rm-part aria-label="移除這個單品">✕</button></div>`;
+}
+function partsHtml(parts, show) {
+  return `<div class="sfv-parts" data-parts ${show ? "" : "hidden"}>
+    <b>組合內容<small>賣出 1 組就扣下面每個單品的庫存（贈品也要列進來）</small></b>
+    ${parts.map(partRow).join("")}
+    <button type="button" class="sfv-part-add" data-add-part>＋ 加一個單品</button>
+  </div>`;
+}
+function readParts(tile) {
+  const out = [];
+  $$(".sfv-part", tile).forEach((row) => {
+    const [productId = "", variantId = ""] = ($("[data-part]", row).value || "").split("::");
+    if (!productId) return;
+    const qty = Math.max(1, num($("[data-part-qty]", row).value));
+    const same = out.find((x) => x.productId === productId && x.variantId === variantId);
+    if (same) same.qty += qty; else out.push({ productId, variantId, qty });
+  });
+  return out;
+}
+// 編輯中：依目前選的單品即時算「可賣幾組」。
+function paintPartsStock(tile) {
+  if (!tile) return;
+  const box = $("[data-derived]", tile), stockIn = $("[data-stock], [data-new-stock]", tile);
+  const on = $("#sfp-bundle")?.checked, parts = on ? readParts(tile) : [];
+  const n = parts.length ? partsStock(parts, stockOf) : null;
+  if (box) { box.hidden = n === null; box.textContent = n === null ? "" : `可賣 ${n} 組`; box.title = "依組合內容裡每個單品的庫存算出來"; }
+  if (stockIn) stockIn.closest("label").hidden = n !== null;
 }
 
 /* ---------- repeatable rows ---------- */
@@ -142,7 +193,7 @@ function groupOf(p) {
   return cats.includes("face") ? "face" : cats.includes("body") ? "body" : "face";
 }
 function cardHtml(p) {
-  const vs = normalizeVariants(p), img = slidesOf(p)[0];
+  const vs = normalizeVariants(p).map((v) => ({ ...v, stock: bundleStock(p, v.id) ?? v.stock })), img = slidesOf(p)[0];
   const stock = vs.reduce((sum, v) => sum + v.stock, 0);
   const low = vs.some((v) => v.stock <= 3);
   const state = p.active === false ? "下架中" : p.store?.hidden ? "前台隱藏" : stock ? "上架中" : "已售完";
@@ -188,19 +239,22 @@ function editorView(p) {
         <input id="sfp-catlabel" class="sfv-cat" value="${esc(s.catLabel || def.catLabel || "")}" placeholder="分類（例如：臉部保養）" aria-label="分類文字">
         <input id="sfp-name" class="sfv-h1" value="${esc(s.name || def.name || p.name)}" aria-label="商品名稱">
         <input id="sfp-tags" class="sfv-tags" value="${esc(tags.join("｜"))}" placeholder="特色，用｜分開" aria-label="特色標籤">
-        <div class="sfv-vars">${variants.map((v) => {
+        <div class="sfv-vars ${bundle ? "is-bundle" : ""}">${variants.map((v) => {
           const dv = (def.variants || []).find((x) => x.fv === v.id || (x.key && s.variantKeys?.[v.id] === x.key));
           const auto = variantGiftPoints({ store: { bundle } }, v, num(sf().pointPrice) || 1380);
           const raw = [v.name, v.capacity].filter(Boolean).join("｜");
+          const parts = bundleParts(p, v.id), derived = bundle && parts.length ? partsStock(parts, stockOf) : null;
           return `<div class="sfv-var" data-vid="${esc(v.id)}">
             <input class="sfv-spec" data-spec="${esc(v.id)}" value="${esc(s.specs?.[v.id] || dv?.spec || "")}" placeholder="${esc(raw || "規格名稱")}" aria-label="前台顯示的規格">
             <label class="sfv-price-in">NT$<input data-price="${esc(v.id)}" type="number" min="0" value="${v.priceTWD}" aria-label="價格"></label>
             <div class="sfv-mini">
-              <label>庫存<input data-stock="${esc(v.id)}" type="number" min="0" value="${v.stock}"></label>
+              <label ${derived !== null ? "hidden" : ""}>庫存<input data-stock="${esc(v.id)}" type="number" min="0" value="${v.stock}"></label>
+              <span class="sfv-derived" data-derived ${derived === null ? "hidden" : ""}>${derived === null ? "" : `可賣 ${derived} 組`}</span>
               <label>點數<input data-points="${esc(v.id)}" type="number" min="0" value="${esc(s.giftPoints?.[v.id] ?? "")}" placeholder="${auto}"></label>
               <label title="2 件以上的單價，0 = 不打折">2 件起單價<input data-bulk="${esc(v.id)}" type="number" min="0" value="${v.bulkMinQty >= 2 ? v.bulkPriceTWD : 0}"></label>
             </div>
             ${raw && raw !== (s.specs?.[v.id] || dv?.spec) ? `<small class="sfv-raw">後台規格：${esc(raw)}</small>` : ""}
+            ${legacy ? "" : partsHtml(parts, bundle)}
           </div>`;
         }).join("")}${legacy ? "" : `<button type="button" class="sfv-var sfv-add-var" data-add-var>＋ 新增${bundle ? "組合" : "規格"}<small>例如另一種搭配或容量</small></button>`}</div>
         ${legacy ? `<p class="sf-help">這個商品還是舊格式（沒有規格），價格和庫存請在「商品」頁籤修改。</p>` : ""}
@@ -222,7 +276,7 @@ function editorView(p) {
           <label>網址代號（英文小寫和 -）<input id="sfp-slug" value="${esc(s.slug || slug)}"></label>
         </div></details>
         <button type="button" class="sfv-save" id="sfp-save">儲存這個商品</button>
-        <p class="sfv-hint">價格、庫存、上下架、規格和介紹會一起儲存。庫存若在你編輯時剛好有訂單扣掉，會用「你改的差額」加減，不會蓋掉。</p>
+        <p class="sfv-hint">價格、庫存、上下架、規格和介紹會一起儲存。庫存若在你編輯時剛好有訂單扣掉，會用「你改的差額」加減，不會蓋掉。${bundle ? "組合設定了內容後，接單時扣的是裡面每個單品的庫存，組合能賣幾組也依單品庫存自動計算。" : ""}</p>
       </div>
     </div>
     <section class="sfv-detail">
@@ -383,6 +437,12 @@ function bind() {
     dirty = true;
   });
   view.addEventListener("change", (e) => {
+    if (e.target.matches?.("[data-part], [data-part-qty]")) paintPartsStock(e.target.closest(".sfv-var"));
+    if (e.target.id === "sfp-bundle") {
+      $$("[data-parts]").forEach((box) => { box.hidden = !e.target.checked; });
+      $(".sfv-vars")?.classList.toggle("is-bundle", e.target.checked);
+      $$(".sfv-var[data-vid], .sfv-var[data-new-vid]").forEach(paintPartsStock);
+    }
   });
   view.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab-sf]");
@@ -398,6 +458,10 @@ function bind() {
     if (rich) { richAction(rich.dataset.rich); return; }
     const addVar = e.target.closest("[data-add-var]");
     if (addVar) { addVariantTile(addVar); return; }
+    const addPart = e.target.closest("[data-add-part]");
+    if (addPart) { addPart.insertAdjacentHTML("beforebegin", partRow()); addPart.previousElementSibling.querySelector("select").focus(); dirty = true; return; }
+    const rmPart = e.target.closest("[data-rm-part]");
+    if (rmPart) { const tile = rmPart.closest(".sfv-var"); rmPart.closest(".sfv-part").remove(); paintPartsStock(tile); dirty = true; return; }
     const rmv = e.target.closest("[data-rm-var]");
     if (rmv) { rmv.closest(".sfv-var").remove(); dirty = true; return; }
     const card = e.target.closest("[data-edit]");
@@ -442,9 +506,11 @@ function addVariantTile(btn) {
     <label class="sfv-price-in">NT$<input data-new-price type="number" min="0" value="${num(first.priceTWD) || ""}" aria-label="價格"></label>
     <div class="sfv-mini">
       <label>庫存<input data-new-stock type="number" min="0" value="20"></label>
+      <span class="sfv-derived" data-derived hidden></span>
       <label>點數<input data-new-points type="number" min="0" placeholder="自動"></label>
       <label>2 件起單價<input data-new-bulk type="number" min="0" value="0"></label>
     </div>
+    ${partsHtml([], Boolean($("#sfp-bundle")?.checked))}
     <button type="button" class="sfv-rm" data-rm-var>移除</button>`;
   btn.before(tile); tile.querySelector("[data-new-spec]").focus(); dirty = true;
 }
@@ -498,16 +564,23 @@ async function saveProduct() {
   const name = $("#sfp-name").value.trim();
   if (!name) return flash("請填商品名稱。", true);
   const def = PRODUCTS[slugOf(p)] || {};
-  const specs = {}, giftPoints = {}, edits = {};
+  const specs = {}, giftPoints = {}, edits = {}, components = {};
+  const bundleOn = $("#sfp-bundle").checked;
+  if (bundleOn) $$(".sfv-var[data-vid], .sfv-var[data-new-vid]").forEach((tile) => {
+    const parts = readParts(tile);
+    if (parts.length) components[tile.dataset.vid || tile.dataset.newVid] = parts;
+  });
   $$("[data-spec]").forEach((i) => { if (i.value.trim()) specs[i.dataset.spec] = i.value.trim(); });
   $$("[data-points]").forEach((i) => { if (i.value.trim() !== "") giftPoints[i.dataset.points] = num(i.value); });
   $$("[data-vid]").forEach((row) => {
     const id = row.dataset.vid;
-    edits[id] = { price: num($(`[data-price]`, row).value), stock: num($(`[data-stock]`, row).value), bulk: num($(`[data-bulk]`, row).value) };
+    // 有組合內容的規格不用自己的庫存（扣的是單品），保持原值不動。
+    const stock = components[id] ? num(loaded[id]) : num($(`[data-stock]`, row).value);
+    edits[id] = { price: num($(`[data-price]`, row).value), stock, bulk: num($(`[data-bulk]`, row).value) };
   });
   const added = $$("[data-new-vid]").map((row) => ({
     id: row.dataset.newVid, spec: $("[data-new-spec]", row).value.trim(), price: num($("[data-new-price]", row).value),
-    stock: num($("[data-new-stock]", row).value), points: $("[data-new-points]", row).value.trim(), bulk: num($("[data-new-bulk]", row).value),
+    stock: components[row.dataset.newVid] ? 0 : num($("[data-new-stock]", row).value), points: $("[data-new-points]", row).value.trim(), bulk: num($("[data-new-bulk]", row).value),
   }));
   if (added.some((x) => !x.spec)) return flash("新規格請填名稱（例如：前導穩膚水＋亮白油）。", true);
   added.forEach((x) => { specs[x.id] = x.spec; if (x.points !== "") giftPoints[x.id] = num(x.points); });
@@ -527,7 +600,7 @@ async function saveProduct() {
     bundleGift: $("#sfp-gift").value.trim(),
     original: num($("#sfp-original").value),
     slides: $("#sfp-slides").value.split("\n").map((x) => x.trim()).filter((x) => /^https:\/\//.test(x)),
-    specs, giftPoints,
+    specs, giftPoints, components,
     pairs: readRows("pairs").filter((r) => r.slug).map((r) => ({ slug: r.slug, v: num(r.v), why: r.why })),
     detailHtml: detail && detail !== (DETAILS[slug] || DETAILS[slugOf(p)] || "").trim() ? detail : "",
   };
@@ -628,11 +701,49 @@ async function migrate() {
     await setDoc(doc(db, "shopSettings", "public"), { storefront: { migrations: { oil30: true } } }, { merge: true });
   } catch (error) { console.error("oil capacity migration", error); }
 }
+// 一次性：把設計稿的組合內容（catalog.js 的 parts）寫進還沒設定的組合商品，
+// 之後賣出組合就改扣裡面的單品庫存。已經在後台設定過組合內容的商品不會被改動。
+async function migrateBundleParts() {
+  if (sf().migrations?.bundleParts) return;
+  const resolve = (slug, index) => {
+    const def = PRODUCTS[slug], dv = def?.variants?.[index];
+    const p = products.find((x) => slugOf(x) === slug);
+    if (!p || !dv) return null;
+    const v = normalizeVariants(p).find((x) => (dv.fv && x.id === dv.fv) || (dv.key && (p.store?.variantKeys?.[x.id] === dv.key || x.id === `${slug}-${dv.key}`)));
+    return v ? { productId: p.id, variantId: v.id } : null;
+  };
+  let complete = true;
+  try {
+    for (const [slug, def] of Object.entries(PRODUCTS)) {
+      if (!def.bundle) continue;
+      const p = products.find((x) => slugOf(x) === slug);
+      if (!p) { complete = false; continue; }
+      const components = {};
+      def.variants.forEach((dv, i) => {
+        const own = dv.parts && resolve(slug, i);
+        if (!own) return;
+        const parts = dv.parts.map(([ps, pi, q]) => { const hit = resolve(ps, pi); return hit && { ...hit, qty: Math.max(1, num(q || 1)) }; });
+        if (parts.every(Boolean)) components[own.variantId] = parts; else complete = false;
+      });
+      if (!Object.keys(components).length) continue;
+      await runTransaction(db, async (tx) => {
+        const ref = doc(db, "shopProducts", p.id);
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const now = snap.data().store?.components;
+        if (now && typeof now === "object" && Object.keys(now).length) return;
+        tx.update(ref, { "store.components": components, updatedAt: serverTimestamp() });
+      });
+    }
+    if (complete) await setDoc(doc(db, "shopSettings", "public"), { storefront: { migrations: { bundleParts: true } } }, { merge: true });
+  } catch (error) { console.error("bundle parts migration", error); }
+}
 async function autoSetup() {
   if (autoRan || !gotProducts || !gotShop) return;
   autoRan = true;
   await migrate();
   if (missingSeeds().length) await seed(true);
+  await migrateBundleParts();
 }
 
 function ensureNav() {

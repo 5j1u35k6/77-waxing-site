@@ -31,7 +31,7 @@ function context(code,values={}){const c=vm.createContext({console,Promise,Map,S
   const code=part('shop/admin-order-variants.js','function normalizeVariants(','async function audit(')+part('shop/admin-order-variants.js','async function confirmVariantOrder(','function polishOrderUi(');
   let pending=0,parallel=0;const updates=[];let order={status:'pending',items:['p1','p2','p3'].map(productId=>({productId,variantId:'v',quantity:2,region:'TW'})),shippingFee:60};
   const products=Object.fromEntries(['p1','p2','p3'].map(id=>[id,{active:true,name:id,stock:10,variants:[{id:'v',stock:10,priceTWD:100,bulkMinQty:2,bulkPriceTWD:80}]}]));
-  const inventory=context(code,{int:n=>Math.max(0,Math.round(Number(n)||0)),doc:(_db,col,id)=>({col,id}),serverTimestamp:()=>1,
+  const inventory=context(code,{bundleParts:()=>[],int:n=>Math.max(0,Math.round(Number(n)||0)),doc:(_db,col,id)=>({col,id}),serverTimestamp:()=>1,
     runTransaction:async(_db,fn)=>fn({
       get:async ref=>{if(ref.col==='shopOrders')return snap(order);pending++;parallel=Math.max(parallel,pending);await pause(15);pending--;return snap(products[ref.id]);},
       update:(ref,data)=>{assert.equal(pending,0,'all reads before writes');updates.push({ref,data});},

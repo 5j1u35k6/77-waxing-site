@@ -3,7 +3,7 @@ import { getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app
 import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { addDoc, collection, doc, getDoc, getFirestore, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
-import { giftPointCheck } from "./store/pricing.js?v=20261201-store1";
+import { bundleParts, giftPointCheck } from "./store/pricing.js?v=20261201-bundle1";
 
 const ADMIN_APP_NAME = "77waxing-shop-admin";
 const DEFAULT_EMAIL_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
@@ -46,6 +46,45 @@ function normalizeVariants(product = {}) {
     }));
   }
   return [];
+}
+
+// 交易裡一次讀進來的商品：{ ref, data, variants, legacyStock }。
+async function loadProducts(tx, db, productMap, ids, { required = true } = {}) {
+  const fresh = [...new Set(ids.filter((id) => id && !productMap.has(id)))];
+  const snapshots = await Promise.all(fresh.map((productId) => tx.get(doc(db, "shopProducts", productId))));
+  fresh.forEach((productId, index) => {
+    const snap = snapshots[index];
+    if (!snap.exists()) { if (required) throw new Error(`商品 ${productId} 不存在。`); return; }
+    const data = snap.data();
+    productMap.set(productId, { ref: doc(db, "shopProducts", productId), data, variants: normalizeVariants(data), legacyStock: int(data.stock) });
+  });
+}
+
+// 扣（或加回）某個單品規格的庫存；delta 為負數表示扣庫存。
+function adjustStock(productMap, productId, variantId, delta, { strict = true, label = "" } = {}) {
+  const entry = productMap.get(String(productId || ""));
+  if (!entry) { if (strict) throw new Error(`商品「${label || productId}」不存在。`); return; }
+  const name = entry.data.name || label || "商品";
+  const variant = variantId && entry.variants.length ? entry.variants.find((row) => row.id === variantId) : null;
+  if (variantId && entry.variants.length && !variant) { if (strict) throw new Error(`商品「${name}」的指定規格已不存在。`); return; }
+  if (variant) {
+    if (strict && variant.stock + delta < 0) throw new Error(`「${name}｜${variant.name}${variant.capacity ? ` ${variant.capacity}` : ""}」庫存不足，目前 ${variant.stock} 件${label ? `（${label}）` : ""}。`);
+    variant.stock = Math.max(0, variant.stock + delta);
+  } else {
+    if (strict && entry.legacyStock + delta < 0) throw new Error(`商品「${name}」庫存不足，目前 ${entry.legacyStock} 件${label ? `（${label}）` : ""}。`);
+    entry.legacyStock = Math.max(0, entry.legacyStock + delta);
+  }
+}
+
+function writeStock(tx, productMap) {
+  for (const entry of productMap.values()) {
+    if (entry.variants.length) {
+      const stock = entry.variants.reduce((sum, variant) => sum + int(variant.stock), 0);
+      tx.update(entry.ref, { variants: entry.variants, stock, updatedAt: serverTimestamp() });
+    } else {
+      tx.update(entry.ref, { stock: entry.legacyStock, updatedAt: serverTimestamp() });
+    }
+  }
 }
 
 function basePrice(variant, item, product) {
@@ -197,16 +236,16 @@ async function confirmVariantOrder(db, orderId) {
     const hasPointGifts = items.some(item => item.isGift && item.giftSource === "points");
     const promotionSettings = hasPromotion || hasPointGifts ? await tx.get(doc(db, "shopSettings", "public")) : null;
 
-    const ids = [...new Set(items.map((item) => String(item.productId || "")).filter(Boolean))];
     const productMap = new Map();
-    const snapshots = await Promise.all(ids.map(productId => tx.get(doc(db, "shopProducts", productId))));
-    for (const [index, productId] of ids.entries()) {
-      const ref = doc(db, "shopProducts", productId);
-      const snap = snapshots[index];
-      if (!snap.exists()) throw new Error(`商品 ${productId} 不存在。`);
-      const data = snap.data();
-      productMap.set(productId, { ref, data, variants: normalizeVariants(data), legacyStock: int(data.stock) });
-    }
+    await loadProducts(tx, db, productMap, items.map((item) => String(item.productId || "")));
+    // 組合商品：再讀進組合裡的單品（例如 5 分鐘出門系列 → 前導穩膚水、水光防曬、C粉 試用瓶）。
+    const partsOf = (item) => {
+      const entry = productMap.get(String(item.productId || ""));
+      if (!entry || item.isGift) return [];
+      return bundleParts(entry.data, String(item.variantId || "default"))
+        .filter((part) => !(part.productId === String(item.productId) && part.variantId === String(item.variantId || "default")));
+    };
+    await loadProducts(tx, db, productMap, items.flatMap((item) => partsOf(item).map((part) => part.productId)));
 
     let subtotal = 0;
     const finalItems = [];
@@ -230,7 +269,19 @@ async function confirmVariantOrder(db, orderId) {
       if (item.variantId && entry.variants.length) variant = entry.variants.find((row) => row.id === item.variantId) || null;
       if (item.variantId && !variant && (entry.variants.length || item.variantId !== "default")) throw new Error(`商品「${product.name}」的指定規格已不存在。`);
 
-      if (variant) {
+      // 組合：不扣組合本身，改扣裡面每個單品（含贈送的試用瓶），並把扣了什麼記在訂單上，取消時照著加回。
+      const parts = partsOf(item);
+      const components = parts.map((part) => {
+        const partEntry = productMap.get(part.productId);
+        const partVariant = partEntry?.variants.find((row) => row.id === part.variantId);
+        return {
+          productId: part.productId, variantId: part.variantId, qty: part.qty,
+          name: [partEntry?.data?.name, partVariant ? [partVariant.name, partVariant.capacity].filter(Boolean).join(" ") : ""].filter(Boolean).join("｜"),
+        };
+      });
+      if (components.length) {
+        for (const part of components) adjustStock(productMap, part.productId, part.variantId, -part.qty * quantity, { label: `${product.name} 組合內容` });
+      } else if (variant) {
         if (variant.stock < quantity) throw new Error(`「${product.name}｜${variant.name}${variant.capacity ? ` ${variant.capacity}` : ""}」庫存不足，目前 ${variant.stock} 件。`);
         variant.stock -= quantity;
       } else {
@@ -258,6 +309,7 @@ async function confirmVariantOrder(db, orderId) {
         ...(item.isGift ? { isGift: true, promotionId: item.promotionId || "", promotionTitle: item.promotionTitle || "" } : {}),
         ...(item.isGift && item.giftSource === "points" ? { giftSource: "points", giftPoints: int(item.giftPoints), giftId: String(item.giftId || "") } : {}),
         ...(item.bundleGift ? { bundleGift: String(item.bundleGift) } : {}),
+        ...(components.length ? { components } : {}),
       });
     }
 
@@ -270,14 +322,7 @@ async function confirmVariantOrder(db, orderId) {
 
     if (hasPromotion) subtotal = checkedPromotionTotal(order, finalItems, promotionSettings?.exists() ? promotionSettings.data() : {});
 
-    for (const entry of productMap.values()) {
-      if (entry.variants.length) {
-        const stock = entry.variants.reduce((sum, variant) => sum + int(variant.stock), 0);
-        tx.update(entry.ref, { variants: entry.variants, stock, updatedAt: serverTimestamp() });
-      } else {
-        tx.update(entry.ref, { stock: entry.legacyStock, updatedAt: serverTimestamp() });
-      }
-    }
+    writeStock(tx, productMap);
 
     const shippingFee = int(order.shippingFee);
     tx.update(orderRef, {
@@ -304,34 +349,29 @@ async function cancelVariantOrder(db, orderId, reason) {
     const items = Array.isArray(order.items) ? order.items : [];
 
     if (order.inventoryCommitted) {
-      const ids = [...new Set(items.map((item) => String(item.productId || "")).filter(Boolean))];
+      // 接單時扣了組合裡的單品，就照訂單上記錄的組合內容加回單品；舊訂單（沒有記錄）照舊加回組合本身。
+      const partsOf = (item) => (Array.isArray(item.components) ? item.components : []).filter((part) => part?.productId);
       const productMap = new Map();
-      const snapshots = await Promise.all(ids.map(productId => tx.get(doc(db, "shopProducts", productId))));
-      for (const [index, productId] of ids.entries()) {
-        const ref = doc(db, "shopProducts", productId);
-        const snap = snapshots[index];
-        if (!snap.exists()) continue;
-        const data = snap.data();
-        productMap.set(productId, { ref, data, variants: normalizeVariants(data), legacyStock: int(data.stock) });
-      }
+      await loadProducts(tx, db, productMap, items.flatMap((item) => {
+        const parts = partsOf(item);
+        return parts.length ? parts.map((part) => String(part.productId)) : [String(item.productId || "")];
+      }), { required: false });
 
       for (const item of items) {
+        const quantity = Math.max(1, int(item.quantity));
+        const parts = partsOf(item);
+        if (parts.length) {
+          for (const part of parts) adjustStock(productMap, String(part.productId), String(part.variantId || ""), Math.max(1, int(part.qty)) * quantity, { strict: false });
+          continue;
+        }
         const entry = productMap.get(String(item.productId || ""));
         if (!entry) continue;
-        const quantity = Math.max(1, int(item.quantity));
         const variant = item.variantId && entry.variants.length ? entry.variants.find((row) => row.id === item.variantId) : null;
         if (variant) variant.stock += quantity;
         else entry.legacyStock += quantity;
       }
 
-      for (const entry of productMap.values()) {
-        if (entry.variants.length) {
-          const stock = entry.variants.reduce((sum, variant) => sum + int(variant.stock), 0);
-          tx.update(entry.ref, { variants: entry.variants, stock, updatedAt: serverTimestamp() });
-        } else {
-          tx.update(entry.ref, { stock: entry.legacyStock, updatedAt: serverTimestamp() });
-        }
-      }
+      writeStock(tx, productMap);
     }
 
     tx.update(orderRef, {

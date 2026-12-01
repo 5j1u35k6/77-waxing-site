@@ -105,36 +105,39 @@ export const PRODUCTS = {
     name: "5 分鐘出門系列", catLabel: "明星組合", cats: ["set"], bundle: true, sort: 200,
     tags: ["前導穩膚水＋水光防曬", "送 C粉 試用瓶"], badge: "送 C粉 試用瓶", gift: "C粉 試用瓶", original: 3260,
     slides: [{ src: IMG("set-5min") }, { src: IMG("sun-tube2") }, { src: IMG("toner") }, { src: IMG("c-powder-trial"), small: true }],
-    variants: [{ key: "set-5min", spec: "前導穩膚水＋水光防曬", price: 2880, points: 0, img: IMG("set-5min"), slide: 0 }],
+    variants: [{ key: "set-5min", spec: "前導穩膚水＋水光防曬", price: 2880, points: 0, img: IMG("set-5min"), slide: 0, parts: [["toner", 0], ["sunscreen", 0], ["c-powder", 1]] }],
   },
   "set-25": {
     name: "25+ 進階保養組合", catLabel: "明星組合", cats: ["set"], bundle: true, sort: 210,
     tags: ["前導穩膚水＋水光緊緻精華液", "送 C粉 試用瓶"], badge: "送 C粉 試用瓶", gift: "C粉 試用瓶", original: 3140,
     slides: [{ src: IMG("set-25") }, { src: IMG("toner") }, { src: IMG("serum") }, { src: IMG("c-powder-trial"), small: true }],
-    variants: [{ key: "set-25", spec: "前導穩膚水＋精華液", price: 2760, points: 0, img: IMG("set-25"), slide: 0 }],
+    variants: [{ key: "set-25", spec: "前導穩膚水＋精華液", price: 2760, points: 0, img: IMG("set-25"), slide: 0, parts: [["toner", 0], ["serum", 0], ["c-powder", 1]] }],
   },
   "set-oily": {
     name: "油肌系列", catLabel: "明星組合", cats: ["set"], bundle: true, sort: 220,
     tags: ["潔膚油＋修護凝膠", "送前導穩膚水 30ml"], badge: "送前導穩膚水 30ml", gift: "前導穩膚水 30ml", original: 3140,
     slides: [{ src: IMG("set-oily") }, { src: IMG("oil") }, { src: IMG("gel") }, { src: IMG("toner-trial"), small: true }],
-    variants: [{ key: "set-oily", spec: "潔膚油＋修護凝膠", price: 2760, points: 0, img: IMG("set-oily"), slide: 0 }],
+    variants: [{ key: "set-oily", spec: "潔膚油＋修護凝膠", price: 2760, points: 0, img: IMG("set-oily"), slide: 0, parts: [["oil", 0], ["gel", 0], ["toner", 1]] }],
   },
   "set-sens": {
     name: "敏弱肌系列", catLabel: "明星組合", cats: ["set"], bundle: true, sort: 230,
     tags: ["前導穩膚水＋修護凝膠", "送潔膚露 50ml"], badge: "送潔膚露 50ml", gift: "潔膚露 50ml", original: 3040,
     slides: [{ src: IMG("set-sens") }, { src: IMG("toner") }, { src: IMG("gel") }, { src: IMG("wash-trial"), small: true }],
-    variants: [{ key: "set-sens", spec: "穩膚水＋修護凝膠", price: 2760, points: 0, img: IMG("set-sens"), slide: 0 }],
+    variants: [{ key: "set-sens", spec: "穩膚水＋修護凝膠", price: 2760, points: 0, img: IMG("set-sens"), slide: 0, parts: [["toner", 0], ["gel", 0], ["wash", 1]] }],
   },
   "set-polish": {
     name: "身體拋光組合", catLabel: "明星組合", cats: ["set"], bundle: true, sort: 240,
     tags: ["亮白油＋香氛美白乳液", "送潔膚油小瓶"], badge: "送潔膚油小瓶", gift: "潔膚油小瓶 30ml", original: 3140,
     slides: [{ src: IMG("set-polish") }, { src: IMG("set-polish-musk") }, { src: IMG("brightoil") }, { src: IMG("oil-trial"), small: true }],
     variants: [
-      { key: "set-polish-lotus", spec: "水蓮花・清爽", price: 2760, points: 0, img: IMG("set-polish"), slide: 0 },
-      { key: "set-polish-musk", spec: "白麝香・滋潤", price: 2760, points: 0, img: IMG("set-polish-musk"), slide: 1 },
+      { key: "set-polish-lotus", spec: "水蓮花・清爽", price: 2760, points: 0, img: IMG("set-polish"), slide: 0, parts: [["brightoil", 0], ["lotion", 0], ["oil", 1]] },
+      { key: "set-polish-musk", spec: "白麝香・滋潤", price: 2760, points: 0, img: IMG("set-polish-musk"), slide: 1, parts: [["brightoil", 0], ["lotion", 1], ["oil", 1]] },
     ],
   },
 };
+
+// 組合的 parts：[單品 slug, 規格 index, 數量(預設 1)]，賣出組合時改扣這些單品的庫存（含贈送的試用瓶）。
+// 後台「前台編輯」第一次載入時會把這些預設寫進組合商品的 store.components，之後以後台設定為準。
 
 // 每個商品頁「搭配一起用」：[slug, 規格 index, 說明]
 export const PAIRS = {

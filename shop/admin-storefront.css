@@ -111,3 +111,16 @@
 .sfv-rich-where{font-size:13px;color:var(--muted)}
 .sfv-detail-head .sf-help{margin:0}
 .sfv-preview{max-height:none}
+/* 組合內容：賣出組合時扣裡面每個單品的庫存 */
+.sfv-vars.is-bundle{grid-template-columns:1fr}
+.sfv-derived{display:grid;align-content:end;font-size:13px;font-weight:700;color:var(--rust);padding-bottom:4px}
+.sfv-derived[hidden],.sfv-parts[hidden],.sfv-mini label[hidden]{display:none}
+.sfv-parts{display:grid;gap:6px;margin-top:4px;padding-top:8px;border-top:1px dashed var(--line)}
+.sfv-parts>b{font-size:13px;display:grid;gap:1px}
+.sfv-parts>b small{font-weight:400;font-size:11px;color:var(--muted)}
+.sfv-part{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.sfv-part select{min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:5px 6px;background:#fff;font:inherit;font-size:13px}
+.sfv-part-qty{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--muted)}
+.sfv-part-qty input{width:52px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:14px}
+.sfv-part-rm{border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer;padding:4px 6px}
+.sfv-part-add{justify-self:start;border:1px dashed var(--line);border-radius:999px;background:none;padding:4px 12px;font-size:12px;color:var(--rust);cursor:pointer}
