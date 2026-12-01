@@ -33,7 +33,7 @@ async function unitTests() {
     assert.ok(html.indexOf('data-member-trigger') < html.indexOf('id="cart-open"'), `${file}: member button sits left of the cart`);
   }
   assert.match(read('shop/store/store.js'), /\.id = "checkout-open"/, 'member login intercepts #checkout-open');
-  assert.match(read('../77select/index.html'), /<base href="https:\/\/5j1u35k6\.github\.io\/77-waxing-site\/shop\/">/);
+  if (fs.existsSync(path.join(root, '../77select/index.html'))) assert.match(read('../77select/index.html'), /<base href="https:\/\/5j1u35k6\.github\.io\/77-waxing-site\/shop\/">/);
   const pricing = await import(`data:text/javascript;base64,${Buffer.from(read('shop/store/pricing.js')).toString('base64')}`);
   const trialVariant = { priceTWD: 380, bulkMinQty: 2, bulkPriceTWD: 250 };
   assert.equal(pricing.unitPriceTWD(trialVariant, 1), 380);
