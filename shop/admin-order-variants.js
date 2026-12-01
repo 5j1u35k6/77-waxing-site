@@ -3,6 +3,8 @@ import { getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app
 import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { addDoc, collection, doc, getDoc, getFirestore, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
+import { giftPointCheck } from "./store/pricing.js?v=20261201-store1";
+
 const ADMIN_APP_NAME = "77waxing-shop-admin";
 const DEFAULT_EMAIL_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -141,7 +143,7 @@ function checkedPromotionTotal(order, finalItems, shopSettings) {
   const adjustmentKey = rows => JSON.stringify(rows.map(row => [row.id, row.type, Number(row.setCount), Number(row.amount), Number(row.regularTotal)]));
   const giftKey = rows => JSON.stringify(rows.map(row => [row.promotionId, row.productId, String(row.variantId || "default"), Number(row.quantity)]).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))));
   const discount = Math.min(subtotal, expectedAdjustments.reduce((sum, row) => sum + row.amount, 0));
-  const giftItems = finalItems.filter(item => item.isGift);
+  const giftItems = finalItems.filter(item => item.isGift && item.giftSource !== "points");
   if (adjustmentKey(summary.adjustments) !== adjustmentKey(expectedAdjustments)
       || giftKey(summary.gifts) !== giftKey(expectedGifts) || giftKey(giftItems) !== giftKey(expectedGifts)
       || Number(summary.subtotalBeforePromotions) !== subtotal || Number(summary.discountTotal) !== discount
@@ -191,8 +193,9 @@ async function confirmVariantOrder(db, orderId) {
     if (order.status !== "pending") throw new Error("只有待確認訂單可以確認。");
     const items = Array.isArray(order.items) ? order.items : [];
     if (!items.length) throw new Error("訂單沒有商品內容。");
-    const hasPromotion = Boolean(items[0]?.promotionSummary || items.some(item => item.isGift));
-    const promotionSettings = hasPromotion ? await tx.get(doc(db, "shopSettings", "public")) : null;
+    const hasPromotion = Boolean(items[0]?.promotionSummary || items.some(item => item.isGift && item.giftSource !== "points"));
+    const hasPointGifts = items.some(item => item.isGift && item.giftSource === "points");
+    const promotionSettings = hasPromotion || hasPointGifts ? await tx.get(doc(db, "shopSettings", "public")) : null;
 
     const ids = [...new Set(items.map((item) => String(item.productId || "")).filter(Boolean))];
     const productMap = new Map();
@@ -208,6 +211,15 @@ async function confirmVariantOrder(db, orderId) {
     let subtotal = 0;
     const finalItems = [];
     for (const item of items) {
+      // 贈品點數換的贈品（例如眼唇精萃）可能沒有對應商品，只記錄名稱、不扣庫存。
+      if (item.isGift && item.giftSource === "points" && !item.productId) {
+        finalItems.push({
+          productId: "", variantId: null, name: String(item.name || "贈品"), variantName: String(item.variantName || "贈品"), capacity: String(item.capacity || ""),
+          region: item.region || "TW", currency: item.currency || "TWD", quantity: Math.max(1, int(item.quantity)), listUnitPrice: 0, unitPrice: 0,
+          discountApplied: true, bulkMinQty: 0, imageUrl: "", isGift: true, giftSource: "points", giftPoints: int(item.giftPoints), giftId: String(item.giftId || ""),
+        });
+        continue;
+      }
       const entry = productMap.get(String(item.productId || ""));
       if (!entry) throw new Error(`商品「${item.name || item.productId}」不存在。`);
       const product = entry.data;
@@ -244,7 +256,16 @@ async function confirmVariantOrder(db, orderId) {
         bulkMinQty: variant?.bulkMinQty || 0,
         imageUrl: productImage(product, variant?.id || item.variantId || ""),
         ...(item.isGift ? { isGift: true, promotionId: item.promotionId || "", promotionTitle: item.promotionTitle || "" } : {}),
+        ...(item.isGift && item.giftSource === "points" ? { giftSource: "points", giftPoints: int(item.giftPoints), giftId: String(item.giftId || "") } : {}),
+        ...(item.bundleGift ? { bundleGift: String(item.bundleGift) } : {}),
       });
+    }
+
+    if (hasPointGifts) {
+      const shop = promotionSettings?.exists() ? promotionSettings.data() : {};
+      const promoApplied = Boolean(items[0]?.promotionSummary?.adjustments?.length);
+      const check = giftPointCheck(finalItems, new Map([...productMap].map(([id, entry]) => [id, entry.data])), shop.storefront?.pointPrice, promoApplied);
+      if (!check.ok) throw new Error(`這筆訂單選的贈品共 ${check.used} 點，超過可用的 ${check.earned} 點，請先和客人確認贈品後再接單。`);
     }
 
     if (hasPromotion) subtotal = checkedPromotionTotal(order, finalItems, promotionSettings?.exists() ? promotionSettings.data() : {});

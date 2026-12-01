@@ -1,0 +1,51 @@
+/* 77select 新版前台：設計稿之外，保留原本功能（會員、留言、訂單）所需的樣式 */
+nav .nav-ico{display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--ink)}
+nav .nav-ico svg{width:23px;height:23px}
+nav .nav-ico.on{color:var(--rust-ink)}
+.nav-member{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.nav-member.is-member{border-color:var(--rust-ink);color:var(--rust-ink)}
+.nav-member:focus-visible,.nav-ico:focus-visible,.cart-btn:focus-visible{outline:2px solid var(--rust-ink);outline-offset:2px}
+@media(max-width:520px){
+  header.h3{gap:6px}
+  header.h3 nav{gap:0;flex-wrap:nowrap}
+  header.h3 nav a{padding:10px 7px;font-size:13px}
+  .nav-member{padding:6px 10px;font-size:12px;max-width:88px}
+  nav .nav-ico{width:38px}
+}
+@media(max-width:380px){header.h3 .brand b{display:none}}
+.grid-loading{grid-column:1/-1;color:var(--soft);margin:0}
+.var em.soldout{display:block;font-style:normal;font-size:12px;color:#c0392b}
+.p-save{margin:0 0 14px}
+.sum .grand{border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-size:16px}
+.sum .grand b{color:var(--rust-ink)}
+.tot-sub{display:flex;justify-content:space-between;font-size:15px;color:var(--soft);margin:0 0 6px}
+#ship-fields{display:grid;gap:12px}
+#ship-fields label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+#ship-fields input{font:16px inherit;font-family:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#checkout-form .chk a{color:var(--rust-ink)}
+.ohead .ostatus{font-size:13px;color:var(--rust-ink);white-space:nowrap}
+.ohead .ostatus.off{color:var(--soft)}
+#step3 .ocard .ghost{margin-top:4px}
+/* 留言 */
+#ask{border-top:1px solid var(--line)}
+.ask-intro{color:var(--soft);margin:-8px 0 18px}
+.ask-intro a{color:var(--rust-ink)}
+.ask-form{display:grid;gap:12px;max-width:720px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.ask-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.ask-row{grid-template-columns:1fr}}
+.ask-form label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.ask-form input,.ask-form textarea{font:16px inherit;font-family:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.ask-form input:focus,.ask-form textarea:focus,#ship-fields input:focus{outline:2px solid var(--rust-ink);border-color:transparent}
+.ask-form .line-btn{border:0;font:inherit;font-weight:700;cursor:pointer;width:100%}
+.ask-form .line-btn[disabled]{opacity:.6}
+.msg-list{max-width:720px;margin-top:22px;display:grid;gap:12px}
+.msg-list .faq-g{margin:0}
+.msg{background:var(--chip);border-radius:16px;padding:14px 16px}
+.msg p{margin:6px 0 0;white-space:pre-wrap}
+.msg-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--soft)}
+.msg-meta b{color:var(--ink)}
+.msg-st.ok{color:var(--rust-ink);font-weight:500}
+.msg-reply{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border-left:3px solid var(--rust-ink)}
+.msg-reply b{font-size:13px;color:var(--rust-ink)}
+/* 肌膚小測驗沿用原本模組，放進新版 #quiz 區塊 */
+#quiz .sq{border-radius:20px}

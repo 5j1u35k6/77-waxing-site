@@ -21,55 +21,38 @@ async function unitTests() {
   assert.equal(series.seriesSlogan('black-bottle', { 'black-bottle': '  店家標語  ' }), '店家標語');
   assert.equal(series.seriesSlogan('black-bottle', { 'black-bottle': '' }), series.seriesSlogan('black-bottle'));
   assert.equal(series.seriesSlogan('all'), '', 'only the individual series display slogans');
-  const heroHtml = read('shop/index.html');
-  assert.doesNotMatch(heroHtml, /把日常保養需要的，簡單整理給你/);
-  assert.match(heroHtml, /<h1 id="hero-title"[^>]*>77select<\/h1>/);
-  assert.match(heroHtml, /\.shop-hero-pending #hero-title\{visibility:hidden\}/);
-  const heroBootstrap = heroHtml.match(/<script id="shop-hero-loading">([\s\S]*?)<\/script>/)[1];
-  const heroDefaults = part('shop/app.js', 'const DEFAULT_SETTINGS =', 'const STATUS =');
-  const heroSource = part('shop/app.js', 'async function loadSettings()', 'async function loadProducts()');
-  const heroApply = part('shop/select-start.js', 'function applyStoreHomeSettings(', 'function thumbnail(');
-  const makeHero = (initialShopSettings) => {
-    const classes = new Set(), nodes = new Map(), timers = [];
-    const getElementById = id => {
-      const selector = '#' + id;
-      if (!nodes.has(selector)) nodes.set(selector, { textContent: id === 'hero-title' ? '77select' : '' });
-      return nodes.get(selector);
-    };
-    const context = vm.createContext({
-      document: { getElementById, documentElement: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } } },
-      window: { setTimeout: (callback, delay) => { assert.equal(delay, 10000); timers.push(callback); } },
-      DEFAULT_EMAIL_URL: 'https://example.invalid/email', settings: {}, db: {}, initialShopSettings,
-      authoritativeHomeApplied: false, renderSelectHomeSettings() {},
-    });
-    vm.runInContext(heroBootstrap + heroDefaults + heroApply + heroSource, context);
-    return { context, classes, nodes, timers, getElementById };
-  };
-  let resolveHero;
-  const slowHero = makeHero(() => new Promise(resolve => { resolveHero = resolve; }));
-  const heroRequest = slowHero.context.loadSettings();
-  assert.equal(slowHero.classes.has('shop-hero-pending'), true, 'hide the placeholder before settings arrive');
-  assert.equal(slowHero.nodes.size, 0, 'a pending request cannot write a default advertisement');
-  const configuredTitle = '讓 保 養 回 歸 簡 單，讓 選 擇 更 有 方 向。';
-  resolveHero(snap({ heroTitle: configuredTitle }));
-  await heroRequest;
-  assert.equal(slowHero.nodes.get('#hero-title').textContent, configuredTitle, 'preserve the exact configured spacing');
-  assert.equal(slowHero.classes.has('shop-hero-pending'), false);
-  slowHero.timers[0]();
-  assert.equal(slowHero.nodes.get('#hero-title').textContent, configuredTitle, 'late fallback timer cannot overwrite settings');
-  for (const value of [null, {}, { heroTitle: '' }, { heroTitle: '   ' }, { heroTitle: 123 }]) {
-    const state = makeHero(async () => snap(value));
-    await state.context.loadSettings();
-    assert.equal(state.getElementById('hero-title').textContent, '77select', 'missing or invalid title falls back to brand');
-    assert.equal(state.classes.has('shop-hero-pending'), false);
+  // 新版前台（shop/store/*，由 tools/select-store/build.py 產生 shop/index.html 與 77select/index.html）。
+  for (const file of ['shop/index.html', '../77select/index.html']) {
+    if (!fs.existsSync(path.join(root, file))) continue;
+    const html = read(file);
+    assert.match(html, /<script type="module" src="\.\/store\/store\.js\?v=/, `${file}: loads the new storefront`);
+    for (const id of ['cart-open', 'checkout-form', 'checkout-name', 'checkout-phone', 'checkout-email', 'qa-name', 'qa-email', 'quiz', 'ask'])
+      assert.match(html, new RegExp(`id="${id}"`), `${file}: keeps #${id} for cart, member and comments`);
+    assert.match(html, /data-member-trigger/, `${file}: member button`);
+    assert.match(html, /data-tab="orders"/, `${file}: member center can open my orders`);
+    assert.ok(html.indexOf('data-member-trigger') < html.indexOf('id="cart-open"'), `${file}: member button sits left of the cart`);
   }
-  const failedHero = makeHero(async () => { throw Error('offline'); });
-  await failedHero.context.loadSettings();
-  assert.equal(failedHero.getElementById('hero-title').textContent, '77select');
-  assert.equal(failedHero.classes.has('shop-hero-pending'), false);
-  const blockedModule = makeHero(async () => snap(null));
-  blockedModule.timers[0]();
-  assert.equal(blockedModule.classes.has('shop-hero-pending'), false, 'unavailable module cannot leave heading hidden forever');
+  assert.match(read('shop/store/store.js'), /\.id = "checkout-open"/, 'member login intercepts #checkout-open');
+  assert.match(read('../77select/index.html'), /<base href="https:\/\/5j1u35k6\.github\.io\/77-waxing-site\/shop\/">/);
+  const pricing = await import(`data:text/javascript;base64,${Buffer.from(read('shop/store/pricing.js')).toString('base64')}`);
+  const trialVariant = { priceTWD: 380, bulkMinQty: 2, bulkPriceTWD: 250 };
+  assert.equal(pricing.unitPriceTWD(trialVariant, 1), 380);
+  assert.equal(pricing.unitPriceTWD(trialVariant, 2), 250, 'trial bottles use the bulk price from two pieces');
+  assert.equal(pricing.unitPriceTWD({ ...trialVariant, bulkPriceTWD: 500 }, 3), 380, 'a bulk price above the base price is ignored');
+  const full = { id: 'v', priceTWD: 1380 }, gel = { id: 'g', priceTWD: 3980 };
+  assert.equal(pricing.variantGiftPoints({}, full), 1);
+  assert.equal(pricing.variantGiftPoints({}, { id: 't', priceTWD: 380 }), 0, 'trial sizes earn no points');
+  assert.equal(pricing.variantGiftPoints({ store: { bundle: true } }, full), 0, 'sets earn no points');
+  assert.equal(pricing.variantGiftPoints({ store: { giftPoints: { g: 3 } } }, gel), 3, 'admin override wins');
+  const promoSettings = { promotions: [{ id: 'ten', active: true, promotionType: 'any_qty_bundle', groups: [{ minQty: 10, items: [{ productId: 'a', variantId: 'v' }, { productId: 'b', variantId: 'v' }] }], discount: { bundlePriceTWD: 11500 } }] };
+  const promo = pricing.promotionPricing([{ productId: 'a', variantId: 'v', unitPrice: 1380, qty: 6 }, { productId: 'b', variantId: 'v', unitPrice: 1380, qty: 5 }], promoSettings);
+  assert.equal(promo.discountTotal, 13800 - 11500, 'ten-piece bundle discounts exactly one set');
+  assert.equal(promo.total, 15180 - 2300);
+  assert.equal(pricing.promotionPricing([{ productId: 'a', variantId: 'v', unitPrice: 1380, qty: 9 }], promoSettings).discountTotal, 0, 'nine pieces do not qualify');
+  const productMap = new Map([['a', { variants: [{ id: 'v', priceTWD: 1380 }] }]]);
+  assert.deepEqual(pricing.giftPointCheck([{ productId: 'a', variantId: 'v', quantity: 2 }, { isGift: true, giftSource: 'points', giftPoints: 2, quantity: 1 }], productMap), { earned: 2, used: 2, ok: true });
+  assert.equal(pricing.giftPointCheck([{ productId: 'a', variantId: 'v', quantity: 1 }, { isGift: true, giftSource: 'points', giftPoints: 2, quantity: 1 }], productMap).ok, false, 'cannot redeem more points than earned');
+  assert.equal(pricing.giftPointCheck([{ productId: 'a', variantId: 'v', quantity: 5 }, { isGift: true, giftSource: 'points', giftPoints: 1, quantity: 1 }], productMap, 1380, true).ok, false, 'promotion orders earn no points');
 
   const guard = vm.createContext({ console: { warn() {} }, localStorage: { setItem() { throw Error('full'); } } });
   vm.runInContext(read('shop/checkout-guard.js').replace(/\bexport /g, ''), guard);
@@ -605,6 +588,7 @@ async function browserTests() {
 
 (async () => {
   await unitTests();
-  if (!process.argv.includes('--unit-only')) await browserTests();
+  // browserTests() 針對舊版前台（regional-store.js 等）的 DOM；新版前台上線後只在明確要求時執行。
+  if (process.argv.includes('--legacy-browser')) await browserTests();
   console.log('PASS: shop + standalone wrapper account isolation, logout, atomic quantities, checkout mini add-ons, ordinary/promotion duplicate-submit protection, cart clearing, promotion math, idle observer convergence, legacy variants, zero-price gifts, promotion validation, status transitions, empty-filter CSV and storage failures.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

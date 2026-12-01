@@ -1,0 +1,52 @@
+      <div class="sq" id="select-skin-quiz" data-skin-quiz aria-labelledby="select-skin-quiz-title" role="region">
+        <div class="sq-band">
+          <span class="band-eyebrow">Skin notes · 肌膚小測驗</span>
+          <h2 id="select-skin-quiz-title">一起認識<em>你的肌膚</em></h2>
+          <p class="band-lead">找到適合自己的保養，比買很多更重要。臉部、身體都能測，找到更適合自己的保養方向。</p>
+          <button class="btn cream" type="button" data-sq="start">開始肌膚小測驗</button>
+          <span class="band-meta">約 1–3 分鐘 · 臉部 10 題、身體 4 題 · 免登入</span>
+        </div>
+        <div class="sq-in">
+          <div class="sq-steps" data-sq="intro">
+            <div class="steps-head"><span class="eyebrow">How it works</span><h3>從了解自己，到找到方向</h3></div>
+            <div class="sq-steps-list">
+              <div class="step"><span class="n">01</span><div><h3>選擇想保養的部位</h3><p>臉部、身體，或兩個一起了解。</p></div></div>
+              <div class="step"><span class="n">02</span><div><h3>回答幾個簡單問題</h3><p>從洗臉感受、出油情況，到身體的乾燥程度。</p></div></div>
+              <div class="step"><span class="n">03</span><div><h3>找到適合的搭配</h3><p>用適合自己的節奏保養，有問題也能詢問 77。</p></div></div>
+            </div>
+          </div>
+          <div data-sq="quiz" hidden>
+            <div class="progress"><span class="eyebrow">Your skin journey</span><span class="count" data-sq="count">01</span></div>
+            <div class="bar"><i data-sq="barFill"></i></div>
+            <div class="fade" data-sq="qBox">
+              <span class="qpart" data-sq="qPart"></span>
+              <h3 data-sq="qTitle"></h3>
+              <p class="qhint" data-sq="qHint"></p>
+              <div class="opts" data-sq="opts"></div>
+            </div>
+            <div class="nav">
+              <button class="btn ghost" type="button" data-sq="prev">← 上一題</button>
+              <button class="btn" type="button" data-sq="next" disabled>下一題 →</button>
+            </div>
+          </div>
+          <div data-sq="result" hidden>
+            <div class="result-head">
+              <span class="eyebrow">Your skin note</span>
+              <h3>你的肌膚小筆記</h3>
+              <p class="disc">這是根據你的日常感受整理的初步判斷，不代表醫療診斷。</p>
+            </div>
+            <div data-sq="notes"></div>
+            <div class="care-note">
+              <strong>溫馨提醒</strong>
+              <p>這份小筆記是初步的保養建議，不代表醫療作用。如果肌膚有持續泛紅、刺痛、過敏、紅腫或痘痘惡化等問題，請先就醫，讓醫師幫你確認狀況。好好保護自己，肌膚才會越來越好。</p>
+            </div>
+            <div class="cta-row">
+              <button class="btn" type="button" data-sq="copy">複製結果給綺綺 ↗</button>
+              <button class="btn ghost" type="button" data-sq="again">再測一次</button>
+            </div>
+            <p class="sq-toast" role="status" data-sq="toast"></p>
+            <textarea class="copy-fallback" readonly hidden aria-label="測驗結果文字" data-sq="copyFallback"></textarea>
+          </div>
+          <p class="foot">本測驗為日常保養資訊參考，無法診斷皮膚疾病。</p>
+        </div>
+      </div>
