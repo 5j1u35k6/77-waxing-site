@@ -370,6 +370,14 @@ function fallbackDetail(p) {
   if (p.precautions) { const d = el("details"); d.append(el("summary", null, "注意事項"), el("p", null, p.precautions)); frag.append(el("h2", null, "商品資訊"), d); }
   return frag;
 }
+function contentsBlock(p) {
+  const f = document.createDocumentFragment();
+  f.append(el("h2", null, "商品內容"));
+  const ul = el("ul", "keys");
+  p.variants.forEach((v) => { const li = el("li", null, p.name + " "); li.append(el("span", null, `${v.spec.replace("｜", " ")}・${money(v.price)}`)); ul.append(li); });
+  f.append(ul);
+  return f;
+}
 async function renderProduct(slug) {
   P = catalog.bySlug.get(slug);
   if (!P) return false;
@@ -396,10 +404,10 @@ async function renderProduct(slug) {
   vb.classList.toggle("three", P.variants.length === 3);
   const save = $("p-save");
   const base = P.variants[0]?.price || 0;
-  if (P.bundle && (P.original > base || P.gift)) {
+  if (P.original > base || P.gift) {
     save.hidden = false;
     save.innerHTML = "";
-    if (P.original > base) save.append("原價 ", el("s", null, money(P.original)), "　組合價 ", el("b", null, money(base)), `，省 ${money(P.original - base)}`);
+    if (P.original > base) save.append("原價 ", el("s", null, money(P.original)), P.bundle ? "　組合價 " : "　特價 ", el("b", null, money(base)), `，省 ${money(P.original - base)}`);
     if (P.gift) { if (P.original > base) save.append(el("br")); save.append("再送 " + P.gift); }
   } else save.hidden = true;
   if (!S.length) S = [{ src: cardImage(P) }];
@@ -409,7 +417,10 @@ async function renderProduct(slug) {
   $$(".arrow").forEach((a) => { a.hidden = S.length < 2; });
   const body = $("pbody");
   body.innerHTML = "";
-  if (P.detailHtml) body.append(safeHtml(P.detailHtml)); else body.append(fallbackDetail(P));
+  const detail = P.detailHtml ? safeHtml(P.detailHtml) : fallbackDetail(P);
+  // 單品跟組合同一個版面：最上面都是「內容」清單（組合寫在介紹裡，單品依規格自動產生）。
+  if (!P.bundle && !detail.querySelector?.(".keys")) body.append(contentsBlock(P));
+  body.append(detail);
   if (body.querySelector(".setsave")) save.hidden = true;
   renderPair(P);
   renderMore(P);
