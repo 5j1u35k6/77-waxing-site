@@ -6,7 +6,7 @@
 """
 import pathlib, sys
 
-VERSION = "20261201-store1"
+VERSION = "20261201-store2"
 here = pathlib.Path(__file__).resolve().parent
 site = here.parent.parent
 template = (here / "page.template.txt").read_text(encoding="utf-8")

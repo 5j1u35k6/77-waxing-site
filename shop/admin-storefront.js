@@ -202,11 +202,11 @@ function editorView(p) {
             </div>
             ${raw && raw !== (s.specs?.[v.id] || dv?.spec) ? `<small class="sfv-raw">後台規格：${esc(raw)}</small>` : ""}
           </div>`;
-        }).join("")}</div>
+        }).join("")}${legacy ? "" : `<button type="button" class="sfv-var sfv-add-var" data-add-var>＋ 新增${bundle ? "組合" : "規格"}<small>例如另一種搭配或容量</small></button>`}</div>
         ${legacy ? `<p class="sf-help">這個商品還是舊格式（沒有規格），價格和庫存請在「商品」頁籤修改。</p>` : ""}
-        <div class="sfv-bundle" ${bundle ? "" : "hidden"}>
-          <label>組合附贈<input id="sfp-gift" value="${esc(s.bundleGift ?? def.gift ?? "")}" placeholder="例如：C粉 試用瓶"></label>
-          <label>原價（顯示省多少）<input id="sfp-original" type="number" min="0" value="${esc(s.original ?? def.original ?? "")}"></label>
+        <div class="sfv-bundle">
+          <label>附贈（可留白）<input id="sfp-gift" value="${esc(s.bundleGift ?? def.gift ?? "")}" placeholder="例如：C粉 試用瓶"></label>
+          <label>原價（顯示省多少，可留白）<input id="sfp-original" type="number" min="0" value="${esc(s.original ?? def.original ?? "")}"></label>
         </div>
         <div class="sfv-toggles">
           <label class="sfv-switch"><input type="checkbox" id="sfp-active" ${p.active !== false ? "checked" : ""}><span>上架販售</span></label>
@@ -222,16 +222,19 @@ function editorView(p) {
           <label>網址代號（英文小寫和 -）<input id="sfp-slug" value="${esc(s.slug || slug)}"></label>
         </div></details>
         <button type="button" class="sfv-save" id="sfp-save">儲存這個商品</button>
-        <p class="sfv-hint">價格、庫存、上下架和前台文字會一起儲存。庫存若在你編輯時剛好有訂單扣掉，會用「你改的差額」加減，不會蓋掉。</p>
+        <p class="sfv-hint">價格、庫存、上下架、規格和介紹會一起儲存。庫存若在你編輯時剛好有訂單扣掉，會用「你改的差額」加減，不會蓋掉。</p>
       </div>
     </div>
     <section class="sfv-detail">
-      <div class="sfv-detail-head"><h2>商品介紹</h2><label class="sfv-switch"><input type="checkbox" id="sfp-code-toggle"><span>編輯 HTML</span></label></div>
-      <div class="sfv-detail-body">
-        <textarea id="sfp-detail" class="sf-code" rows="18" hidden>${esc(s.detailHtml || DETAILS[slug] || "")}</textarea>
-        <div class="sfv-preview" id="sfp-preview"></div>
+      <div class="sfv-detail-head"><h2>商品介紹</h2><span class="sf-help">直接點文字就能改，跟前台看到的一樣。</span></div>
+      <div class="sfv-rich-tools" role="toolbar" aria-label="介紹編輯工具">
+        <button type="button" data-rich="add" disabled>＋ 在下面加一項</button>
+        <button type="button" data-rich="del" disabled>刪除這項</button>
+        <button type="button" data-rich="reset">回到預設內容</button>
+        <span class="sfv-rich-where" aria-live="polite">先點一下要改的地方</span>
       </div>
-      <p class="sf-help">右邊就是前台的樣子。可用 &lt;h2&gt;標題、&lt;ul class="feats"&gt;特色、&lt;div class="tip"&gt;小叮嚀、&lt;details&gt;成分。清空後儲存會回到預設內容。</p>
+      <textarea id="sfp-detail" hidden>${esc(s.detailHtml || DETAILS[slug] || "")}</textarea>
+      <div class="sfv-preview" id="sfp-preview"></div>
     </section>
     <section class="sfv-detail"><h2>搭配一起用</h2><p class="sf-help">商品頁「搭配一起用」和購物車「順便帶一瓶？」會推薦這些。</p>${rowsHtml("pairs", COLS.pairs, pairs)}</section>
   </div>`;
@@ -248,7 +251,98 @@ function paintPreview() {
   tpl.content.querySelectorAll("*").forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
   tpl.content.querySelectorAll("img[src]").forEach((i) => { i.src = absImg(i.getAttribute("src")); });
   box.append(tpl.content);
-  root.replaceChildren(Object.assign(document.createElement("link"), { rel: "stylesheet", href: SITE + "store/store.css?v=20261201-store1" }), Object.assign(document.createElement("style"), { textContent: PREVIEW_VARS }), box);
+  box.contentEditable = "true"; box.spellcheck = false;
+  box.querySelectorAll("details").forEach((d) => { d.open = true; });
+  const wrap = document.createElement("div"); wrap.className = "pvwrap";
+  const p = products.find((x) => x.id === editing);
+  const auto = p && !box.querySelector(".keys") ? autoContents(p) : null;
+  if (auto) { auto.classList.add("pv", "pv-auto"); auto.title = "依規格自動產生，改規格名稱或價格就會更新"; wrap.append(auto); }
+  wrap.append(box);
+  root.replaceChildren(Object.assign(document.createElement("link"), { rel: "stylesheet", href: SITE + "store/store.css?v=20261201-store2" }), Object.assign(document.createElement("style"), { textContent: PREVIEW_VARS + EDIT_CSS }), wrap);
+  richItem = null; richTools();
+  box.addEventListener("input", syncRich);
+  box.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); });
+  const pick = (e) => {
+    const sel = root.getSelection?.() || document.getSelection();
+    const node = e.type === "click" ? e.composedPath()[0] : sel?.anchorNode;
+    const hit = itemOf(node, box);
+    if (hit || e.type === "click") { richItem = hit; richTools(); }
+  };
+  box.addEventListener("click", pick); box.addEventListener("keyup", pick);
+  // 編輯時點 summary 不要收合。
+  box.addEventListener("click", (e) => { if (e.composedPath()[0]?.closest?.("summary")) e.preventDefault(); });
+}
+// 跟前台 store.js 的 contentsBlock 一樣：單品自動列出各規格與價格（跟組合的「組合內容」同樣式）。
+function autoContents(p) {
+  if (p.store?.bundle ?? PRODUCTS[slugOf(p)]?.bundle) return null;
+  const s = p.store || {}, def = PRODUCTS[slugOf(p)] || {};
+  const rows = normalizeVariants(p).map((v) => {
+    const dv = (def.variants || []).find((x) => x.fv === v.id);
+    const spec = s.specs?.[v.id] || dv?.spec || [v.name, v.capacity].filter(Boolean).join("｜");
+    return [spec.replace("｜", " "), money(v.priceTWD)];
+  });
+  const box = document.createElement("div"); box.contentEditable = "false";
+  const h = document.createElement("h2"); h.textContent = "商品內容";
+  const ul = document.createElement("ul"); ul.className = "keys";
+  rows.forEach(([a, b]) => { const li = document.createElement("li"); li.textContent = (s.name || def.name || p.name) + " "; const sp = document.createElement("span"); sp.textContent = `${a}・${b}`; li.append(sp); ul.append(li); });
+  box.append(h, ul);
+  const base = Math.min(...normalizeVariants(p).map((v) => v.priceTWD)), orig = num(s.original ?? def.original), gift = s.bundleGift ?? def.gift ?? "";
+  if (orig > base || gift) {
+    const sv = document.createElement("p"); sv.className = "setsave";
+    sv.textContent = [orig > base ? `原價 ${money(orig)}　特價 ${money(base)}，省 ${money(orig - base)}` : "", gift ? `再送 ${gift}` : ""].filter(Boolean).join("　");
+    box.append(sv);
+  }
+  return box;
+}
+const EDIT_CSS = ".pvwrap{background:var(--card);border-radius:24px}.pv-auto{padding-bottom:0!important;opacity:.85}.pv[contenteditable=true]{outline:none;min-height:120px}.pv [data-on]{outline:2px dashed #a65331;outline-offset:3px;border-radius:6px}.pv[contenteditable=true]:focus-within{box-shadow:inset 0 0 0 2px rgba(166,83,49,.25);border-radius:24px}";
+const ITEM = "li,tr,p,h2,h3,details,.tip,dt,dd";
+let richItem = null;
+const LABEL = { LI: "這一項", TR: "這一列", P: "這段文字", H2: "這個標題", H3: "這個標題", DETAILS: "這個區塊", DIV: "這個區塊", DT: "這個欄位", DD: "這個欄位" };
+function itemOf(node, box) {
+  const el = node?.nodeType === 3 ? node.parentElement : node;
+  const li = el?.closest?.("li,tr");
+  if (li && box.contains(li)) return li;
+  const blk = el?.closest?.(ITEM);
+  return blk && box.contains(blk) && blk !== box ? blk : null;
+}
+function richTools() {
+  const host = $("#sfp-preview"); if (!host?.shadowRoot) return;
+  host.shadowRoot.querySelectorAll("[data-on]").forEach((n) => n.removeAttribute("data-on"));
+  const has = Boolean(richItem?.isConnected);
+  if (has) richItem.setAttribute("data-on", "");
+  $$("[data-rich=add],[data-rich=del]").forEach((b) => { b.disabled = !has; });
+  const where = $(".sfv-rich-where");
+  if (where) where.textContent = has ? `選到${LABEL[richItem.tagName] || "這一項"}：「${richItem.textContent.replace(/[✓\s]+/g, " ").trim().slice(0, 14)}」` : "先點一下要改的地方";
+}
+function syncRich() {
+  const box = $("#sfp-preview")?.shadowRoot?.querySelector(".pv[contenteditable=true]"); if (!box) return;
+  const copy = box.cloneNode(true);
+  copy.querySelectorAll("[data-on]").forEach((n) => n.removeAttribute("data-on"));
+  copy.querySelectorAll("details[open]").forEach((n) => n.removeAttribute("open"));
+  copy.querySelectorAll("img[src]").forEach((i) => { const src = i.getAttribute("src"); if (src.startsWith(SITE)) i.setAttribute("src", src.slice(SITE.length)); });
+  $("#sfp-detail").value = copy.innerHTML.trim();
+  dirty = true;
+}
+function richAction(kind) {
+  const p = products.find((x) => x.id === editing);
+  if (kind === "reset") {
+    if (!confirm("要把商品介紹換回新版設計的預設內容嗎？（按儲存後才會生效）")) return;
+    $("#sfp-detail").value = DETAILS[slugOf(p)] || ""; dirty = true; paintPreview(); return;
+  }
+  if (!richItem?.isConnected) return;
+  if (kind === "del") {
+    const parent = richItem.parentElement;
+    if (["LI", "TR"].includes(richItem.tagName) && parent.children.length === 1) return flash("清單至少要留一項。", true);
+    richItem.remove(); richItem = null;
+  } else {
+    const copy = richItem.cloneNode(true);
+    copy.removeAttribute("data-on");
+    const leaves = [...copy.querySelectorAll("*")].filter((n) => !n.children.length && n.textContent.trim() && !n.classList.contains("ck"));
+    leaves.forEach((n) => { n.textContent = /^(B|STRONG|SUMMARY|DT)$/.test(n.tagName) ? "新的標題" : "新的內容"; });
+    if (!copy.children.length) copy.textContent = "新的內容";
+    richItem.after(copy); richItem = copy;
+  }
+  richTools(); syncRich();
 }
 
 /* ---------- 版面 ---------- */
@@ -286,14 +380,9 @@ function render() {
 function bind() {
   const view = $(".sf-view");
   view.addEventListener("input", (e) => {
-    if (e.target.id === "sfp-code-toggle") return;
     dirty = true;
-    if (e.target.id === "sfp-detail") paintPreview();
-    if (e.target.id === "sfp-bundle") $(".sfv-bundle").hidden = !e.target.checked;
   });
   view.addEventListener("change", (e) => {
-    if (e.target.id === "sfp-code-toggle") $("#sfp-detail").hidden = !e.target.checked;
-    if (e.target.id === "sfp-bundle") $(".sfv-bundle").hidden = !e.target.checked;
   });
   view.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab-sf]");
@@ -305,6 +394,12 @@ function bind() {
       const sticky = $(".sf-sticky"); sticky.hidden = tab === "products"; sticky.querySelector("button").textContent = tab === "home" ? "儲存首頁內容" : "儲存設定";
       return;
     }
+    const rich = e.target.closest("[data-rich]");
+    if (rich) { richAction(rich.dataset.rich); return; }
+    const addVar = e.target.closest("[data-add-var]");
+    if (addVar) { addVariantTile(addVar); return; }
+    const rmv = e.target.closest("[data-rm-var]");
+    if (rmv) { rmv.closest(".sfv-var").remove(); dirty = true; return; }
     const card = e.target.closest("[data-edit]");
     if (card) { editing = card.dataset.edit; slide = 0; dirty = false; render(); scrollTo(0, 0); return; }
     if (e.target.closest("[data-back]")) {
@@ -335,6 +430,23 @@ function bind() {
   $("#sf-seed")?.addEventListener("click", () => seed(false));
   $("#sf-form").addEventListener("submit", saveSettings);
   $("#sfp-save")?.addEventListener("click", saveProduct);
+}
+
+function addVariantTile(btn) {
+  const p = products.find((x) => x.id === editing) || {};
+  const first = normalizeVariants(p)[0] || {};
+  const id = `v-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const tile = document.createElement("div");
+  tile.className = "sfv-var sfv-var-new"; tile.dataset.newVid = id;
+  tile.innerHTML = `<input class="sfv-spec" data-new-spec value="" placeholder="${$("#sfp-bundle")?.checked ? "例如：前導穩膚水＋亮白油" : "例如：小瓶｜30ml"}" aria-label="新規格名稱">
+    <label class="sfv-price-in">NT$<input data-new-price type="number" min="0" value="${num(first.priceTWD) || ""}" aria-label="價格"></label>
+    <div class="sfv-mini">
+      <label>庫存<input data-new-stock type="number" min="0" value="20"></label>
+      <label>點數<input data-new-points type="number" min="0" placeholder="自動"></label>
+      <label>2 件起單價<input data-new-bulk type="number" min="0" value="0"></label>
+    </div>
+    <button type="button" class="sfv-rm" data-rm-var>移除</button>`;
+  btn.before(tile); tile.querySelector("[data-new-spec]").focus(); dirty = true;
 }
 
 async function saveSettings(e) {
@@ -393,7 +505,13 @@ async function saveProduct() {
     const id = row.dataset.vid;
     edits[id] = { price: num($(`[data-price]`, row).value), stock: num($(`[data-stock]`, row).value), bulk: num($(`[data-bulk]`, row).value) };
   });
-  if (Object.values(edits).some((x) => x.price <= 0)) return flash("每個規格都要有價格。", true);
+  const added = $$("[data-new-vid]").map((row) => ({
+    id: row.dataset.newVid, spec: $("[data-new-spec]", row).value.trim(), price: num($("[data-new-price]", row).value),
+    stock: num($("[data-new-stock]", row).value), points: $("[data-new-points]", row).value.trim(), bulk: num($("[data-new-bulk]", row).value),
+  }));
+  if (added.some((x) => !x.spec)) return flash("新規格請填名稱（例如：前導穩膚水＋亮白油）。", true);
+  added.forEach((x) => { specs[x.id] = x.spec; if (x.points !== "") giftPoints[x.id] = num(x.points); });
+  if ([...Object.values(edits), ...added].some((x) => x.price <= 0)) return flash("每個規格都要有價格。", true);
   const detail = $("#sfp-detail").value.trim();
   const store = {
     ...(p.store || {}),
@@ -432,6 +550,11 @@ async function saveProduct() {
           else Object.assign(out, { bulkMinQty: 0, bulkPriceTWD: 0 });
           return out;
         });
+        for (const x of added) {
+          const [vname, capacity = ""] = x.spec.split("｜");
+          const bulkOk = x.bulk > 0 && x.bulk < x.price;
+          variants.push({ id: x.id, name: capacity ? vname.trim() : x.spec, capacity: capacity.trim(), priceTWD: x.price, priceHKD: 0, stock: x.stock, bulkMinQty: bulkOk ? 2 : 0, bulkPriceTWD: bulkOk ? x.bulk : 0, bulkPriceHKD: 0 });
+        }
         Object.assign(data, { variants, price: Math.min(...variants.map((v) => num(v.priceTWD))), stock: variants.reduce((sum, v) => sum + num(v.stock), 0) });
       }
       tx.update(ref, data);
