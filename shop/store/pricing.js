@@ -30,12 +30,22 @@ export function unitPriceTWD(variant, qty = 1) {
 }
 
 // 每個規格可以累積幾點贈品點數：
-// 後台「前台內容」設定的 store.giftPoints[規格 id] 優先；組合商品預設 0；其他依價格換算（NT$1,380 = 1 點，試用瓶為 0）。
-export function variantGiftPoints(product = {}, variant = {}, pointPrice = DEFAULT_POINT_PRICE) {
+// 後台「前台內容」設定的 store.giftPoints[規格 id] 優先；
+// 組合商品＝裡面每個單品的點數加總（例如含 2 瓶正裝＋1 個試用瓶 → 2 點），需要 productOf(productId) 查單品；
+// 組合還沒設定內容時依組合價格換算；其他依價格換算（NT$1,380 = 1 點，試用瓶為 0）。
+export function variantGiftPoints(product = {}, variant = {}, pointPrice = DEFAULT_POINT_PRICE, productOf = null) {
   const custom = product.store?.giftPoints?.[variant.id];
   if (custom !== undefined && custom !== null && custom !== "") return int(custom);
-  if (product.store?.bundle) return 0;
-  return Math.round(int(variant.priceTWD) / Math.max(1, int(pointPrice) || DEFAULT_POINT_PRICE));
+  const byPrice = Math.round(int(variant.priceTWD) / Math.max(1, int(pointPrice) || DEFAULT_POINT_PRICE));
+  if (!product.store?.bundle) return byPrice;
+  const parts = bundleParts(product, variant.id).filter((row) => !(row.productId === product.id && row.variantId === variant.id));
+  if (!parts.length || typeof productOf !== "function") return byPrice;
+  return parts.reduce((sum, row) => {
+    const part = productOf(row.productId);
+    if (!part || part.store?.bundle) return sum;
+    const partVariant = normalizeVariants(part).find((x) => x.id === row.variantId);
+    return partVariant ? sum + variantGiftPoints(part, partVariant, pointPrice) * row.qty : sum;
+  }, 0);
 }
 
 // 組合商品：store.components[規格 id] = [{ productId, variantId, qty }]。
@@ -167,7 +177,7 @@ export function giftPointCheck(items = [], productMap = new Map(), pointPrice = 
     const product = productMap.get(String(item.productId || ""));
     if (!product) continue;
     const variant = normalizeVariants(product).find((row) => row.id === item.variantId) || normalizeVariants(product)[0];
-    earned += variantGiftPoints(product, variant, pointPrice || DEFAULT_POINT_PRICE) * Math.max(1, int(item.quantity));
+    earned += variantGiftPoints(product, variant, pointPrice || DEFAULT_POINT_PRICE, (id) => productMap.get(String(id))) * Math.max(1, int(item.quantity));
   }
   return { earned, used, ok: used <= earned };
 }

@@ -3,9 +3,9 @@
 import { getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { collection, doc, getDoc, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { FAQ, GIFTS, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS } from "./store/catalog.js?v=20261201-bundle1";
+import { FAQ, GIFTS, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS } from "./store/catalog.js?v=20261202-points1";
 import { DETAILS } from "./store/details.js?v=20261201-store1";
-import { bundleParts, normalizeVariants, partsStock, variantGiftPoints } from "./store/pricing.js?v=20261201-bundle1";
+import { bundleParts, normalizeVariants, partsStock, variantGiftPoints } from "./store/pricing.js?v=20261202-points1";
 
 const APP = "77waxing-shop-admin";
 const SITE = "https://5j1u35k6.github.io/77-waxing-site/shop/";
@@ -241,7 +241,7 @@ function editorView(p) {
         <input id="sfp-tags" class="sfv-tags" value="${esc(tags.join("｜"))}" placeholder="特色，用｜分開" aria-label="特色標籤">
         <div class="sfv-vars ${bundle ? "is-bundle" : ""}">${variants.map((v) => {
           const dv = (def.variants || []).find((x) => x.fv === v.id || (x.key && s.variantKeys?.[v.id] === x.key));
-          const auto = variantGiftPoints({ store: { bundle } }, v, num(sf().pointPrice) || 1380);
+          const auto = variantGiftPoints({ ...p, store: { ...(p.store || {}), bundle, giftPoints: {} } }, v, num(sf().pointPrice) || 1380, (id) => products.find((x) => x.id === id));
           const raw = [v.name, v.capacity].filter(Boolean).join("｜");
           const parts = bundleParts(p, v.id), derived = bundle && parts.length ? partsStock(parts, stockOf) : null;
           return `<div class="sfv-var" data-vid="${esc(v.id)}">
@@ -421,7 +421,7 @@ function render() {
       </div>
       <div data-pane="basic" ${tab === "basic" ? "" : "hidden"} class="sf-form">
         ${basicPanel()}
-        ${listPanel("gifts", "贈品點數表", "購物車自選贈品", "顧客每買 1 瓶正裝累積 1 點（組合、試用瓶不算；套用折扣活動的訂單也不累積）。選了「對應庫存規格」的贈品，接單時會扣那個規格的庫存。", true)}
+        ${listPanel("gifts", "贈品點數表", "購物車自選贈品", "顧客每買 1 瓶正裝累積 1 點（組合依裡面的正裝瓶數加總，試用瓶不算；套用折扣活動的訂單也不累積）。選了「對應庫存規格」的贈品，接單時會扣那個規格的庫存。", true)}
         ${listPanel("upsell", "購物車預設推薦", "「順便帶一瓶？」", "購物車裡的商品沒有設定搭配時，會從這裡推薦。")}
       </div>
       <div class="sf-sticky" ${tab === "products" ? "hidden" : ""}><button type="submit" class="primary-btn">儲存${tab === "home" ? "首頁內容" : "設定"}</button></div>
