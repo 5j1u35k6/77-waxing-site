@@ -42,7 +42,12 @@ async function unitTests() {
   const full = { id: 'v', priceTWD: 1380 }, gel = { id: 'g', priceTWD: 3980 };
   assert.equal(pricing.variantGiftPoints({}, full), 1);
   assert.equal(pricing.variantGiftPoints({}, { id: 't', priceTWD: 380 }), 0, 'trial sizes earn no points');
-  assert.equal(pricing.variantGiftPoints({ store: { bundle: true } }, full), 0, 'sets earn no points');
+  assert.equal(pricing.variantGiftPoints({ store: { bundle: true } }, { id: 'v', priceTWD: 2760 }), 2, 'sets without components earn points from their price');
+  const singles = new Map([['toner', { id: 'toner', variants: [{ id: 'v', priceTWD: 1380 }] }], ['sun', { id: 'sun', variants: [{ id: 'v', priceTWD: 1380 }] }], ['c', { id: 'c', variants: [{ id: 't', priceTWD: 380 }] }]]);
+  const set = { id: 'set', store: { bundle: true, components: { s: [{ productId: 'toner', variantId: 'v', qty: 1 }, { productId: 'sun', variantId: 'v', qty: 1 }, { productId: 'c', variantId: 't', qty: 1 }] } }, variants: [{ id: 's', priceTWD: 2380 }] };
+  assert.equal(pricing.variantGiftPoints(set, { id: 's', priceTWD: 2380 }, 1380, (id) => singles.get(id)), 2, 'sets earn the points of the full-size bottles inside');
+  const setMap = new Map([...singles, ['set', set]]);
+  assert.equal(pricing.giftPointCheck([{ productId: 'set', variantId: 's', quantity: 2 }, { isGift: true, giftSource: 'points', giftPoints: 4, quantity: 1 }], setMap).ok, true, 'admin accepts gifts redeemed with set points');
   assert.equal(pricing.variantGiftPoints({ store: { giftPoints: { g: 3 } } }, gel), 3, 'admin override wins');
   const promoSettings = { promotions: [{ id: 'ten', active: true, promotionType: 'any_qty_bundle', groups: [{ minQty: 10, items: [{ productId: 'a', variantId: 'v' }, { productId: 'b', variantId: 'v' }] }], discount: { bundlePriceTWD: 11500 } }] };
   const promo = pricing.promotionPricing([{ productId: 'a', variantId: 'v', unitPrice: 1380, qty: 6 }, { productId: 'b', variantId: 'v', unitPrice: 1380, qty: 5 }], promoSettings);

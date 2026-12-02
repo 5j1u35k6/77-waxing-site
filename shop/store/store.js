@@ -9,8 +9,8 @@ import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, wh
 import { getPublicFirebase } from "../../assets/public-firebase.js?v=20261026-audit1";
 import { firebaseConfig } from "../../assets/firebase-config.js?v=20261026-audit1";
 import { DETAILS } from "./details.js?v=20261201-store1";
-import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261201-bundle1";
-import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unitPriceTWD, variantGiftPoints } from "./pricing.js?v=20261201-bundle1";
+import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261202-points1";
+import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unitPriceTWD, variantGiftPoints } from "./pricing.js?v=20261202-points1";
 
 const CART_KEY = "77select_cart_v4";
 const GIFT_KEY = "77select-giftpick";
@@ -114,6 +114,8 @@ function buildCatalog(fsProducts) {
   const stock = new Map();
   for (const fp of fsProducts) normalizeVariants(fp).forEach((v) => stock.set(`${fp.id}::${v.id}`, v.stock));
   const stockOf = (productId, variantId) => stock.get(`${productId}::${variantId}`) ?? 0;
+  const byId = new Map(fsProducts.map((fp) => [fp.id, fp]));
+  const productOf = (id) => byId.get(id);
 
   for (const fp of fsProducts) {
     const s = fp.store && typeof fp.store === "object" ? fp.store : {};
@@ -136,7 +138,7 @@ function buildCatalog(fsProducts) {
         productId: fp.id, variantId: v.id, raw: v, capacity: shownCapacity || v.capacity || "",
         spec,
         price: v.priceTWD, stock: parts.length ? partsStock(parts, stockOf) : v.stock, img: dv?.img || s.variantImages?.[v.id] || "", pairImg: dv?.pairImg || "",
-        slide: dv?.slide ?? null, points: variantGiftPoints(fp, v, pointPrice), orderable: true,
+        slide: dv?.slide ?? null, points: variantGiftPoints(fp, v, pointPrice, productOf), orderable: true,
         order: dv ? def.variants.indexOf(dv) : 100 + fv.indexOf(v),
       };
     }).sort((a, b) => a.order - b.order);
@@ -642,7 +644,7 @@ function progress(box, pr) {
     box.append(p3);
   }
   if (giftsOn() && pr.adjustments.length) box.append(el("p", null, "已套用優惠活動，這筆訂單不另外累積贈品點數"));
-  else if (giftsOn() && !pr.earned) box.append(el("p", null, "買 1 瓶正裝就能選贈品，買越多送越多（組合和試用瓶不算）"));
+  else if (giftsOn() && !pr.earned) box.append(el("p", null, "買 1 瓶正裝就能選贈品，買越多送越多（組合依裡面的正裝瓶數算點，試用瓶不算）"));
   pr.adjustments.forEach((a) => box.append(el("p", "ok", `✓ 已套用「${a.title}」${a.setCount > 1 ? " × " + a.setCount : ""}，折 ${money(a.amount)}`)));
   pr.gifts.forEach((g) => box.append(el("p", "ok", `✓ 活動贈品：${g.name}${g.capacity ? " " + g.capacity : ""} × ${g.quantity}`)));
   pr.rows.filter((r) => r.row.p.bundle && r.row.p.gift).forEach((r) => box.append(el("p", "ok", `✓ ${r.row.p.name}：送 ${r.row.p.gift}${r.qty > 1 ? " × " + r.qty : ""}`)));
