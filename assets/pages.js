@@ -139,8 +139,11 @@ function syncHeader(path){
     a.classList.toggle('on',on);
   });
 }
+// The homepage is now a single page; these old addresses open its matching section.
+const ONE_PAGE={'/':'','/about/':'#about','/first-visit/':'#about','/space/':'#space','/beginner/':'#notice','/courses/':'#cat-course','/menu/':'#services'};
 function render(){
   const path=normalizedPath();
+  if(Object.prototype.hasOwnProperty.call(ONE_PAGE,path)&&!document.querySelector('#google-reviews')){location.replace(`${B}/${ONE_PAGE[path]||location.hash}`);return;}
   syncHeader(path);
   if(path==='/')app.innerHTML=home();
   else if(path==='/beginner/')app.innerHTML=beginner();

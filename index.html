@@ -1,1 +1,836 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#F9F6F0"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>77waxing｜77美學工作室</title><link rel="icon" type="image/svg+xml" href="/77-waxing-site/assets/favicon-77waxing.svg"><meta name="description" content="77waxing｜77美學工作室"><meta name="google-site-verification" content="a64uZ2p1oSNbWl7PnMahJ1s7qrTK0q4cPipr9jXqGzc" /><link rel="stylesheet" href="/77-waxing-site/assets/pages.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/home-work-hero.css?v=20261124-single1"><link rel="preload" as="image" href="/77-waxing-site/assets/home-work-treatment.webp" fetchpriority="high"><link rel="stylesheet" href="/77-waxing-site/assets/home-reviews.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/home-video-carousel.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/about-story.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/beginner.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/runtime-settings.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/nav.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/nav-enhancements.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/firebase.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/catalog.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/price-row-actions.css?v=20261026-audit1"><link rel="stylesheet" href="/77-waxing-site/assets/footer.css?v=20261026-audit1"><style>.header nav .nav-cursor{z-index:0!important}.header nav a{z-index:1!important}.home-video-embed-wrap iframe{top:-70px!important;transform:translateZ(0) scale(1.40)!important;transform-origin:50% 0!important}.home-video-card.is-active .home-video-embed-wrap iframe{pointer-events:auto!important;user-select:auto!important}.home-video-card.is-active .home-video-card-select{pointer-events:none!important;cursor:default!important}@media(max-width:760px){.home-video-embed-wrap iframe{top:-66px!important;transform:translateZ(0) scale(1.36)!important}}</style><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js" crossorigin></head><body><header class="header"><a class="logo" data-link href="/77-waxing-site/"><b>77</b>waxing</a><button class="hamb" aria-label="開啟選單" aria-expanded="false"><span></span><span></span><span></span></button><nav><a data-link href="/77-waxing-site/"><strong class="nav-zh">首頁</strong><small class="nav-en">HOME</small></a><a href="/77-waxing-site/about/"><strong class="nav-zh">關於</strong><small class="nav-en">ABOUT</small></a><a href="/77-waxing-site/services/"><strong class="nav-zh">服務</strong><small class="nav-en">SERVICES</small></a><a data-link href="/77-waxing-site/menu/"><strong class="nav-zh">價目</strong><small class="nav-en">MENU</small></a><a data-link href="/77-waxing-site/space/"><strong class="nav-zh">空間</strong><small class="nav-en">SPACE</small></a><a data-link href="/77-waxing-site/courses/"><strong class="nav-zh">教學</strong><small class="nav-en">COURSES</small></a><a class="book" href="/77-waxing-site/booking/"><strong class="nav-zh">立即預約</strong><small class="nav-en">BOOKING</small></a><a class="product-order" href="https://5j1u35k6.github.io/77select/" target="_blank" rel="noopener noreferrer"><strong class="nav-zh">產品訂購</strong><small class="nav-en">SHOP</small></a></nav></header><main id="app"></main><footer class="site-footer"><section class="footer-brand" aria-label="77waxing"><h2 class="footer-brand-logo"><b>77</b>waxing</h2><p class="footer-studio-name">77美學工作室</p><div class="footer-socials" aria-label="社群連結"><a href="https://www.instagram.com/77waxing/" target="_blank" rel="noreferrer" aria-label="Instagram @77waxing"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4.2"></circle><circle cx="17.3" cy="6.8" r=".8" fill="currentColor" stroke="none"></circle></svg></a><a href="https://line.me/R/ti/p/@517qsogs?oat_content=url&amp;ts=03111856" target="_blank" rel="noreferrer" aria-label="LINE 官方帳號"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.58 2 10.99c0 3.94 3.47 7.24 8.15 7.88.32.07.75.22.86.5.1.25.07.65.03.9l-.14.85c-.04.25-.2.98.88.53 1.08-.46 5.84-3.44 7.98-5.89C21.23 14.14 22 12.62 22 10.99 22 6.58 17.5 3 12 3Zm-3.9 10.55H5.9V8.72h1.12v3.86H8.1v.97Zm1.93 0H8.92V8.72h1.11v4.83Zm5.04 0h-1.1l-2-2.74v2.74h-1.1V8.72h1.1l2 2.74V8.72h1.1v4.83Zm3.23-3.86h-1.9v.89h1.9v.96h-1.9v1.04h1.9v.97h-3.02V8.72h3.02v.97Z"></path></svg></a><a href="https://www.google.com/maps/search/?api=1&amp;query=%E5%9F%BA%E9%9A%86%E5%B8%82%E4%B8%AD%E6%AD%A3%E5%8D%80%E7%BE%A9%E4%B8%80%E8%B7%AF56%E8%99%9F2%E6%A8%93" target="_blank" rel="noreferrer" aria-label="Google Maps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.7 6-11a6 6 0 1 0-12 0c0 5.3 6 11 6 11Z"></path><circle cx="12" cy="10" r="2.3"></circle></svg></a></div></section><section class="footer-service"><a class="footer-service-title" href="/77-waxing-site/services/women-waxing/">服務項目</a><a class="footer-booking-link" href="/77-waxing-site/booking/">預約制，立即預約 →</a></section><section class="footer-legal"><p>© 2026 77waxing. All Rights Reserved.</p><p>網站內容、服務項目與圖片版權皆屬 77waxing 所有。</p><p class="footer-credit">Power by豆腐Arno</p></section></footer><script src="/77-waxing-site/assets/pages.js?v=20261124-single1"></script><script src="/77-waxing-site/assets/home-reviews.js?v=20261026-audit1" defer></script><script src="/77-waxing-site/assets/home-video-carousel.js?v=20261026-audit1"></script><script src="/77-waxing-site/assets/nav.js?v=20261026-audit1"></script><script src="/77-waxing-site/assets/nav-enhancements.js?v=20261026-audit1"></script><script type="module" src="/77-waxing-site/assets/runtime-settings.js?v=20261026-audit1"></script><script type="module" src="/77-waxing-site/assets/catalog-dynamic.js?v=20261026-audit1"></script><script src="/77-waxing-site/assets/price-row-actions.js?v=20261026-audit1"></script><script src="/77-waxing-site/assets/catalog-scroll-fix.js?v=20261026-audit1"></script></body></html>
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>77waxing｜七七美學空間｜基隆熱蠟・肌膚管理・身體保養</title>
+<meta name="description" content="77waxing｜七七美學空間｜基隆熱蠟（女士、男士）、肌膚管理、臉部鬆筋、腹部緊實、私密保養。一對一服務，獨立空間，廟口走路 5 分鐘，LINE 預約。">
+<meta name="google-site-verification" content="a64uZ2p1oSNbWl7PnMahJ1s7qrTK0q4cPipr9jXqGzc" />
+<link rel="icon" type="image/svg+xml" href="/77-waxing-site/assets/favicon-77waxing.svg">
+<script>(()=>{/* Old page addresses (/about/, /menu/ …) open the matching section of this page. */const p=new URLSearchParams(location.search).get('p');if(!p)return;const map={'/about/':'#about','/first-visit/':'#about','/space/':'#space','/beginner/':'#notice','/menu/':'#services','/services/':'#services','/courses/':'#cat-course'};history.replaceState(null,'',location.pathname+(map[p]||location.hash));})();</script>
+<link rel="stylesheet" href="/77-waxing-site/assets/home-reviews.css?v=20261208-art2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE quiet, unhurried, Japanese editorial: a calm studio, not a salon ad
+   IDEA a printed studio booklet on washi paper: photos placed like prints, serif text, wide margins
+   PICTURE the studio lounge photo full screen, softly blurred, with the cream 七 logo popping in and the slogan under it
+   COLOUR warm cream ground, coffee-brown ink, milk-tea panels, wood labels, one coffee band
+   TYPE Japanese-minimal: Noto Sans TC throughout, medium-weight calm titles, Jost tracked caps for English labels
+   LAYOUT laptop: title left, photo collage right; phone: title, photo, buttons, vertical text turns horizontal */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6efe4,#221c17);--bg2:light-dark(#ecdfcc,#2e261f);
+  --ink:light-dark(#43342a,#f2e8db);--soft:light-dark(#5f4e41,#d3c2b0);
+  --line:light-dark(#e0d2bf,#43372d);--wood:light-dark(#9c7650,#d6b28a);
+  --olive:light-dark(#6b5444,#3d3027);--card:light-dark(#fffaf2,#2a221c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/2 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.06em;overflow-x:clip}
+a{color:inherit}
+img{max-width:100%;display:block}
+.serif{font-family:"Noto Sans TC",sans-serif}
+.en{font:400 12px/1.3 Jost,"Noto Sans TC",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wood);margin:0}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
+/* header */
+header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px)}
+.hd{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:14px max(5vw,18px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.mark{width:24px;height:33px;background:var(--ink);-webkit-mask:url(/77-waxing-site/assets/home/mark.png) center/contain no-repeat;mask:url(/77-waxing-site/assets/home/mark.png) center/contain no-repeat}
+.brand b{font:400 16px Jost,"Noto Sans TC",sans-serif;letter-spacing:.18em}
+nav{display:flex;gap:2px;align-items:center;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;font-size:14px;padding:10px 9px;color:var(--soft);letter-spacing:.06em}
+nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:14px;min-height:46px;padding:0 22px;background:var(--ink);color:var(--bg);text-decoration:none;font-size:14px;letter-spacing:.08em;border:1px solid var(--ink);border-radius:999px}
+.btn:after{content:"→";font-family:Georgia,serif}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{min-height:38px;padding:0 16px;font-size:13px;margin-left:8px;flex:none}
+.btn.sm:after{display:none}
+.tlink{font-size:14px;letter-spacing:.06em;color:var(--soft);text-underline-offset:6px}
+/* hero */
+.hero{position:relative;min-height:calc(100svh - 64px);display:grid;place-items:center;overflow:hidden;color:#fffaf2;text-align:center}
+.h-bg{position:absolute;inset:-24px;background:url(/77-waxing-site/assets/home/space1.jpg) center 60%/cover no-repeat;filter:blur(6px) brightness(.88) saturate(.9)}
+.h-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(74,58,46,.18),rgba(74,58,46,.42))}
+.h-in{position:relative;padding:48px 20px 110px;display:flex;flex-direction:column;align-items:center}
+.h-logo{width:clamp(80px,10vw,120px);height:auto;filter:drop-shadow(0 6px 18px rgba(40,28,20,.25));animation:pop 1.1s cubic-bezier(.2,1.4,.4,1) .2s both}
+.h-name{margin:14px 0 0;font:300 clamp(16px,1.8vw,20px)/1 Jost,"Noto Sans TC",sans-serif;letter-spacing:.4em;padding-left:.32em;text-shadow:0 2px 10px rgba(40,28,20,.35);animation:rise 1s ease .5s both}
+.hero h1{margin:28px 0 10px;font:500 clamp(16px,1.8vw,20px)/1.6 "Noto Sans TC",sans-serif;letter-spacing:.14em;text-shadow:0 2px 10px rgba(40,28,20,.35);animation:rise 1s ease .7s both}
+.h-slogan{margin:0 0 30px;font:500 clamp(24px,3.2vw,36px)/1.5 "Noto Sans TC",sans-serif;letter-spacing:.1em;text-shadow:0 2px 14px rgba(40,28,20,.3);animation:rise 1s ease .9s both}
+.hero .acts{justify-content:center;animation:rise 1s ease 1.1s both}
+.tlink.lt{color:#fffaf2;margin-left:4px}
+.h-facts{position:absolute;left:0;right:0;bottom:58px;margin:0;font-size:14px;letter-spacing:.16em;color:#f6ecdd;text-shadow:0 1px 8px rgba(40,28,20,.4);animation:rise 1s ease 1.3s both}
+.h-facts span{opacity:.6;margin:0 10px}
+.h-down{position:absolute;bottom:14px;left:50%;translate:-50% 0;color:#fffaf2;text-decoration:none;font:20px Georgia,serif;opacity:.8;padding:10px}
+@keyframes pop{0%{opacity:0;transform:scale(.6) translateY(16px)}100%{opacity:1;transform:none}}
+.factw{max-width:1200px;margin:0 auto;padding:0 max(5vw,18px)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:16px}
+.facts div{padding:20px 4px;text-align:center;font-size:14px;color:var(--soft)}
+.facts div+div{border-left:1px solid var(--line)}
+.facts b{display:block;font:500 16px "Noto Sans TC",sans-serif;color:var(--ink);letter-spacing:.06em}
+/* sections */
+.sec{max-width:1200px;margin:0 auto;padding:clamp(48px,6vw,80px) max(5vw,18px)}
+.sh{margin:0 0 clamp(28px,4vw,48px)}
+.sh h2{margin:8px 0 0;font:500 clamp(22px,2.4vw,26px)/1.6 "Noto Sans TC",sans-serif;letter-spacing:.1em}
+.sh p{margin:10px 0 0;color:var(--soft);max-width:34em;font-size:15px}
+.sec+.sec{padding-top:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px}
+/* story */
+.story{position:relative;background:var(--bg);color:var(--ink);overflow:hidden}
+.story:before{content:"";position:absolute;inset:0;background:url(/77-waxing-site/assets/home/work-bg.jpg) center 30%/cover no-repeat;opacity:.24;-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 14%,#000 42%,transparent 62%);mask-image:linear-gradient(180deg,transparent 0%,#000 14%,#000 42%,transparent 62%);pointer-events:none}
+.story .st-in{position:relative;z-index:1}
+.st-in{max-width:1000px;margin:0 auto;padding:clamp(96px,12vw,160px) max(6vw,24px) clamp(64px,8vw,110px);text-align:center}
+.st-in>p,.st-in>h2{max-width:34em;margin-left:auto!important;margin-right:auto!important}
+.story .en{color:var(--wood)}
+.story h2{margin:14px 0 40px;font:500 clamp(22px,2.6vw,30px)/1.6 "Noto Sans TC",sans-serif;letter-spacing:.1em}
+.story p{margin:0 0 30px;color:var(--soft);line-height:2.3;letter-spacing:.08em}
+.ph{display:inline-block}
+.st-ph{margin:48px auto 0;max-width:420px;aspect-ratio:4/5;overflow:hidden;border-radius:16px;opacity:0;transform:translateY(24px);transition:opacity 1.6s ease,transform 1.6s ease}
+.st-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.story.in .st-ph{opacity:1;transform:none}
+.st-band{position:relative;margin:48px auto 0;padding:clamp(24px,4vw,48px) 0}
+.st-num{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;max-width:560px;margin:0 auto}
+.st-num:before{content:"";grid-column:2;grid-row:1;height:70%;background:var(--line)}
+.st-num>div:first-child{grid-column:1;grid-row:1}.st-num>div:last-child{grid-column:3;grid-row:1}
+.st-num b{display:block;font:300 clamp(40px,5.4vw,60px)/1 Jost,"Noto Sans TC",sans-serif;letter-spacing:.04em;color:var(--ink)}
+.st-num small{font-size:.5em;margin-left:2px;color:var(--wood)}
+.st-num span{display:block;margin-top:14px;font-size:14px;letter-spacing:.14em;color:var(--soft)}
+@media(max-width:760px){.story p{font-size:15px;line-height:2.2;letter-spacing:.04em}.st-ph{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.st-ph{opacity:1;transform:none;transition:none}}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity 1.4s ease,transform 1.4s ease}
+.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+/* tour */
+.tour{position:relative;background:#2a211b}
+.t-stick{position:sticky;top:0;height:100svh;overflow:hidden}
+.t-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.08);transition:opacity .7s ease,transform 2.5s ease}
+.t-img.on{opacity:1;transform:scale(1)}
+.t-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,22,16,.35) 0%,rgba(30,22,16,0) 30%,rgba(30,22,16,0) 55%,rgba(30,22,16,.6) 100%)}
+.t-txt{position:absolute;left:0;right:0;bottom:12svh;text-align:center;color:#fffaf2;padding:0 24px}
+.t-txt h2{margin:6px 0 18px;font:500 clamp(22px,2.6vw,30px)/1.5 "Noto Sans TC",sans-serif;letter-spacing:.16em}
+.t-en{color:#ecdcc6!important}
+.t-cap{position:absolute;left:0;right:0;margin:0;padding:0 24px;font-size:clamp(17px,2vw,22px);letter-spacing:.14em;line-height:1.9;opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .6s ease;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.t-cap span{display:inline-block}
+.t-cap.on{opacity:1;transform:none;transition-delay:.1s}
+.t-dots{position:absolute;right:max(3vw,14px);top:50%;translate:0 -50%;display:grid;gap:10px}
+.t-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,250,242,.4);transition:background .6s,transform .6s}
+.t-dots i.on{background:#fffaf2;transform:scale(1.4)}
+@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.07)}}
+.h-bg{animation:breathe 18s ease-in-out infinite alternate}
+.story .ph,.story h2,.story .en{opacity:0;transform:translateY(10px);transition:opacity 1.2s ease,transform 1.2s ease}
+.story.show .ph,.story.show h2,.story.show .en{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.h-bg{animation:none}.t-img,.t-cap{transition:none}.story .ph,.story h2,.story .en{opacity:1;transform:none}}
+/* about */
+.about{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.ab-ph{margin:0;aspect-ratio:4/5;overflow:hidden;border-radius:14px}
+.ab-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.about .vt{align-self:center;color:var(--wood)}
+.about p{margin:0 0 18px;color:var(--soft)}
+.sign{font:500 16px "Noto Sans TC",sans-serif!important;color:var(--ink)!important;letter-spacing:.1em;margin-top:28px!important}
+/* services */
+.svcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.svc{padding:24px;background:var(--card);border-radius:16px;border:1px solid var(--line)}
+.svc small{display:block;font:400 11.5px Jost,"Noto Sans TC",sans-serif;color:var(--wood);letter-spacing:.22em;text-transform:uppercase}
+.svc b{display:block;font:500 18px/1.5 "Noto Sans TC",sans-serif;letter-spacing:.1em;margin:6px 0 6px}
+.svc p{text-wrap:pretty;margin:0;font-size:15px;color:var(--soft);line-height:1.75}
+.more{margin-top:26px}
+.svcs{align-items:start}
+.svc summary{list-style:none;cursor:pointer;display:block;padding:0;min-height:0}
+.svc summary::-webkit-details-marker{display:none}
+.svc summary:after{display:none}
+.svc-more{display:inline-block;margin-top:12px;font-size:13.5px;color:var(--wood);border-bottom:1px solid currentColor;line-height:1.4}
+.svc-more:after{content:" +"}
+.svc[open] .svc-more:after{content:" −"}
+.svc[open]{border-color:var(--wood)}
+.svc-x{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.svc-x h4{margin:0 0 2px;font:500 14px "Noto Sans TC",sans-serif;color:var(--ink);letter-spacing:.04em}
+.svc-x p{margin:0 0 12px;font-size:14.5px;color:var(--soft);line-height:1.75}
+.svc-go{display:flex;flex-wrap:wrap;gap:6px 16px}
+.svc-go a{font-size:14px;color:var(--ink);text-underline-offset:4px;padding:6px 0}
+.svc.feat{padding:32px 32px 30px}
+.svc.feat b{font-size:22px;margin:8px 0 10px}
+.svc.feat summary p{font-size:15.5px}
+/* price */
+.tabs{display:flex;gap:4px 26px;overflow-x:auto;margin:0 0 18px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs button{flex:none;min-height:44px;padding:0 2px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--soft);font:500 15px "Noto Sans TC",sans-serif;letter-spacing:.1em;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.pg{margin:0 0 26px}
+.pg:last-child{margin-bottom:0}
+.pg h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font:500 16px/1.5 "Noto Sans TC",sans-serif;letter-spacing:.1em;margin:0 0 6px;color:var(--wood)}
+.pg h3 small{font:300 13px "Noto Sans TC",sans-serif;color:var(--soft);letter-spacing:.04em}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 16px;padding:8px 0}
+.pr b{font-weight:400;font-size:15px}
+.pr b i{font-style:normal;font-size:12.5px;color:var(--soft);margin-left:8px;white-space:nowrap}
+.pr em{font:400 15px "Noto Sans TC",sans-serif;color:var(--soft);font-style:normal;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.pr p{grid-column:1/-1;margin:0;font-size:14px;color:var(--soft);line-height:1.7}
+.pr .warn{color:var(--wood)}
+.pbox{background:var(--bg2);padding:14px 18px;border-radius:12px;font-size:14px;color:var(--soft);margin:14px 0 0}
+.pbox b{color:var(--ink);font-weight:500}
+@media(min-width:860px){#ppanel{columns:2;column-gap:56px}#ppanel .pg{break-inside:avoid}}
+/* space */
+.space{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.space figure{margin:0}
+
+.space .ph{aspect-ratio:3/4;overflow:hidden;border-radius:12px}
+.space img{width:100%;height:100%;object-fit:cover}
+.space figcaption{margin-top:10px;font-size:14px;color:var(--soft);letter-spacing:.04em}
+/* course band */
+.band-olive{background:var(--bg2);color:var(--ink);border-top:1px solid var(--line)}
+.band-olive .en{color:var(--wood)}
+.band-olive .sh p{color:var(--soft)}
+.course{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px)}
+.course ul{list-style:none;margin:0;padding:6px 28px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.course li{padding:16px 0;border-bottom:1px solid var(--line)}
+.course li:last-child{border-bottom:0}
+.course li b{display:block;font:500 16px "Noto Sans TC",sans-serif;letter-spacing:.1em}
+.course li span{font-size:15px;color:var(--soft)}
+.btn.light{background:#f6efe4;color:#4a3a2e;border-color:#f6efe4}
+/* how */
+.how{list-style:none;counter-reset:h;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.how li{counter-increment:h;padding:24px;color:var(--soft);font-size:15px;background:var(--card);border-radius:16px;border:1px solid var(--line)}
+.how li:before{content:"Step " counter(h);display:block;font:400 11.5px Jost,"Noto Sans TC",sans-serif;color:var(--wood);letter-spacing:.22em;text-transform:uppercase}
+.how b{display:block;font:500 17px/1.6 "Noto Sans TC",sans-serif;color:var(--ink);letter-spacing:.06em;margin:6px 0 4px}
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.tip{background:var(--card);border:1px solid var(--line);padding:24px 28px;border-radius:16px}
+.tip h3{margin:0 0 8px;font:500 16px "Noto Sans TC",sans-serif;letter-spacing:.1em}
+.tip ul{margin:0;padding-left:1.1em;font-size:15px;color:var(--soft)}
+/* faq */
+.faq{display:block}
+.faq-g{margin:24px 0 0;font:500 15px "Noto Sans TC",sans-serif;letter-spacing:.1em;color:var(--wood)}
+.faq-g:first-child{margin-top:0}
+details{border-bottom:1px solid var(--line)}
+details:last-child{border-bottom:0}
+.svc.svc{border:1px solid var(--line)}.svc.svc[open]{border-color:var(--wood)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;padding:16px 0;font-weight:400;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:300 20px/1 Georgia,serif;color:var(--soft)}details[open] summary:after{content:"−"}
+details p{margin:0 0 18px;font-size:15px;color:var(--soft)}
+/* visit */
+.visit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px clamp(28px,5vw,72px);align-items:start}
+.v-addr{margin:0;font:500 clamp(18px,2vw,21px)/1.6 "Noto Sans TC",sans-serif;letter-spacing:.1em}
+.v-land{margin:4px 0 24px;color:var(--soft);font-size:15px}
+.v-small{list-style:none;margin:0;font-size:15px;color:var(--soft);line-height:1.75}
+.v-small li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:6px 0}
+.v-small b{color:var(--ink);font-weight:400}
+/* footer */
+footer{background:var(--bg2);padding:56px max(5vw,18px);text-align:center;font-size:13px;color:var(--soft)}
+footer .fm{width:26px;height:36px;margin:0 auto 14px;background:var(--ink);-webkit-mask:url(/77-waxing-site/assets/home/mark.png) center/contain no-repeat;mask:url(/77-waxing-site/assets/home/mark.png) center/contain no-repeat}
+footer p{margin:0 0 6px}
+footer a{text-underline-offset:4px}
+footer .fb{font:500 16px "Noto Sans TC",sans-serif;color:var(--ink);letter-spacing:.16em}
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.h-logo,.h-name,.hero h1,.h-slogan,.hero .acts,.h-facts{animation:none}html{scroll-behavior:auto}}
+/* narrow */
+@media(max-width:860px){
+  .course,.faq,.visit{grid-template-columns:minmax(0,1fr)}
+  .about{grid-template-columns:minmax(0,1fr)}
+  .svcs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tips{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  nav{display:none}.hd .brand{margin-right:auto}
+  .facts{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 8px}
+  .facts div{padding:16px 2px;font-size:12px}.facts b{font-size:14px}
+  .hero h1{letter-spacing:.06em;font-size:15px}.h-facts{font-size:12.5px;letter-spacing:.06em}.h-facts span{margin:0 6px}.h-slogan{letter-spacing:.08em}
+  .space{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:6px;scrollbar-width:none}
+  .space figure{flex:0 0 40%;scroll-snap-align:start;margin-top:0!important}
+  .svcs{grid-template-columns:minmax(0,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 18px}
+  .svc.svc{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:14px 0}
+  .svc.svc:last-child{border-bottom:0}
+  .svc summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px}
+  .svc small{grid-column:1/-1}
+  .svc b{font-size:16px;margin:2px 0 0}
+  .svc summary p{grid-column:1;font-size:13.5px;line-height:1.6}
+  .svc-more{grid-column:2;grid-row:2/4;margin:0;border:0;font-size:12.5px}
+  .how{grid-template-columns:minmax(0,1fr);gap:0;border-left:1px solid var(--line);margin-left:6px}
+  .how li{background:none;border:0;border-radius:0;padding:4px 0 20px 22px;position:relative}
+  .how li:after{content:"";position:absolute;left:-5px;top:10px;width:9px;height:9px;border-radius:50%;background:var(--wood)}
+  .card{padding:20px}
+}
+
+.menu-btn{flex:none;width:40px;height:40px;margin-right:6px;border:0;background:none;display:grid;place-content:center;gap:5px;cursor:pointer;padding:0}
+.menu-btn i{display:block;width:20px;height:1.5px;background:var(--ink);border-radius:2px}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:60;width:min(78vw,320px);background:var(--bg);padding:72px 32px 32px;display:flex;flex-direction:column;gap:2px;transform:translateX(-102%);transition:transform .4s ease;box-shadow:0 0 40px rgba(0,0,0,.12);overflow-y:auto}
+.drawer.open{transform:none}
+.drawer a{color:var(--ink);text-decoration:none;font-size:16px;letter-spacing:.14em;padding:13px 0;border-bottom:1px solid var(--line)}
+.drawer a.d-btn{justify-content:center;margin-top:24px;border:1px solid var(--ink);color:var(--bg);padding:0 22px}
+.d-brand{font-family:Jost,sans-serif;letter-spacing:.2em;color:var(--soft);margin:0 0 12px}
+.d-x,.v-x{position:absolute;top:16px;right:16px;width:40px;height:40px;border:0;background:none;color:inherit;font-size:18px;cursor:pointer}
+.drawer-bg{position:fixed;inset:0;z-index:55;background:rgba(40,30,22,.35)}
+.env{padding-top:0}
+.env-cover{position:relative;display:block;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:4/5;max-height:82svh;border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;background:#2a211b;color:#fffaf2;font:inherit}
+.env-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s ease}
+.env-cover:hover img{transform:scale(1.03)}
+.env-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(30,22,16,.62),rgba(30,22,16,.18) 70%,rgba(30,22,16,.08))}
+.env-txt{position:absolute;left:0;right:0;bottom:9%;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:0 20px;text-shadow:0 2px 12px rgba(0,0,0,.3)}
+.env-txt .en{color:#fffaf2;font-family:Jost,sans-serif;letter-spacing:.25em;font-size:12px;opacity:.85}
+.env-txt b{font-weight:500;font-size:clamp(22px,3vw,28px);letter-spacing:.2em}
+.env-line{font-size:15px;letter-spacing:.12em}
+.env-go{margin-top:14px;padding:10px 24px;border:1px solid rgba(255,250,242,.8);border-radius:999px;font-size:14px;letter-spacing:.14em}
+.viewer{position:fixed;inset:0;z-index:70;background:#1e1712;color:#fffaf2;display:flex;flex-direction:column}
+.viewer[hidden],.drawer-bg[hidden]{display:none}
+.v-top{position:relative;display:flex;justify-content:center;align-items:center;gap:16px;height:64px;flex:none;letter-spacing:.16em;font-size:14px}
+.v-n{font-family:Jost,sans-serif;opacity:.7}
+.v-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.v-track::-webkit-scrollbar{display:none}
+.v-sl{flex:0 0 100%;scroll-snap-align:center;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:0 20px 8px;min-height:0}
+.v-sl img{max-width:100%;max-height:calc(100svh - 230px);object-fit:contain;border-radius:12px}
+.v-sl figcaption{text-align:center;font-size:16px;letter-spacing:.14em;line-height:1.9}
+.v-sl figcaption span{display:inline-block}
+.v-hint{text-align:center;font-size:12px;letter-spacing:.2em;opacity:.55;margin:0 0 22px}
+.v-ar{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,250,242,.4);background:rgba(30,22,16,.3);color:#fffaf2;font-size:24px;cursor:pointer;display:none}
+.v-prev{left:20px}.v-next{right:20px}
+@media(min-width:861px){.v-ar{display:block}.v-hint{visibility:hidden}.env-cover{aspect-ratio:16/9}}
+body.lock{overflow:hidden}
+
+.slot-sec{text-align:center}
+.slot-sec h2{margin-top:0}
+.slot-sub{color:var(--soft);font-size:14px;margin:0 0 28px}
+.slot{max-width:1000px;margin:0 auto 28px;min-height:220px;border:1.5px dashed var(--line);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--soft);letter-spacing:.12em}
+.slot small{font-size:12px;opacity:.75}
+.slot-ig{flex-direction:row;gap:14px;border:0;min-height:0}
+.slot-ig>div{flex:1;aspect-ratio:9/16;max-width:300px;border:1.5px dashed var(--line);border-radius:14px;display:grid;place-items:center}
+.btn.ghost{background:none;color:var(--ink)}
+@media(max-width:600px){.slot-ig{gap:8px}.slot-ig span{font-size:12px}}
+
+.hp-btn{position:fixed;right:16px;bottom:18px;z-index:50;display:flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-shadow:0 6px 20px rgba(60,40,25,.15);cursor:pointer;font:inherit;font-size:14px;letter-spacing:.12em}
+.hp-btn b{font-weight:500}
+.hp-btn .mark,.hp-top .mark{width:26px;height:26px;flex:none}
+.hp{position:fixed;right:16px;bottom:78px;z-index:52;width:min(360px,calc(100vw - 32px));max-height:min(620px,calc(100svh - 110px));display:flex;flex-direction:column;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 40px rgba(60,40,25,.18);overflow:hidden}
+.hp[hidden]{display:none}
+.hp-top{position:relative;display:flex;align-items:center;gap:10px;padding:16px 48px 14px 18px;border-bottom:1px solid var(--line)}
+.hp-top b{display:block;font-weight:500;letter-spacing:.14em}.hp-top small{display:block;font-size:12px;color:var(--soft);letter-spacing:.06em;line-height:1.5}
+.hp-x{position:absolute;top:10px;right:8px;width:38px;height:38px;border:0;background:none;color:var(--soft);font-size:16px;cursor:pointer}
+.hp-log{flex:1;overflow-y:auto;padding:16px 16px 6px;display:flex;flex-direction:column;gap:10px}
+.hp-m{max-width:86%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.8;letter-spacing:.04em}
+.hp-m.bot{align-self:flex-start;background:var(--card,#fffaf3);border:1px solid var(--line);border-top-left-radius:4px}
+.hp-m.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-top-right-radius:4px}
+.hp-m a{color:inherit;font-weight:500}
+.hp-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--line);max-height:150px;overflow-y:auto}
+.hp-chips button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}
+.hp-chips button:hover{border-color:var(--ink)}
+.hp-line{display:block;text-align:center;padding:12px;font-size:13px;letter-spacing:.1em;color:var(--bg);background:var(--ink);text-decoration:none}
+
+.nt-h{text-align:center;margin-bottom:28px}.nt-h h2{margin:6px 0 8px}.nt-h p:last-child{color:var(--soft);font-size:14.5px;margin:0}
+.nt-list{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+details.nt{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:0 22px}
+details.nt:last-child{border-bottom:1px solid var(--line)}
+details.nt summary{display:flex;justify-content:space-between;align-items:center;padding:18px 0;min-height:44px}
+details.nt summary:after{content:"+";font:300 22px/1 Georgia,serif;color:var(--soft)}
+details.nt[open] summary:after{content:"−"}
+.nt-t{display:flex;flex-direction:column;gap:2px}.nt-t b{font-weight:500;font-size:17px;letter-spacing:.14em}.nt-t small{font-family:Jost,sans-serif;font-size:11.5px;letter-spacing:.16em;color:var(--wood);text-transform:uppercase}
+.nt-b{padding:0 0 22px}
+.nt-key{background:var(--wood);color:#fffcf7;border-radius:14px;padding:16px 20px;text-align:center;margin-bottom:8px}
+.nt-key p{margin:0 0 6px;font-size:12.5px;letter-spacing:.24em;opacity:.85}
+.nt-key ul{list-style:none;margin:0;padding:0;font-weight:500;font-size:15px;line-height:1.9;letter-spacing:.06em}
+.nt-b h4{margin:18px 0 6px;font-weight:500;font-size:15px;letter-spacing:.14em;color:var(--ink)}
+.nt-b>ul{margin:0;padding-left:1.1em;font-size:14.5px;line-height:1.9;color:var(--soft)}
+
+.nt-tabs{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;max-width:760px;margin:0 auto 16px}
+.nt-tabs button{border:1px solid var(--line);background:none;color:var(--soft);border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;letter-spacing:.1em;cursor:pointer;min-height:40px}
+.nt-tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.nt-box{max-width:760px;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:20px 22px;touch-action:pan-y}
+.nt-p{display:none;animation:ntIn .35s ease}.nt-p.on{display:block}
+@keyframes ntIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.nt-en{margin:0 0 12px;text-align:center;font-family:Jost,sans-serif;font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--wood)}
+.nt-p .nt-key{margin-bottom:0}
+details.nt-more{border:0;margin-top:6px}
+details.nt-more summary{display:flex;justify-content:center;gap:8px;padding:12px 0 2px;font-size:14px;letter-spacing:.14em;color:var(--ink)}
+details.nt-more summary:after{content:"+";font:300 18px/1 Georgia,serif;color:var(--soft)}
+details.nt-more[open] summary:after{content:"−"}
+.nt-hint{text-align:center;font-size:12px;letter-spacing:.2em;color:var(--soft);opacity:.7;margin:12px 0 0}
+@media(min-width:861px){.nt-hint{display:none}}
+
+.nt-tabs{flex-wrap:nowrap}.nt-tabs button{padding:8px 15px}
+.nt-ttl{margin:0;text-align:center;font-weight:500;font-size:18px;letter-spacing:.16em}
+.nt-p .nt-en{margin:2px 0 14px}
+.pc-tabs{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 auto 18px;max-width:760px}
+.pc-tabs button{border:1px solid var(--line);background:none;color:var(--soft);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;letter-spacing:.08em;cursor:pointer;min-height:38px}
+.pc-tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pc-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px calc(50% - min(41vw,180px)) 8px;overscroll-behavior-x:contain}
+.pc-track::-webkit-scrollbar{display:none}
+.pc-sl{flex:0 0 min(82vw,360px);scroll-snap-align:center;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(70,50,35,.12);background:#f3f1ec}
+.pc-sl img{width:100%;height:auto;display:block}
+.pc-dots{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.pc-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:all .3s}
+.pc-dots i.on{background:var(--ink);width:18px;border-radius:3px}
+.pc-hint{text-align:center;font-size:12px;letter-spacing:.18em;color:var(--soft);opacity:.75;margin:10px 0 0}
+
+.pc-track{align-items:flex-start}
+.pc-card{flex:0 0 min(84vw,400px);scroll-snap-align:center;background:light-dark(#fbf8f2,#2a221c);border:1px solid var(--line);border-radius:18px;padding:30px 24px 26px;box-shadow:0 6px 24px rgba(70,50,35,.08)}
+.pc-card h3{margin:0;text-align:center;font-weight:500;font-size:20px;letter-spacing:.3em;padding-left:.3em}
+.pc-card .pc-en{margin:2px 0 22px;text-align:center;font-family:Jost,sans-serif;font-size:11px;letter-spacing:.3em;color:var(--soft);text-transform:uppercase}
+.pc-g{margin-top:18px}.pc-g:first-of-type{margin-top:0}
+.pc-g h4{margin:0 0 6px;font-weight:600;font-size:13.5px;letter-spacing:.16em;color:var(--wood)}
+.pc-g h4 small{font-weight:400;font-size:11px;letter-spacing:.06em;color:var(--soft);margin-left:6px}
+.pc-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:9px 0;border-bottom:1px dotted var(--line)}
+.pc-r:last-child{border-bottom:0}
+.pc-r b{font-weight:400;font-size:14.5px;letter-spacing:.08em}.pc-r b i{font-style:normal;font-size:11.5px;color:var(--soft);margin-left:6px;letter-spacing:.04em}
+.pc-r em{font-style:normal;font-family:Jost,sans-serif;font-size:15px;letter-spacing:.06em;color:var(--ink)}
+.pc-r p{grid-column:1/-1;margin:2px 0 0;font-size:12px;line-height:1.7;color:var(--soft);letter-spacing:.04em}
+.pc-r p.warn{color:#a0645a}
+.pc-x{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--bg2);font-size:12px;line-height:1.8;color:var(--soft);text-align:center}
+
+.nt-how{margin:0 0 16px;text-align:center}
+.nt-how h4{margin:0 0 4px;font-weight:500;font-size:15px;letter-spacing:.16em}
+.nt-how>p{margin:0 0 12px;font-size:13.5px;line-height:1.9;color:var(--soft)}
+.nt-how ol.how{margin:0;text-align:left}
+
+.nt-how ol.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-left:0;margin:0}
+.nt-how ol.how li{padding:12px 10px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.6}
+.nt-how ol.how li:after{display:none}
+.nt-how ol.how b{font-size:14.5px;margin:2px 0}
+@media(min-width:700px){.nt-how ol.how{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.cat{text-align:center;padding:72px 20px 8px;max-width:760px;margin:0 auto}
+.cat-n{display:block;font-family:Jost,sans-serif;font-size:13px;letter-spacing:.3em;color:var(--wood)}
+.cat h2{margin:6px 0 6px;font-weight:500;font-size:clamp(22px,3vw,28px);letter-spacing:.24em;padding-left:.24em}
+.cat p{margin:0 auto;font-size:13.5px;color:var(--soft);letter-spacing:.12em}
+.cat:after{content:"";display:block;width:36px;height:1px;background:var(--wood);margin:22px auto 0;opacity:.6}
+.drawer a small{display:block;font-size:12px;letter-spacing:.08em;color:var(--soft);margin-top:2px}
+
+.nt-key{background:var(--bg2);color:var(--ink)}
+.nt-key p{color:var(--wood);opacity:1;letter-spacing:.14em;line-height:1.7}
+.nt-key ul{font-weight:400}
+
+/* declutter: sub-section headings smaller inside categories */
+.sec .sh,.nt-h,.slot-sec{text-align:center}
+.sec .sh .en,.nt-h .en,.slot-sec>.en{display:none}
+.sec .sh h2,.nt-h h2,.slot-sec>h2{font-size:18px;letter-spacing:.22em;margin:0;font-weight:500}
+.sec .sh p,.nt-h p:last-child,.slot-sub{margin:6px auto 0;font-size:13.5px}
+.sec .sh{margin-bottom:22px}.nt-h{margin-bottom:18px}
+.sh p{margin-left:auto;margin-right:auto}
+.rv-btns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+/* unified cards */
+.pc-card,.nt-box,.card,.svc,details.svc{border-radius:16px;box-shadow:none}
+.pc-card{background:var(--card)}
+
+.nt-h{display:none}
+.visit>div:first-child{text-align:center;display:flex;flex-direction:column;align-items:center}
+
+.say{max-width:760px;margin:8px auto 0;padding:0 20px;text-align:center}
+.say-t{margin:0 0 12px;font-size:13px;letter-spacing:.3em;color:var(--wood)}
+.say-q{margin:0 0 12px;padding:18px 22px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.say-q p{margin:0;font-size:14.5px;line-height:1.9;letter-spacing:.06em}
+.say-q cite{display:block;margin-top:6px;font-style:normal;font-size:12px;color:var(--soft);letter-spacing:.12em}
+@media(min-width:700px){.say{display:grid;grid-template-columns:1fr 1fr;gap:12px}.say-t{grid-column:1/-1}.say-q{margin:0}}
+
+/* compact price cards */
+.pc-card{padding:22px 20px 18px}
+.pc-card .pc-en{margin:0 0 14px}
+.pc-g{margin-top:12px}
+.pc-g h4{margin:0 0 2px;font-size:12.5px}
+.pc-r{padding:4px 0;border-bottom:0;line-height:1.55}
+.pc-r b{font-size:14px}
+.pc-r em{font-size:14px}
+.pc-r p{font-size:11.5px;line-height:1.6;margin:0}
+details.pc-d{display:block;border:0}
+details.pc-d summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:0;min-height:0;cursor:pointer;list-style:none}
+details.pc-d summary::-webkit-details-marker{display:none}
+details.pc-d summary:after{display:none;content:none}
+.pc-i{font-size:10.5px;color:var(--wood);border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:6px;letter-spacing:.06em;vertical-align:1px}
+details.pc-d[open] .pc-i{background:var(--bg2)}
+details.pc-d p{padding:4px 0 6px;color:var(--soft)}
+.pc-x{margin-top:8px;padding:8px 12px;font-size:11.5px}
+
+.pm{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;padding:20px}
+.pm[hidden]{display:none}
+.pm-bg{position:absolute;inset:0;background:rgba(60,45,35,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:pmF .3s ease}
+.pm-in{position:relative;width:min(440px,100%);max-height:calc(100svh - 40px);display:flex;flex-direction:column;gap:12px;animation:pmU .35s ease}
+.pm-body{overflow-y:auto;border-radius:16px;overscroll-behavior:contain}
+.pm-body .pc-card{flex:none;width:100%;margin:0;box-shadow:0 12px 40px rgba(50,35,25,.2)}
+.pm-acts{display:flex;justify-content:center;gap:10px}
+.pm-acts .btn{min-height:44px}
+.pm-back{background:var(--bg)}
+@keyframes pmF{from{opacity:0}}@keyframes pmU{from{opacity:0;transform:translateY(16px)}}
+.pm-back:after,.pm-back::after{content:none!important;display:none!important}
+.hp-inline{border:0;background:none;padding:0 2px;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+.st-say{position:relative;z-index:1;display:grid;gap:12px;max-width:900px;margin:36px auto 0;padding:0 20px}
+.st-say blockquote{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 88%,transparent);text-align:center}
+.st-tag{display:inline-block;font-size:11.5px;letter-spacing:.18em;color:var(--wood);margin-bottom:6px}
+.st-say p{margin:0;font-size:14.5px;line-height:1.9;letter-spacing:.06em}
+.st-say cite{display:block;margin-top:6px;font-style:normal;font-size:12px;color:var(--soft);letter-spacing:.12em}
+@media(min-width:760px){.st-say{grid-template-columns:repeat(3,1fr)}}
+
+.st-say{display:block;max-width:none;padding:0}
+.rv-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px calc(50% - min(40vw,170px)) 4px;overscroll-behavior-x:contain}
+.rv-track::-webkit-scrollbar{display:none}
+.rv-c{flex:0 0 min(80vw,340px);scroll-snap-align:center;margin:0;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 90%,transparent);text-align:center;display:flex;flex-direction:column;justify-content:center}
+.rv-c p{margin:0;font-size:14px;line-height:1.9;letter-spacing:.05em}
+.rv-c cite{display:block;margin-top:10px;font-style:normal;font-size:11.5px;color:var(--soft);letter-spacing:.1em}
+#rvDots{margin-top:12px}
+@media(min-width:760px){.st-say{grid-template-columns:none}}
+
+.rv-c{align-self:center}
+.rv-c img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;margin-top:4px}
+.rv-c figcaption{margin-top:10px;font-size:11.5px;color:var(--soft);letter-spacing:.1em}
+.rv-track{align-items:center}
+
+.hp-cats{display:flex;justify-content:center;gap:6px;padding:10px 16px 0;border-top:1px solid var(--line)}
+.hp-cats button{flex:1;border:1px solid var(--line);background:none;color:var(--soft);border-radius:999px;padding:6px 8px;font:inherit;font-size:12.5px;letter-spacing:.06em;cursor:pointer;min-height:34px}
+.hp-cats button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.hp-cats+.hp-chips{border-top:0}
+
+.hp-btn{background:var(--ink);color:var(--bg);border-color:var(--ink);padding:0 18px 0 14px;box-shadow:0 8px 24px rgba(60,40,25,.28)}
+.hp-btn b{font-size:13.5px;letter-spacing:.1em}
+.hp-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.14)}
+.hp-btn:after{content:"";position:absolute;inset:-4px;border-radius:999px;border:2px solid var(--wood);opacity:0;animation:hpPulse 2.6s ease-out 1.5s 3}
+@keyframes hpPulse{0%{opacity:.6;transform:scale(.96)}100%{opacity:0;transform:scale(1.12)}}
+.hp-tip{position:fixed;right:16px;bottom:76px;z-index:51;display:flex;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(60,40,25,.15);animation:pmU .4s ease}
+.hp-tip[hidden]{display:none}
+.hp-tip:after{content:"";position:absolute;right:34px;bottom:-6px;width:10px;height:10px;background:var(--bg);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.hp-tip-t{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;letter-spacing:.06em;padding:10px 4px 10px 14px;cursor:pointer}
+.hp-tip-x{border:0;background:none;color:var(--soft);font-size:12px;width:34px;height:34px;cursor:pointer}
+
+.more-qa{margin:28px auto 0;max-width:420px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}
+.more-qa p{margin:0 0 12px;font-size:14px;letter-spacing:.12em;color:var(--soft)}
+.h-sub{margin:-4px 0 6px;font-size:13px;letter-spacing:.5em;padding-left:.5em;opacity:.85}
+
+.book-cta{max-width:560px;margin:8px auto 0;padding:36px 24px;text-align:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.book-t{margin:0;font-size:20px;font-weight:500;letter-spacing:.24em;padding-left:.24em}
+.book-s{margin:8px auto 20px;font-size:13.5px;line-height:1.9;color:var(--soft);letter-spacing:.06em;max-width:24em}
+.book-btn{min-width:220px;justify-content:center;font-size:16px;min-height:52px}
+
+.ch{position:relative;overflow:hidden;background:#3E342D;margin-top:56px;min-height:520px;display:flex;align-items:center;justify-content:center}
+.ch-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;filter:blur(5px);transform:scale(1.06)}
+.ch-ov{position:absolute;inset:0;background:rgba(46,38,32,.42)}
+.ch-in{position:relative;text-align:center;padding:72px 20px;color:#fff;text-shadow:0 1px 12px rgba(46,38,32,.45)}
+.ch-k{margin:0 0 26px;font-size:12.5px;letter-spacing:.3em}
+.ch h2{margin:0;font-weight:500;font-size:clamp(22px,5.4vw,36px);line-height:1.6;letter-spacing:.08em;color:#fff}
+.ch-line{width:40px;height:1px;background:rgba(255,255,255,.7);margin:24px auto}
+.ch-s{margin:0;font-size:clamp(14px,4vw,17px);line-height:2;letter-spacing:.06em}
+.ch-btn{display:inline-block;margin-top:32px;padding:14px 30px;border-radius:999px;background:#fff;color:#6F5847;text-decoration:none;font-size:15px;letter-spacing:.1em;text-shadow:none}
+.ch-btn:hover{background:#f3ece3}
+/* Google reviews (Featurable) and IG Q&A videos */
+.rv-slot{max-width:1000px;margin:0 auto 28px;min-height:220px;text-align:left}
+.qa-videos{position:relative;max-width:1000px;margin:0 auto 28px;text-align:left}
+.qa-track{display:grid;grid-auto-flow:column;grid-auto-columns:78%;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none}
+.qa-track::-webkit-scrollbar{display:none}
+.qa-card{scroll-snap-align:start;margin:0;display:grid;gap:8px}
+.qa-frame{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#2a211b;border:1px solid var(--line)}
+.qa-frame iframe{position:absolute;left:0;top:-66px;width:100%;height:calc(100% + 160px);border:0;transform:scale(1.36);transform-origin:50% 0;pointer-events:none}
+.qa-card.is-playing iframe{pointer-events:auto}
+.qa-play{position:absolute;inset:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer}
+.qa-play span{width:58px;height:58px;border-radius:50%;background:rgba(255,250,242,.92);color:#43342a;display:grid;place-items:center;font-size:18px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.qa-card.is-playing .qa-play{display:none}
+.qa-card figcaption{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--soft);letter-spacing:.06em}
+.qa-card figcaption a{color:var(--wood);text-decoration:none}
+.qa-nav{display:none}
+@media(min-width:600px){.qa-track{grid-auto-columns:calc((100% - 28px) / 2.4)}}
+@media(min-width:861px){.qa-track{grid-auto-columns:calc((100% - 28px) / 3)}.qa-nav{display:flex;justify-content:flex-end;gap:10px;margin-bottom:12px}.qa-nav button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer}.qa-nav button:disabled{opacity:.35;cursor:default}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <button class="menu-btn" type="button" aria-label="打開選單" aria-controls="drawer"><i></i><i></i><i></i></button>
+    <a class="brand" href="#top" aria-label="77waxing 首頁"><span class="mark" aria-hidden="true"></span><b>77waxing</b></a>
+    <nav aria-label="主選單">
+      <a href="#cat-know">認識77</a><a href="#cat-svc" class="keep">服務價目</a><a href="#cat-book" class="keep">預約交通</a><a href="#cat-course">教學課程</a><a href="https://5j1u35k6.github.io/77select/">77select</a>
+    </nav>
+    <a class="btn sm" href="https://line.me/R/ti/p/@517qsogs">LINE 預約</a>
+  </div>
+</div>
+</header>
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="關於環境" hidden>
+  <div class="v-top"><span class="v-ttl">關於環境</span><span class="v-n" id="vn">1 / 7</span><button class="v-x" type="button" data-close-env aria-label="關閉">✕</button></div>
+  <div class="v-track" id="vtrack"><figure class="v-sl"><img src="/77-waxing-site/assets/home/t-door.jpg" alt="" loading="lazy"><figcaption><span>推開門，</span><span>走進屬於你的獨立空間。</span></figcaption></figure><figure class="v-sl"><img src="/77-waxing-site/assets/home/t-sofa.jpg" alt="" loading="lazy"><figcaption><span>先坐下來，</span><span>聊聊你最近的狀況。</span></figcaption></figure><figure class="v-sl"><img src="/77-waxing-site/assets/home/t-sink.jpg" alt="" loading="lazy"><figcaption><span>小小的洗手間，</span><span>乾淨又明亮。</span></figcaption></figure><figure class="v-sl"><img src="/77-waxing-site/assets/home/t-shower.jpg" alt="" loading="lazy"><figcaption><span>開始之前，</span><span>可以先沐浴，讓自己清爽自在。</span></figcaption></figure><figure class="v-sl"><img src="/77-waxing-site/assets/home/t-wax.jpg" alt="" loading="lazy"><figcaption><span>熱蠟房裡，</span><span>使用國際熱蠟品牌，溫度細心把關。</span></figcaption></figure><figure class="v-sl"><img src="/77-waxing-site/assets/home/t-skin.jpg" alt="" loading="lazy"><figcaption><span>肌膚管理，</span><span>搭配專業級水飛梭儀器。</span></figcaption></figure><figure class="v-sl"><img src="/77-waxing-site/assets/home/t-speaker.jpg" alt="" loading="lazy"><figcaption><span>放一首輕輕的音樂，</span><span>慢慢放鬆。</span></figcaption></figure></div>
+  <button class="v-ar v-prev" type="button" aria-label="上一張">‹</button><button class="v-ar v-next" type="button" aria-label="下一張">›</button>
+  <p class="v-hint">左右滑動，慢慢看</p>
+</div>
+<div class="drawer-bg" id="dbg" hidden></div>
+<aside class="drawer" id="drawer" aria-label="選單" aria-hidden="true">
+  <button class="d-x" type="button" data-close-menu aria-label="關閉選單">✕</button>
+  <p class="d-brand">77waxing</p>
+  <a href="#cat-know">認識 77<small>故事・環境・Google 評價</small></a><a href="#cat-svc">服務與價目<small>每一項的介紹與價目</small></a><a href="#cat-book">預約與交通<small>預約須知・服務 Q&amp;A・如何前往</small></a><a href="#cat-course">教學課程<small>熱蠟全科班</small></a><a href="https://5j1u35k6.github.io/77select/">77select<small>保養品</small></a>
+  <a class="btn d-btn" href="https://line.me/R/ti/p/@517qsogs">LINE 預約</a>
+</aside>
+
+
+<main id="top">
+<section class="hero" aria-label="77waxing">
+  <div class="h-bg" aria-hidden="true"></div>
+  <div class="h-in">
+    <img class="h-logo" src="/77-waxing-site/assets/home/logo-mark-white.png" width="418" height="571" alt="">
+    <p class="h-name">77waxing</p>
+    <h1>基隆熱蠟・肌膚管理・身體保養</h1>
+    <p class="h-slogan">愛自己，從這裡開始。</p>
+    <div class="acts">
+      <a class="btn light" href="https://line.me/R/ti/p/@517qsogs">LINE 預約</a>
+      <a class="tlink lt" href="#services">了解服務</a>
+    </div>
+  </div>
+  <p class="h-facts">一對一服務<span>・</span>獨立空間<span>・</span>廟口走路 5 分鐘</p>
+  <a class="h-down" href="#about" aria-label="往下看">↓</a>
+</section>
+
+<div class="cat" id="cat-know"><span class="cat-n">01</span><h2>認識 77</h2><p>我們的故事、空間，和客人的聲音</p></div>
+<section class="story" id="about">
+  <div class="st-in">
+    <p class="en">About 77waxing</p>
+    <h2>漂洋過海而來的一份用心</h2>
+    <p><span class="ph">77waxing 由一位</span><span class="ph">從香港來到台灣的女生創立，</span><span class="ph">在基隆落腳。</span><br><span class="ph">從熱蠟到肌膚管理，</span><span class="ph">我們不斷進修、不斷學習，</span><span class="ph">只為了給你</span><span class="ph">更好的服務和體驗。</span></p>
+    <p><span class="ph">在這裡，</span><span class="ph">每次都會了解你的狀況，</span><span class="ph">再決定怎麼做。</span><br><span class="ph">用一對一的時間，</span><span class="ph">在獨立的空間裡，</span><span class="ph">讓你安心地</span><span class="ph">好好照顧自己。</span></p>
+    <div class="st-band">
+      <div class="st-num">
+        <div><b>500<small>+</small></b><span>服務過的孕婦</span></div>
+        <div><b>200<small>+</small></b><span>服務過的男士</span></div>
+      </div>
+      <div class="st-say"><div class="rv-track" id="rvTrack"><figure class="rv-c"><span class="st-tag">孕婦客人</span><img src="/77-waxing-site/assets/home/rv-1.jpg" alt="Google 評論截圖：孕婦客人" loading="lazy"><figcaption>Google 評論・1 星期前</figcaption></figure><figure class="rv-c"><span class="st-tag">男士熱蠟</span><img src="/77-waxing-site/assets/home/rv-2.jpg" alt="Google 評論截圖：男士熱蠟" loading="lazy"><figcaption>Google 評論・1 年前</figcaption></figure><figure class="rv-c"><span class="st-tag">孕期 37 週</span><img src="/77-waxing-site/assets/home/rv-3.jpg" alt="Google 評論截圖：孕期 37 週" loading="lazy"><figcaption>Google 評論・2 年前</figcaption></figure><figure class="rv-c"><span class="st-tag">孕婦客人</span><img src="/77-waxing-site/assets/home/rv-4.jpg" alt="Google 評論截圖：孕婦客人" loading="lazy"><figcaption>Google 評論・1 年前</figcaption></figure></div><div class="pc-dots" id="rvDots"><i class=on></i><i></i><i></i><i></i></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec env" id="space">
+  <button class="env-cover" type="button" data-open-env aria-label="打開環境介紹">
+    <img src="/77-waxing-site/assets/home/t-door.jpg" alt="七七美學空間門口">
+    <span class="env-shade"></span>
+    <span class="env-txt"><span class="en">Walk into 77</span><b>關於環境</b><span class="env-line">推開門，走進屬於你的獨立空間。</span><span class="env-go">進來看看 →</span></span>
+  </button>
+</section>
+
+
+
+
+<section class="sec slot-sec" id="reviews">
+  <p class="en">Reviews</p><h2>客人怎麼說</h2>
+  <p class="slot-sub">來自 Google 的真實評價</p>
+  <div class="rv-slot" id="google-reviews" data-home-recommend-slot aria-label="Google 顧客評論"></div>
+  
+  <div class="rv-btns"><a class="btn ghost" href="https://maps.app.goo.gl/jbWisTEqHiHM8kCt7">看更多 Google 評價</a></div>
+</section>
+<div class="cat" id="cat-svc"><span class="cat-n">02</span><h2>服務與價目</h2><p>每一項服務，和清楚的價格</p></div>
+<section class="sec reveal" id="services">
+  <div class="sh"><p class="en">Services</p><h2>服務項目</h2><p>每一項都會先看你的皮膚和狀態，再安排適合的做法。點「了解更多」可以看介紹和價目。</p></div>
+  <div class="svcs" id="svc"></div>
+  
+</section>
+
+<section class="sec" id="price" hidden>
+  <div class="sh" style="text-align:center"><p class="en">Menu</p><h2>服務價目</h2><p>價格皆為新台幣。不確定適合哪一項，可以先 LINE 問 77。</p></div>
+  <div class="pc-tabs"><button type="button" data-i="0" class=on>女士熱蠟</button><button type="button" data-i="1">男士熱蠟</button><button type="button" data-i="2">肌膚管理</button><button type="button" data-i="3">臉部鬆筋</button><button type="button" data-i="4">身體保養</button></div>
+  <div class="pc-track" id="pcTrack"></div>
+  <div class="pc-dots" id="pcDots"><i class=on></i><i></i><i></i><i></i><i></i></div>
+  
+  <div hidden><div id="ptabs"></div><div id="ppanel"></div></div>
+</section>
+
+<div class="cat" id="cat-book"><span class="cat-n">03</span><h2>預約與交通</h2><p>預約前想知道的事，都在這裡</p></div>
+<section class="sec" id="notice">
+  <div class="nt-h"><p class="en">Notes</p><h2>預約須知</h2><p>預約前花一分鐘看看，當天會更順利、更安心。</p></div>
+  <div class="nt-tabs" role="tablist"><button type="button" role="tab" data-i="0" class=on aria-selected=true>預約</button><button type="button" role="tab" data-i="1">熱蠟</button><button type="button" role="tab" data-i="2">臉部</button><button type="button" role="tab" data-i="3">胸腹</button><button type="button" role="tab" data-i="4">週期</button></div><div class="nt-box" id="ntBox"><div class="nt-p on" role="tabpanel"><h3 class="nt-ttl">預約須知</h3><p class="nt-en">Before you book</p><div class="nt-how"><h4>怎麼預約</h4><p>全預約制，每週一公休，其他時間不固定。可預約的時段請看 <a href="https://www.instagram.com/77waxing/">Instagram</a>，或直接 LINE 詢問。</p><ol class="how">
+    <li><b>LINE 聯絡 77</b>告訴我們想做什麼</li>
+    <li><b>約好時間</b>6 小時內匯定金</li>
+    <li><b>來到空間</b>先聊聊你的狀況</li>
+    <li><b>回家照顧</b>77 教你怎麼保養</li>
+  </ol></div><div class="nt-key"><p>為了把完整的時間留給你，有幾件小事想請你一起配合</p><ul><li>確認預約後 6 小時內匯定金 $1000</li><li>需要改期，請在 48 小時前告訴我們</li><li>遲到 15 分鐘以上或未能前來，定金將無法退還</li><li>私密處若無法使用棉條，請避開生理期預約</li></ul></div><details class="nt-more"><summary>看詳細內容</summary><div class="nt-b"><h4>定金</h4><ul><li>選好日期並填寫資料，定金匯款後才算預約成功。</li><li>定金於當天折抵消費；消費金額未滿 $1000，付全額即可。</li><li>超過 6 小時未付定金，時段會自動釋出；需要延後付款，可以先告訴我們。</li><li>定金請以線上轉帳支付；現場可轉帳或付現（無刷卡、LINE Pay）。</li></ul><h4>改期與取消</h4><ul><li>付定金後如需更改時間或項目，請於 48 小時前告知。</li><li>48 小時內取消或臨時改期，需支付 $1000 營業損失，謝謝你的體諒。</li></ul><h4>來之前</h4><ul><li>如需攜伴，請先告訴我們。</li><li>首次預約、毛量較多、粉刺較多，請預留多一點時間。</li></ul></div></details></div><div class="nt-p" role="tabpanel"><h3 class="nt-ttl">熱蠟小提醒</h3><p class="nt-en">Simple care, before & after</p><div class="nt-key"><p>先記住這 4 件事</p><ul><li>預約完成後，請勿刮毛、剃毛</li><li>毛髮至少留 1 公分，大約一粒米的長度</li><li>私密處若無法使用棉條，請避開生理期預約</li><li>第 3 天起去角質，固定每週三、週日</li></ul></div><details class="nt-more"><summary>看詳細內容</summary><div class="nt-b"><h4>來之前</h4><ul><li>來之前一週，請先暫停去角質、酸類及美白產品。</li><li>若有玩水、泡湯的計畫，建議提前 5 天來做。</li><li>未滿 18 歲需由家長簽署同意書。</li></ul><h4>做完後</h4><ul><li>4–6 小時內請先不要碰水，也請避免泡熱水澡。</li><li>一週內請先不要游泳、泡湯，並避開日曬及酸類、美白產品。</li><li>穿寬鬆透氣的衣物，減少摩擦，也請避免過度擦洗。</li><li>若有使用護墊或衛生棉，請記得勤更換，避免悶太久。</li><li>洗澡後請擦上保濕乳液（不含美白、酸類），讓毛髮更順利長出來，減少內生毛的現象。</li><li>微紅或小紅點是正常的，約 1–2 天就會退，請不用擔心。</li></ul><h4>有以下情況，預約時請先告訴我們</h4><ul><li>請先問問醫生：糖尿病、蟹足腫體質、異位性皮膚炎、蠶豆症、正在服用抗生素、懷孕中（請告知週數）。</li><li>暫時不適合熱蠟：傷口、疤痕、曬傷或靜脈炎；剛做完果酸煥膚、皮膚較薄處；性傳染病、正接受癌症治療；嚴重靜脈曲張、服用痘痘藥；懷孕未滿 12 週或胎兒不穩定。</li></ul></div></details></div><div class="nt-p" role="tabpanel"><h3 class="nt-ttl">臉部保養須知</h3><p class="nt-en">Facial care notes</p><div class="nt-key"><p>先記住這 3 件事</p><ul><li>做過雷射、果酸、微整等醫美，請務必先告訴我們</li><li>做臉前一週，暫停去角質、酸類產品</li><li>做完 6 小時後再碰水</li></ul></div><details class="nt-more"><summary>看詳細內容</summary><div class="nt-b"><h4>做臉前</h4><ul><li>有過敏、皮膚炎、酒糟肌等狀況，請先告訴我們；情況嚴重請先就醫。</li><li>要出席重要場合、宴客或拍攝，請提前告訴我們，一起討論適合的安排。</li><li>懷孕中請先告知，產品會換成孕婦適用。</li><li>當天請素顏前來。</li></ul><h4>做臉後</h4><ul><li>做完肌膚比較脆弱，盡量避開日曬、吹風和空氣不好的地方。</li><li>騎車請戴口罩，回家記得做好保濕與防曬。</li><li>一週內避免刺激性保養品，例如酸類、酒精成分。</li></ul><h4>鬆筋・臉部按摩</h4><ul><li>按摩前請不要空腹或吃太飽。</li><li>結束後微痠、疲倦感都是正常的，請喝溫熱開水，避免冰水。</li><li>皮膚過敏、紅腫，或有特殊疾病時，暫不適合進行。</li></ul></div></details></div><div class="nt-p" role="tabpanel"><h3 class="nt-ttl">胸腹保養須知</h3><p class="nt-en">Chest & tummy care notes</p><div class="nt-key"><p>先記住這 3 件事</p><ul><li>有手術、疾病或身體不適，請先告訴我們</li><li>腹部保養前，不要空腹或吃太飽</li><li>結束後多喝溫熱水，避免冰水</li></ul></div><details class="nt-more"><summary>看詳細內容</summary><div class="nt-b"><h4>胸部保養前</h4><ul><li>胸部範圍有嚴重蟹足腫，請先告訴我們，一起看看是否適合。</li><li>胸部範圍有傷口或紅腫不適，暫不適合進行。</li><li>目前暫不提供隆乳後的按摩服務。</li><li>曾患乳腺相關疾病（如乳癌、乳腺腫瘤），請先問問醫生的建議。</li></ul><h4>腹部保養前</h4><ul><li>產後想做腹部保養，麻煩先告訴我們生產方式與時間。</li><li>若您懷孕中，麻煩先告訴我們。</li></ul><h4>保養後</h4><ul><li>隔天身體有點痠痠的是正常的，多休息、多喝水就好。</li><li>如有任何不適，請找相關專業人士。</li></ul></div></details></div><div class="nt-p" role="tabpanel"><h3 class="nt-ttl">肌膚保養週期</h3><p class="nt-en">Your skin care rhythm</p><div class="nt-key"><p>先記住這 3 件事</p><ul><li>前 1–2 週密集保養</li><li>穩定後每 4–5 週固定保養</li><li>持之以恆，肌膚才能長久維持好狀態</li></ul></div><details class="nt-more"><summary>看詳細內容</summary><div class="nt-b"><h4>密集期｜1–2 週</h4><ul><li>肌膚還不穩定，容易冒痘、冒粉刺，建議密集保養。</li></ul><h4>觀察期｜2–3 週</h4><ul><li>膚況比密集期穩定，偶爾冒幾顆是正常的。</li></ul><h4>保養期｜4–5 週</h4><ul><li>整體狀態好很多，肌膚保水，粉刺痘痘不亂冒，可以定期保養。</li></ul><ul><li>常遇到還沒度過密集期，就隔很久才回來的情況，好不容易養好的肌膚容易回到原點。做臉不是一勞永逸，多一點耐心，肌膚才能長久維持在好狀態。</li></ul></div></details></div></div>
+</section>
+<section class="sec slot-sec" id="videos">
+  <h2>服務 Q&amp;A</h2>
+  <p class="slot-sub">關於服務的一些疑問，看影片更清楚</p>
+  <div class="qa-videos" id="ig-videos" data-qa-videos aria-label="77waxing Instagram 服務 Q&amp;A 影片"></div>
+  <div class="rv-btns"><a class="btn ghost" href="https://www.instagram.com/77waxing/">更多影片 @77waxing</a></div>
+  <div class="more-qa"><p>還有其他疑問嗎？</p><button type="button" class="btn" data-open-hp>更多 Q&amp;A，問小幫手</button></div>
+</section>
+<section class="sec" id="visit">
+  <div class="sh"><p class="en">Access</p><h2>如何前往</h2></div>
+  <div class="visit">
+    <div>
+      <p class="v-addr">基隆市中正區義一路 56 號 2 樓</p>
+      <p class="v-land">王立文婦產科對面・小峨眉川菜館旁邊</p>
+      <a class="btn ghost" id="maplink" href="https://maps.app.goo.gl/jbWisTEqHiHM8kCt7">在 Google Map 開啟</a>
+    </div>
+    <ul class="v-small card">
+      <li><b>營業</b>全預約制・每週一公休・可預約時段請看 <a href="https://www.instagram.com/77waxing/">Instagram</a></li>
+      <li><b>找入口</b>看到「中華海員總工會 基隆分會」直立招牌，直上 2 樓</li>
+      <li><b>公車</b>二信循環站（廟口附近）走路約 7 分鐘；從台北可搭 2088</li>
+      <li><b>機車</b>樓下巷子無劃線區可以停</li>
+      <li><b>汽車</b>附近停車場走路約 5–7 分鐘：基隆港好食神、信二立體、柯達大飯店、東岸、皇冠大樓、俥亭義一路</li>
+    </ul>
+  </div>
+</section>
+<div class="book-cta">
+  <p class="book-t">準備好了嗎？</p>
+  <p class="book-s">可預約的時段請看 Instagram，或直接 LINE 告訴我們想做的項目。</p>
+  <a class="btn book-btn" href="https://line.me/R/ti/p/@517qsogs">立刻預約</a>
+</div>
+<section class="ch" id="cat-course" aria-label="熱蠟教學課程">
+  <img class="ch-bg" src="/77-waxing-site/assets/home/course-hero.jpg" alt="" aria-hidden="true">
+  <div class="ch-ov"></div>
+  <div class="ch-in" id="course">
+    <p class="ch-k">77WAXING　熱蠟全科班</p>
+    <h2>從零開始也能成為<br>獨立接案的熱蠟師</h2>
+    <div class="ch-line"></div>
+    <p class="ch-s">學習不是為了誰，<br>而是讓自己多一個選擇，多一個可能。</p>
+    <a class="ch-btn" href="https://claude.ai/artifact/KXTChc5sXapJXPAz9g6Uap" target="_blank" rel="noopener">看熱蠟課程介紹</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="fm" aria-hidden="true"></div>
+  <p class="fb">77waxing</p>
+  <p>七七美學空間・<a href="https://maps.app.goo.gl/jbWisTEqHiHM8kCt7">基隆市中正區義一路 56 號 2 樓</a>・預約制・週一公休</p>
+  <p><a href="https://line.me/R/ti/p/@517qsogs">LINE @517qsogs</a>　<a href="https://www.instagram.com/77waxing/">Instagram</a>　<a href="https://5j1u35k6.github.io/77select/">77select 保養選物</a></p>
+  <p style="margin-top:18px;opacity:.8">商業登記：微調工作室｜92768887</p>
+  <p style="opacity:.8">© 2026 77waxing. All Rights Reserved.</p>
+</footer>
+
+<div class="hp-tip" id="hpTip" hidden><button type="button" class="hp-tip-t" data-tip-open>有疑問嗎？點這裡問小幫手</button><button type="button" class="hp-tip-x" aria-label="關閉提示">✕</button></div>
+<button class="hp-btn" id="hpBtn" type="button" aria-label="打開 77 小幫手" aria-controls="hp"><span class="hp-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.6 1.3c0 1.7-2.1 2-2.1 3.2"/><path d="M12 17h.01"/></svg></span><b>有疑問？問小幫手</b></button>
+<section class="hp" id="hp" role="dialog" aria-label="77 小幫手" hidden>
+  <div class="hp-top"><span class="mark" aria-hidden="true"></span><div><b>77 小幫手</b><small>常見問題，點一下就有答案</small></div><button class="hp-x" type="button" aria-label="關閉">✕</button></div>
+  <div class="hp-log" id="hpLog" aria-live="polite"></div>
+  <div class="hp-cats" id="hpCats"></div><div class="hp-chips" id="hpChips"></div>
+  <a class="hp-line" href="https://line.me/R/ti/p/@517qsogs">找不到答案？直接 LINE 問 77 →</a>
+</section>
+<div class="pm" id="pm" role="dialog" aria-modal="true" aria-label="價目" hidden>
+  <div class="pm-bg" data-pm-close></div>
+  <div class="pm-in"><div class="pm-body" id="pmBody"></div>
+  <div class="pm-acts"><button type="button" class="btn ghost pm-back" data-pm-close>← 返回</button><a class="btn" href="https://line.me/R/ti/p/@517qsogs">LINE 預約</a></div></div>
+</div>
+<script>
+{
+const svc=[
+  {e:"WAXING",t:"熱蠟",d:"國際熱蠟品牌，低溫、低感手法，女士、男士都可以做。",f:1,
+   who:"想讓肌膚乾淨光滑、不想天天自己處理的人，女士、男士都可以。",
+   what:"使用國際熱蠟品牌，以低溫、低感手法進行，依部位預約，從腋下、手腳到私密處都可以做。結束後會告訴你回家怎麼照顧，讓毛髮更順利長出來，減少內生毛的現象。",
+   go:[["看女士價目",0],["看男士價目",1]]},
+  {e:"SKIN CARE",t:"肌膚管理",d:"專業級水飛梭、低感手工清粉刺，搭配客製化的肌膚保養。",f:1,
+   who:"有粉刺、顆粒困擾，膚色暗沉、乾燥，或想讓肌膚好好被照顧的人。",
+   what:"新式的肌膚管理：先用專業級水飛梭深層清潔，再以低感手法手工清粉刺，最後依你的膚況搭配客製化的保養。每一次都會先看你的皮膚，再決定怎麼做。大約 90–120 分鐘。",
+   go:[["看這項的價目",2]]},
+  {e:"FACE",t:"臉部鬆筋",d:"放鬆臉部緊繃，表情更柔和。",
+   who:"臉部容易緊繃、常不自覺咬緊牙，或想好好放鬆一下的人。",
+   what:"臉部清潔、手技放鬆、肩頸放鬆、臉部鬆筋，最後到頭皮放鬆，大約 75 分鐘。也可以搭配清粉刺一起做。",
+   go:[["看這項的價目",3]]},
+  {e:"BODY CARE",t:"胸腹保養",d:"胸部放鬆、腹部緊實，可以分開做，也可以一起做。",
+   who:"想放鬆上半身、肩頸容易緊繃；產後、體重變化較大後，或比較在意腹部線條與保養的人。",
+   what:"胸部放鬆：從胸部延伸到肩頸、手部，大約 60–75 分鐘。腹部緊實：腹部按摩搭配保養手法，大約 40 分鐘。也可以選胸腹全方位放鬆，一次完整照顧上半身，大約 90 分鐘。",
+   go:[["看這項的價目",4]]},
+  {e:"INTIMATE",t:"私密保養",d:"私密肌膚的溫和保養，乾淨、舒適。",
+   who:"想讓私密肌膚保持乾淨、舒適，或熱蠟後想多照顧一下的人。",
+   what:"依你的肌膚狀態，用溫和的手法和保養品照顧私密肌膚。細節可以先 LINE 聊聊，我們會依你的需要安排。",
+   go:[["LINE 聊聊",-1]]}
+];
+document.getElementById('svc').innerHTML=svc.map(o=>`<details class="svc${o.f?' feat':''}"><summary><small>${o.e}</small><b>${o.t}</b><p>${o.d}</p><span class="svc-more">了解更多</span></summary><div class="svc-x"><h4>適合誰</h4><p>${o.who}</p><h4>做些什麼</h4><p>${o.what}</p><div class="svc-go">${o.go.map(([l,i])=>i<0?`<a href="https://line.me/R/ti/p/@517qsogs">${l} →</a>`:`<a href="#services" data-tab="${i}">${l} →</a>`).join('')}</div></div></details>`).join('');
+
+const P=[
+ {k:"女士熱蠟",g:[
+  {h:"主部位",r:[["私密處 VIO 全除","","1,599"],["全腹部","","1,099"],["全腿","","1,699"],["半腿","","999"],["全手","","1,499"],["半手","","899"]]},
+  {h:"小部位",r:[["腋下｜小腹線｜小鬍子","","399"],["下腹部","","599"],["手／腳趾","","199"],["臉部熱蠟","","499–1,699","視毛量而定。敏感肌不適用",1]]},
+  {h:"加購",r:[["腋下｜小腹線｜小鬍子","","299"],["私密／腋下亮白軟膜","","299"],["頭肩頸放鬆","15 分鐘","399"]]}]},
+ {k:"男士熱蠟",g:[
+  {h:"主部位",r:[["私密處 VBO 全除","","2,399"],["胸腹","","1,499"],["全腿","","1,999"],["半腿","","1,199"],["全手","","1,699"],["半手","","999"]]},
+  {h:"小部位",r:[["腋下｜小腹線","","599"],["下腹部","","799"],["胸部","","699"],["鬍子","","699–1,899","視毛量而定。敏感肌不適用",1]]},
+  {h:"加購",r:[["腋下｜小腹線","","399"],["私密／腋下亮白軟膜","","399"],["頭肩頸放鬆","15 分鐘","399"]]}]},
+ {k:"肌膚管理",g:[
+  {h:"清粉刺保養",r:[["日常清粉刺","90 分鐘","1,680","適合初次體驗、粉刺量較少。清粉刺約 30 分鐘，以 T 字、鼻翼、下巴等容易堆積的部位為重點。"],["全臉細緻清潔","120 分鐘","1,980","適合粉刺量多、有增生物與顆粒困擾的人。全臉分區細緻檢視，清粉刺約 60 分鐘。"]]},
+  {h:"初階肌膚保養",s:"含細緻清粉刺",r:[["CICA 修護保養","","2,099","適合肌膚較敏弱、乾燥、曬後或醫美前後的保養。"],["原液穩膚保養","","2,099","依膚況搭配保養原液加強，維持肌膚柔嫩穩定。"],["肌泌新生保養","","2,199","著重肌膚滋養與修護，適合乾燥、需要加強保養的膚況。"]]},
+  {h:"進階肌膚保養",s:"含細緻清粉刺＋水飛梭",r:[["黑溜溜矽晶煥膚","","2,399","適合膚觸粗糙、毛孔感較明顯、缺乏光澤的肌膚。"],["杜鵑花煥膚","","2,599","適合暗沉、膚色不均、油脂較旺的膚況。"],["6 小時美白管理","","2,899","以傳明酸亮白保養為主，讓肌膚透亮有光澤。"]]}]},
+ {k:"臉部鬆筋",g:[
+  {h:"臉部鬆筋",r:[["全方位臉部鬆筋","75 分鐘","1,499","臉部清潔 → 手技放鬆 → 肩頸放鬆 → 臉部鬆筋 → 頭皮放鬆"],["臉部鬆筋＋日常清粉刺","120 分鐘","2,499"],["臉部鬆筋＋全臉細緻清粉刺","150–170 分鐘","2,799"]],
+   x:"<b>鬆筋加購</b>　CICA／原液／肌泌新生 $299・3D 提亮 $399・黑溜溜矽晶 $499・杜鵑花煥膚 $699・6 小時美白 $999"},
+  {h:"加購",r:[["頸部緊緻保養","","699","頸部乾燥粗糙，提升肌膚細緻度與光澤感。"],["臉部毛髮整理","","399–1,599","細毛拋光，肌膚光澤透亮。"],["頭肩頸加強","15 分鐘","399","針對頭部、肩頸放鬆。"],["眼部鬆筋","10 分鐘","399","放鬆眼部肌肉。"]]}]},
+ {k:"身體保養",g:[
+  {h:"胸部保護系列",r:[["胸部基礎放鬆","60 分鐘","1,399","從胸部延伸到肩頸、手部的基礎放鬆，適合初次體驗及日常定期保養。胸部・肩頸・手部"],["胸部深層放鬆","75 分鐘","1,699","延續基礎放鬆，增加重點部位的操作時間，搭配頭肩頸及頭部刮撥，讓上半身更完整地放鬆。胸部・頭肩頸・手部・頭部刮撥"]]},
+  {h:"腹部保護系列",r:[["腹部緊實管理","40 分鐘","1,680","透過腹部按摩與保養手法，增加整體舒適感。適合產後、體重變化較大後，或平時較在意腹部線條與保養的人。"],["胸腹全方位放鬆","90 分鐘","2,299","結合胸部、腹部，搭配頭肩頸、手部及頭部刮撥，適合想一次完整照顧胸腹與上半身的人。"]],
+   x:"＊放鬆項目會依每位客人的身體狀況與當日需求，彈性調整操作部位及手法。"}]}
+];
+const tabs=document.getElementById('ptabs'),panel=document.getElementById('ppanel');
+tabs.innerHTML=P.map((c,i)=>`<button type="button" role="tab" id="pt${i}" aria-selected="${i===0}">${c.k}</button>`).join('');
+const row=([n,t,p,d,w])=>`<div class="pr"><b>${n}${t?`<i>${t}</i>`:''}</b><em>$${p}</em>${d?`<p${w?' class="warn"':''}>${d}</p>`:''}</div>`;
+const show=i=>{window.pcGo&&window.pcGo(i);
+  [...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+  panel.setAttribute('aria-labelledby','pt'+i);
+  panel.innerHTML=P[i].g.map(g=>`<div class="pg"><h3>${g.h}${g.s?`<small>${g.s}</small>`:''}</h3>${g.r.map(row).join('')}${g.x?`<p class="pbox" style="margin-top:14px">${g.x}</p>`:''}</div>`).join('');
+};
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show([...tabs.children].indexOf(b))});
+tabs.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const c=[...tabs.children],i=(c.findIndex(b=>b.getAttribute('aria-selected')==='true')+k+c.length)%c.length;show(i);c[i].focus()});
+window.PDATA=P;
+show(0);
+document.querySelectorAll('.reveal').forEach(el=>{if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){el.classList.add('in');o.disconnect()}})},{threshold:.15});o.observe(el)}else el.classList.add('in')});
+const st=document.querySelector('.story'),stp=document.querySelector('.st-ph');
+if(st){if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){st.classList.add('in');io.disconnect()}})},{threshold:.35});io.observe(stp||st)}else st.classList.add('in')}
+document.getElementById('svc').addEventListener('click',e=>{const a=e.target.closest('a[data-tab]');if(!a)return;e.preventDefault();show(+a.dataset.tab);window.pmOpen&&window.pmOpen(+a.dataset.tab)});
+
+
+{
+const tour=document.querySelector('.tour');
+if(tour){const im=tour.querySelectorAll('.t-img'),cp=tour.querySelectorAll('.t-cap'),dt=tour.querySelectorAll('.t-dots i');let cur=0;
+ const upd=()=>{const r=tour.getBoundingClientRect(),h=tour.offsetHeight-innerHeight;const p=Math.min(Math.max(-r.top/h,0),.999);const k=Math.floor(p*im.length);if(k!==cur){[im,cp,dt].forEach(L=>{L[cur].classList.remove('on');L[k].classList.add('on')});cur=k}};
+ let t=0;addEventListener('scroll',()=>{if(!t)t=requestAnimationFrame(()=>{t=0;upd()})},{passive:true});upd();}
+const st=document.querySelector('.story');
+if(st){const it=[...st.querySelectorAll('.en,h2,.ph')];it.forEach((el,i)=>el.style.transitionDelay=Math.min(i*.18,2.4)+'s');
+ if('IntersectionObserver' in window){new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){st.classList.add('show');o.disconnect()}}),{threshold:.15}).observe(st)}else st.classList.add('show')}
+}
+}
+
+const drawer=document.getElementById('drawer'),dbg=document.getElementById('dbg'),viewer=document.getElementById('viewer'),vt=document.getElementById('vtrack'),vn=document.getElementById('vn');
+const openMenu=()=>{dbg.hidden=false;requestAnimationFrame(()=>drawer.classList.add('open'));drawer.setAttribute('aria-hidden','false');document.body.classList.add('lock')};
+const closeMenu=()=>{drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');dbg.hidden=true;if(viewer.hidden)document.body.classList.remove('lock')};
+document.querySelector('.menu-btn').addEventListener('click',openMenu);
+dbg.addEventListener('click',closeMenu);document.querySelector('[data-close-menu]').addEventListener('click',closeMenu);
+drawer.querySelectorAll('a:not([data-open-env])').forEach(a=>a.addEventListener('click',closeMenu));
+const openEnv=e=>{if(e)e.preventDefault();closeMenu();viewer.hidden=false;document.body.classList.add('lock');vt.scrollLeft=0;vn.textContent='1 / '+vt.children.length;viewer.querySelector('.v-x').focus()};
+const closeEnv=()=>{viewer.hidden=true;document.body.classList.remove('lock')};
+document.querySelectorAll('[data-open-env]').forEach(b=>b.addEventListener('click',openEnv));
+document.querySelector('[data-close-env]').addEventListener('click',closeEnv);
+vt.addEventListener('scroll',()=>{vn.textContent=(Math.round(vt.scrollLeft/vt.clientWidth)+1)+' / '+vt.children.length},{passive:true});
+const go=d=>vt.scrollBy({left:d*vt.clientWidth,behavior:'smooth'});
+viewer.querySelector('.v-prev').addEventListener('click',()=>go(-1));viewer.querySelector('.v-next').addEventListener('click',()=>go(1));
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeEnv();closeMenu()}if(!viewer.hidden){if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)}});
+
+const HP={"熱蠟": [["做熱蠟會不舒服嗎？", "我們使用低溫熱蠟和低感手法，過程中是短暫的拉扯感，會有感但很快就過去，大多數人都覺得比想像中輕鬆。77 也會先告訴你下一步要做哪裡，讓你有心理準備。"], ["熱蠟和刮毛有什麼不同？", "刮毛只處理表面，毛很快又冒出來；熱蠟是把毛連根帶走，可以維持比較久，所以一般建議 4–6 週做一次就好。"], ["毛要留多長？", "毛髮至少留 1 公分，大約一粒米的長度。太短的話熱蠟抓不住，預約完成後就請不要再刮毛、剃毛了。"], ["熱蠟前要準備什麼？", "來之前一週先暫停去角質、酸類及美白產品；有玩水、泡湯計畫的話，建議提前 5 天來做。未滿 18 歲需由家長簽署同意書。<a href=\\\"#notice\\\" data-hp-close>看完整須知</a>"], ["熱蠟後怎麼照顧？", "4–6 小時內先不要碰水，避免泡熱水澡；一週內不要游泳、泡湯，避開日曬及酸類、美白產品。穿寬鬆透氣的衣物，洗澡後擦保濕乳液（不含美白、酸類）。"], ["做完會紅嗎？", "微紅或小紅點是正常的，約 1–2 天就會退，請不用擔心。"], ["怎麼減少內生毛？", "第 3 天起開始去角質，固定每週三、週日，不用另外記；每天做好保濕，讓毛髮更順利長出來，減少內生毛的現象。"], ["多久做一次？", "一般建議約 4–6 週一次，固定週期做，毛髮生長會比較一致。"], ["第一次做私密處會尷尬嗎？", "很多人第一次都會緊張，這很正常。操作的空間是一對一的獨立空間，77 會先跟你聊聊，過程中也會告訴你每一步，讓你安心放鬆。"], ["生理期可以做嗎？", "私密處如果無法使用棉條，請避開生理期預約；其他部位可以，皮膚比較敏感的話先告訴 77。"], ["懷孕可以做熱蠟嗎？", "可以，也服務過很多孕媽咪。孕期未滿 12 週或孕期不穩定時，暫時不適合；其他週數請預約時先告訴我們目前週數。"], ["男生可以做嗎？", "可以！我們也有男士熱蠟，價目請看服務項目裡的「男士熱蠟」。<a href=\\\"#services\\\" data-hp-close>看服務項目與價目</a>"], ["什麼情況不適合做？", "傷口、疤痕、曬傷或靜脈炎；剛做完果酸煥膚；正在服用痘痘藥或接受癌症治療；嚴重靜脈曲張；懷孕未滿 12 週或胎兒不穩定，暫時不適合熱蠟。有糖尿病、蟹足腫體質、異位性皮膚炎、蠶豆症或正在服用抗生素，請先問問醫生，並在預約時告訴我們。"]], "肌膚管理": [["肌膚管理是什麼？", "新式的肌膚管理：專業級水飛梭深層清潔、低感手工清粉刺，再依你的膚況搭配客製化的保養，大約 90–120 分鐘。"], ["我適合哪一種？", "不知道選哪一個也沒關係，預約時選「肌膚管理」就好。當天 77 會先看你的皮膚，再一起決定適合的做法。<a href=\\\"#services\\\" data-hp-close>看服務項目與價目</a>"], ["清粉刺會不舒服嗎？", "我們使用低感手法手工清粉刺，過程中有任何不舒服，都可以隨時告訴 77。"], ["做完會冒痘嗎？", "剛開始的 1–2 週，肌膚還不穩定，偶爾冒痘、冒粉刺是正常的；穩定之後就會好很多。"], ["多久做一次？", "前 1–2 週密集保養，穩定後每 4–5 週固定保養。做臉不是一勞永逸，多一點耐心，肌膚才能長久維持好狀態。"], ["做臉前要注意什麼？", "做過雷射、果酸、微整等醫美，請務必先告訴我們。做臉前一週暫停去角質、酸類產品，當天請素顏前來。"], ["做完要注意什麼？", "做完 6 小時後再碰水；盡量避開日曬、吹風，騎車戴口罩，回家做好保濕與防曬；一週內避免酸類、酒精等刺激性保養品。"], ["敏感肌可以做嗎？", "可以，請先告訴我們有沒有過敏、皮膚炎、酒糟肌等狀況，我們會依膚況安排；情況嚴重的話請先就醫。"], ["懷孕可以做臉嗎？", "可以，請先告訴我們，產品會換成孕婦適用的。"], ["有重要場合前可以做嗎？", "要出席重要場合、宴客或拍攝的話，請提前告訴我們，一起討論適合的時間和安排。"]], "預約・其他": [["怎麼預約？", "全預約制喔！可預約的時段會放在 <a href=\"https://www.instagram.com/77waxing/\">Instagram</a>，看好時間後 LINE 告訴我們想做的項目，77 會回覆可以的時段。"], ["營業時間？", "每週一公休，其他時間不固定，全預約制。可預約的時段請看 Instagram，或直接 LINE 詢問。"], ["地址在哪裡？", "基隆市中正區義一路 56 號 2 樓，王立文婦產科對面、小峨眉川菜館旁邊。看到「中華海員總工會 基隆分會」直立招牌，直上 2 樓就到了。<a href=\"https://maps.app.goo.gl/jbWisTEqHiHM8kCt7\">打開 Google Map</a>"], ["怎麼過去？停車？", "公車：二信循環站（廟口附近）走路約 7 分鐘，從台北可搭 2088。機車：樓下巷子無劃線區可以停。汽車：附近停車場走路約 5–7 分鐘，例如信二立體、東岸、皇冠大樓、俥亭義一路。"], ["價目多少？", "每個服務項目點「了解更多」，就可以看到介紹和價目，女士、男士熱蠟分開列。<a href=\"#services\" data-hp-close>看服務項目</a>"], ["有哪些服務？", "熱蠟、肌膚管理、臉部鬆筋、胸腹保養和私密保養。不確定哪一項適合你，可以 LINE 跟 77 聊聊。<a href=\"#services\" data-hp-close>看服務項目</a>"], ["要付定金嗎？", "確認時段後，我們會先收定金 $1000（項目低於 $1000 則付全額），尾款當天現場付即可。位置會為你保留 6 小時，需要晚一點匯款請告訴綺綺。匯款資料會在確認時段後於 LINE 提供。"], ["可以改期或取消嗎？", "可以，請在 48 小時前告訴我們。48 小時內改期或取消，定金將作為營業損失，謝謝你的體諒。"], ["遲到會怎樣？", "遲到 15 分鐘以上或未能前來，定金將無法退還。真的趕不上，請盡早 LINE 告訴我們，我們一起想辦法。"], ["可以刷卡嗎？", "定金請以線上轉帳支付；當天尾款可以轉帳或付現，目前沒有刷卡和 LINE Pay。"]]};
+const hp=document.getElementById('hp'),hpBtn=document.getElementById('hpBtn'),hpLog=document.getElementById('hpLog'),hpChips=document.getElementById('hpChips');
+const say=(t,who)=>{const d=document.createElement('div');d.className='hp-m '+who;d.innerHTML=t;hpLog.appendChild(d);hpLog.scrollTop=hpLog.scrollHeight};
+const hpCats=document.getElementById('hpCats');let hpCat=Object.keys(HP)[0];
+const drawChips=()=>{hpChips.innerHTML='';HP[hpCat].forEach(([q,a])=>{const b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=()=>{say(q,'me');setTimeout(()=>say(a,'bot'),350)};hpChips.appendChild(b)})};
+Object.keys(HP).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;if(k===hpCat)b.className='on';b.onclick=()=>{hpCat=k;[...hpCats.children].forEach(x=>x.classList.toggle('on',x===b));drawChips()};hpCats.appendChild(b)});drawChips();
+let hpInit=false;
+const hpOpen=()=>{hp.hidden=false;hpBtn.setAttribute('aria-expanded','true');if(!hpInit){say('你好，我是 77 小幫手 🌿<br>先選熱蠟、肌膚管理或預約，再點下面的問題就可以囉。','bot');hpInit=true}};
+const hpClose=()=>{hp.hidden=true;hpBtn.setAttribute('aria-expanded','false')};
+hpBtn.addEventListener('click',()=>hp.hidden?hpOpen():hpClose());
+hp.querySelector('.hp-x').addEventListener('click',hpClose);
+hpLog.addEventListener('click',e=>{if(e.target.closest('[data-hp-close]'))hpClose()});
+
+(()=>{const box=document.getElementById('ntBox');if(!box)return;const P=[...box.querySelectorAll('.nt-p')],T=[...document.querySelectorAll('.nt-tabs button')];let cur=0;
+const go=i=>{if(i<0||i>=P.length||i===cur)return;P[cur].classList.remove('on');T[cur].classList.remove('on');T[cur].removeAttribute('aria-selected');cur=i;P[i].classList.add('on');T[i].classList.add('on');T[i].setAttribute('aria-selected','true')};
+T.forEach((b,i)=>b.addEventListener('click',()=>go(i)));
+let x0=null,y0n=null;box.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0n=e.touches[0].clientY},{passive:true});
+box.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0n;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))go(cur+(dx<0?1:-1));x0=null},{passive:true});})();
+
+
+(()=>{const t=document.getElementById('pcTrack');const P=window.PDATA;if(!t||!P)return;const en=['Women wax','Men wax','Skin care','Face relax','Body relax'];
+const r=([n,tm,pr,d,w])=>d&&!w?`<details class="pc-r pc-d"><summary><b>${n}${tm?`<i>${tm}</i>`:''}<span class="pc-i">說明</span></b><em>$${pr}</em></summary><p>${d}</p></details>`:`<div class="pc-r"><b>${n}${tm?`<i>${tm}</i>`:''}</b><em>$${pr}</em>${d?`<p class="warn">${d}</p>`:''}</div>`;
+t.innerHTML=P.map((c,i)=>`<article class="pc-card"><h3>${c.k}${i<2?'價目':''}</h3><p class="pc-en">${en[i]}</p>${c.g.map(g=>`<div class="pc-g"><h4>${g.h}${g.s?`<small>${g.s}</small>`:''}</h4>${g.r.map(r).join('')}${g.x?`<p class="pc-x">${g.x}</p>`:''}</div>`).join('')}</article>`).join('');})();
+(()=>{const t=document.getElementById('pcTrack');if(!t)return;const S=[...t.children],B=[...document.querySelectorAll('.pc-tabs button')],D=[...document.querySelectorAll('#pcDots i')];let cur=0,lock=0;
+const mark=i=>{if(i===cur)return;[B,D].forEach(L=>{L[cur].classList.remove('on');L[i].classList.add('on')});cur=i};
+const to=i=>{const sl=S[i];const tr=t.getBoundingClientRect(),sr=sl.getBoundingClientRect();t.scrollTo({left:t.scrollLeft+sr.left-tr.left-(tr.width-sr.width)/2,behavior:'smooth'});mark(i);lock=Date.now()+1500};
+window.pcGo=to;t.addEventListener('scrollend',()=>{lock=0;t.dispatchEvent(new Event('scroll'))});B.forEach((b,i)=>b.addEventListener('click',()=>to(i)));
+let r=0;t.addEventListener('scroll',()=>{if(r||Date.now()<lock)return;r=requestAnimationFrame(()=>{r=0;const tr=t.getBoundingClientRect(),c=tr.left+tr.width/2;let best=0,d=1e9;S.forEach((sl,i)=>{const q=sl.getBoundingClientRect(),m=Math.abs(q.left+q.width/2-c);if(m<d){d=m;best=i}});mark(best)})},{passive:true});})();
+
+(()=>{const pm=document.getElementById('pm'),body=document.getElementById('pmBody');if(!pm)return;let last=null;
+window.pmOpen=i=>{const c=document.querySelectorAll('#pcTrack .pc-card')[i];if(!c)return;last=document.activeElement;body.innerHTML='';body.appendChild(c.cloneNode(true));body.scrollTop=0;pm.hidden=false;document.body.classList.add('lock');pm.querySelector('.pm-back').focus()};
+const close=()=>{pm.hidden=true;document.body.classList.remove('lock');last&&last.focus&&last.focus()};
+pm.querySelectorAll('[data-pm-close]').forEach(b=>b.addEventListener('click',close));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!pm.hidden)close()});})();
+
+document.querySelectorAll('[data-open-hp]').forEach(b=>b.addEventListener('click',()=>{if(typeof hpOpen==='function')hpOpen();else document.getElementById('hpBtn').click()}));
+
+(()=>{const t=document.getElementById('rvTrack');if(!t)return;const S=[...t.children],D=[...document.querySelectorAll('#rvDots i')];let cur=0,r=0;
+t.addEventListener('scroll',()=>{if(r)return;r=requestAnimationFrame(()=>{r=0;const tr=t.getBoundingClientRect(),c=tr.left+tr.width/2;let b=0,d=1e9;S.forEach((x,i)=>{const q=x.getBoundingClientRect(),m=Math.abs(q.left+q.width/2-c);if(m<d){d=m;b=i}});if(b!==cur){D[cur].classList.remove('on');D[b].classList.add('on');cur=b}})},{passive:true});})();
+
+(()=>{const tip=document.getElementById('hpTip'),btn=document.getElementById('hpBtn');if(!tip)return;let seen=false;try{seen=sessionStorage.getItem('hpTip')==='1'}catch(e){}
+const hide=()=>{tip.hidden=true;try{sessionStorage.setItem('hpTip','1')}catch(e){}};
+if(!seen)setTimeout(()=>{if(document.getElementById('hp').hidden)tip.hidden=false},4000);
+tip.querySelector('.hp-tip-x').addEventListener('click',hide);
+tip.querySelector('[data-tip-open]').addEventListener('click',()=>{hide();btn.click()});
+btn.addEventListener('click',hide);})();
+</script>
+<script src="/77-waxing-site/assets/home-qa-videos.js?v=20261208-art2" defer></script>
+<script src="/77-waxing-site/assets/home-reviews.js?v=20261208-art2" defer></script>
+</body>
+</html>
