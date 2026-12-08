@@ -1,4 +1,4 @@
-import { customerRecordKey } from './customer-record-list.js?v=20261026-audit1';
+import { customerRecordKey } from './customer-record-list.js?v=20261208-1';
 
 const serviceText = value => String(value || '').replace(/\u64a5筋/g, '鬆筋');
 const validDate = value => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false; const date = new Date(value + 'T12:00:00Z'); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value; };
@@ -7,12 +7,12 @@ export function analyzeCustomers(bookings, records, profiles, { days = 90, today
   const map = new Map(), services = new Map(), months = new Map();
   const ensure = row => {
     const key = customerRecordKey(row); if (!key || key === '|') return null;
-    if (!map.has(key)) map.set(key, { key, count:0, totalBookings:0, paper:false, period:0, birthday:'', gender:'', email:'', phone:'', line:false, latest:'' });
+    if (!map.has(key)) map.set(key, { key, count:0, totalBookings:0, paper:false, period:0, birthday:'', gender:'', phone:'', line:false, latest:'' });
     return map.get(key);
   };
   for (const row of records) {
     const customer = ensure(row); if (!customer) continue; customer.paper = true;
-    for (const key of ['birthday','email','phone']) if (row[key]) customer[key] = row[key];
+    for (const key of ['birthday','phone']) if (row[key]) customer[key] = row[key];
   }
   let appointments = 0, completed = 0, cancelled = 0, upcoming = 0;
   for (const row of [...bookings].sort((a,b)=>String(a.preferredDate||'').localeCompare(String(b.preferredDate||'')))) {
@@ -26,7 +26,6 @@ export function analyzeCustomers(bookings, records, profiles, { days = 90, today
     customer.latest = date;
     customer.birthday = row.customerBirthday || profile.birthday || customer.birthday;
     customer.gender = row.customerGender || row.gender || profile.gender || customer.gender;
-    customer.email = row.customerEmail || profile.email || customer.email;
     customer.phone = row.customerPhone || profile.phone || customer.phone;
     customer.line ||= Boolean(profile.lineUserId || profile.lineId || row.customerLineId);
     if (!inPeriod) continue;
@@ -37,10 +36,10 @@ export function analyzeCustomers(bookings, records, profiles, { days = 90, today
   }
   const customers = [...map.values()].filter(row=>row.period > 0), genders = { '生理女':0, '生理男':0, '未填寫／其他舊資料':0 };
   const ages = { '未滿 20 歲':0, '20–29 歲':0, '30–39 歲':0, '40–49 歲':0, '50 歲以上':0, '未填寫／日期無效':0 };
-  let multiple=0, withPhone=0, withEmail=0, withLine=0;
+  let multiple=0, withPhone=0, withLine=0;
   for (const customer of customers) {
     if (customer.count >= 2) multiple++;
-    if (customer.phone) withPhone++; if (customer.email) withEmail++; if (customer.line) withLine++;
+    if (customer.phone) withPhone++; if (customer.line) withLine++;
     const gender = String(customer.gender).toLowerCase();
     genders[/^(female|女|女性|生理女)$/.test(gender)?'生理女':/^(male|男|男性|生理男)$/.test(gender)?'生理男':'未填寫／其他舊資料']++;
     let age = NaN;
@@ -50,7 +49,7 @@ export function analyzeCustomers(bookings, records, profiles, { days = 90, today
     ages[!Number.isFinite(age)||age<0||age>120?'未填寫／日期無效':age<20?'未滿 20 歲':age<30?'20–29 歲':age<40?'30–39 歲':age<50?'40–49 歲':'50 歲以上']++;
   }
   return { today,start,days,totalKnown:map.size,customers:customers.length,appointments,completed,cancelled,upcoming,
-    first:customers.length-multiple,multiple,genders,ages,withPhone,withEmail,withLine,
+    first:customers.length-multiple,multiple,genders,ages,withPhone,withLine,
     paperOnly:[...map.values()].filter(row=>row.paper && row.totalBookings===0).length,
     services:[...services].sort((a,b)=>b[1]-a[1]),months:[...months].sort((a,b)=>a[0].localeCompare(b[0])) };
 }
@@ -79,7 +78,7 @@ export function renderCustomerAnalytics(host, data, onRange) {
   chart('常預約的服務',data.services.slice(0,10),'顯示期間內最多人預約的前 10 個項目。');
   chart('年齡分布',Object.entries(data.ages),'依已填生日計算今日年齡，未填寫或無效日期獨立列出。');
   chart('生理性別',Object.entries(data.genders));
-  chart('聯絡資料完整度',[['已填手機',data.withPhone],['已填 Email',data.withEmail],['已綁定 LINE',data.withLine]],'每一項分開計算，同一位顧客可能同時具備多種聯絡資料。');
+  chart('聯絡資料完整度',[['已填手機',data.withPhone],['已綁定 LINE',data.withLine]],'每一項分開計算，同一位顧客可能同時具備多種聯絡資料。');
   chart('每月預約筆數',data.months);
   host.append(grid);
   const footer=document.createElement('p');footer.className='muted';footer.textContent=`顧客名單共 ${data.totalKnown} 位，其中 ${data.paperOnly} 位目前僅有紙本轉入資料；期間內另有 ${data.cancelled} 筆已取消預約。不同手機／信箱可能被視為不同顧客。`;host.append(footer);

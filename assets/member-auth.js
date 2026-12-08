@@ -485,7 +485,6 @@ async function openMemberCenter() {
           <div><dt>施作時間</dt><dd>${esc(booking.durationMinutes ? `${booking.durationMinutes} 分鐘` : "—")}</dd></div>
           <div><dt>姓名</dt><dd>${esc(booking.customerName || "—")}</dd></div>
           <div><dt>電話</dt><dd>${esc(phone)}</dd></div>
-          <div><dt>Email</dt><dd>${esc(booking.customerEmail || "—")}</dd></div>
           <div><dt>性別</dt><dd>${esc(genderText(gender))}</dd></div>
           <div><dt>來店</dt><dd>${booking.isFirstVisit ? "第一次" : "回訪"}</dd></div>
           ${note ? `<div class="wide"><dt>備註</dt><dd>${esc(note)}</dd></div>` : ""}
@@ -544,7 +543,7 @@ function applyProfileToBooking() {
 
   const note = root.querySelector('[data-step="3"] > .muted');
   if (note && note.dataset.memberCopy !== "1") {
-    note.textContent = "已從會員資料帶入姓名、電話、Email、生理性別與生日；需要時可以直接修改。";
+    note.textContent = "已從會員資料帶入姓名、電話、生理性別與生日；需要時可以直接修改。";
     note.dataset.memberCopy = "1";
   }
 }

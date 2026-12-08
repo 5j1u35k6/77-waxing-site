@@ -22,7 +22,7 @@ export async function saveCustomerNote(db, user, customer, expectedRevision, val
     }
     transaction.set(ref, {
       kind: 'customer_profile', customerKey: customer.key,
-      name: customer.name || '', phone: customer.phone || '', email: customer.email || '',
+      name: customer.name || '', phone: customer.phone || '',
       storeNote: text, noteRevision: revision, updatedAt: serverTimestamp(),
       storeNoteHistory: { [revision]: {
         before: String(saved.storeNote || ''), after: text,
@@ -44,8 +44,9 @@ export function clearCustomerNotes() { openGeneration++; }
 export async function mountCustomerNotes(host, db, auth, customer) {
   const generation = ++openGeneration, uid = auth.currentUser?.uid;
   const section = document.createElement('section'); section.className = 'customer-notes';
-  section.innerHTML = '<h4>店家備註</h4><p class="muted">僅供店家內部使用，會員頁面不會顯示。</p><label>備註內容<textarea maxlength="2000" rows="4" data-store-note disabled></textarea></label><div class="actions"><button type="button" class="btn dark" data-save-note disabled>儲存備註</button><button type="button" class="btn" data-reload-note>重新讀取</button><span role="status" data-note-status>讀取備註中…</span></div><details><summary>備註編輯歷史</summary><div data-note-history></div></details>';
-  host.querySelector('.admin-customer-contact')?.after(section);
+  section.innerHTML = '<h4>備註</h4><p class="muted">顯示最新備註；僅供店家內部使用，會員頁面不會顯示。</p><label>最新備註<textarea maxlength="2000" rows="4" data-store-note disabled></textarea></label><div class="actions"><button type="button" class="btn dark" data-save-note disabled>儲存備註</button><button type="button" class="btn" data-reload-note>重新讀取</button><span role="status" data-note-status>讀取備註中…</span></div><details><summary>備註編輯歷史</summary><div data-note-history></div></details>';
+  const slot = host.querySelector('[data-notes-slot]');
+  if (slot) slot.replaceWith(section); else host.querySelector('.admin-customer-contact')?.after(section);
   if (!section.isConnected) host.append(section);
   const field = section.querySelector('[data-store-note]'), save = section.querySelector('[data-save-note]');
   const reload = section.querySelector('[data-reload-note]'), status = section.querySelector('[data-note-status]');

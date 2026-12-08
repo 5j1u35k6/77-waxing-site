@@ -1,7 +1,7 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { collection, doc, getDoc, getDocs, getFirestore, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { deleteBookingWithOwnedLocks } from "./admin-booking-locks.js?v=20261026-audit1";
-import { normalizeRecordPhone } from './customer-record-data.js?v=20261026-audit1';
+import { normalizeRecordPhone } from './customer-record-data.js?v=20261208-1';
 
 let db=null;
 let bookings=[];

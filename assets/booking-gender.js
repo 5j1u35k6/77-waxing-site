@@ -20,7 +20,6 @@
     tag('name','booking-field-name');
     tag('phone','booking-field-phone');
     tag('gender','booking-field-gender');
-    tag('email','booking-field-email');
     tag('first','booking-field-first');
     tag('line','booking-field-line');
   };

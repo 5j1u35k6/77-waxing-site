@@ -1,0 +1,94 @@
+# 用 LINE 官方帳號取代預約 Email（設定步驟）
+
+2026-12-08 起，預約表單已不再收集顧客 Email。顧客的預約通知改由 **LINE 官方帳號** 發送。
+下面的步驟要由店家在 LINE 後台完成；完成後把第 4 步的資料交給工程端，再接上程式。
+
+---
+
+## 0. 先了解原理（一分鐘）
+
+- 網站的「LINE 登入」用的是 **LINE Login channel**。
+- 官方帳號要主動傳訊息，要用 **Messaging API channel**。
+- 只有兩個 channel 放在 **同一個 Provider** 底下時，登入取得的 LINE userId 才能拿來推播。
+  這一點設定後無法更改，請務必確認。
+- 顧客必須 **加官方帳號好友**，才收得到推播訊息。
+
+---
+
+## 1. 在 LINE Official Account Manager 開啟 Messaging API
+
+1. 登入 <https://manager.line.biz/>，選擇 77waxing 的官方帳號。如果還沒有，先建立一個。
+2. 右上角「設定」→ 左側「Messaging API」→「啟用 Messaging API」。
+3. 選擇 Provider 時，**選目前網站 LINE 登入所在的同一個 Provider**。
+   - 不知道是哪一個：到 <https://developers.line.biz/console/>，看「LINE Login」channel 掛在哪個 Provider 底下。
+4. 隱私權政策、服務條款網址可以先留空，按確定。
+
+## 2. 在 LINE Developers 取得 Channel access token
+
+1. 到 <https://developers.line.biz/console/>，進入剛剛的 Provider，點選新出現的 **Messaging API** channel。
+2. 「Messaging API」分頁 → 最下方「Channel access token (long-lived)」→ 按「Issue」。
+3. 複製這串 token。**它等同密碼，不要貼在聊天室或公開文件。**
+
+## 3. 把官方帳號和 LINE 登入連起來（讓顧客登入時順便加好友）
+
+1. 同一個 Provider 下，點選 **LINE Login** channel →「Basic settings」。
+2. 找到「Linked LINE Official Account」（連結的官方帳號），選擇 77waxing 官方帳號，儲存。
+3. 之後由工程端在登入網址加上 `bot_prompt=aggressive`。顧客用 LINE 登入時，就會看到「加入好友」的選項。
+
+## 4. 把設定放進 Apps Script（不經過聊天室）
+
+1. 打開目前寄送預約 Email 的 Google Apps Script 專案。
+2. 左側「專案設定（齒輪）」→ 最下方「指令碼屬性」→「新增指令碼屬性」。
+   - 屬性：`LINE_CHANNEL_ACCESS_TOKEN`，值：第 2 步的 token。
+   - 屬性：`LINE_STORE_USER_ID`，值：店家自己的 LINE userId，用來接收「新預約待確認」通知。
+     - 取得方式：店家用 LINE 登入網站會員一次，再到 Firebase 主控台 → Firestore → `memberProfiles` 找到自己那筆的 `lineId`。
+     - 也可以請工程端協助查詢。
+3. 儲存。完成後告訴工程端「LINE 屬性已設定」。
+
+## 5. 工程端接上程式（完成第 1–4 步後進行）
+
+工程端會做這幾件事：
+
+- **Apps Script**：讀取預約的 `ownerUid`，再到 `memberProfiles/{ownerUid}` 取得顧客的 LINE userId。
+  - 依預約狀態，呼叫 `https://api.line.me/v2/bot/message/push` 發送通知：已收到、已確認、請付定金、取消／改期。
+  - 店家則收到「新預約待確認」通知。
+- **登入網址**：加上 `bot_prompt=aggressive`。
+- **預約頁**：顧客如果沒有用 LINE 登入，送出前提示「用 LINE 登入並加好友，才能收到預約通知」。
+- 沒有綁定 LINE 的顧客不會收到推播，店家在後台會看到「LINE 綁定：—」，可以改用電話聯絡。
+
+## 6. 重新部署 Apps Script
+
+1. Apps Script 右上「部署」→「管理部署作業」→ 選目前的網頁應用程式 → 鉛筆圖示 → 版本選「新版本」→「部署」。
+2. 網址不會改變，網站不用改設定。
+
+## 7. 測試
+
+1. 用自己的手機以 LINE 登入網站，並加入官方帳號好友。
+2. 送出一筆測試預約，確認：
+   - 店家的 LINE 收到「新預約待確認」。
+   - 自己的 LINE 收到「已收到預約需求」。
+3. 到後台把這筆預約改成「已確認」，確認 LINE 收到「預約已確認」。
+4. 測試完成後，在後台刪除這筆測試預約。
+
+---
+
+## 費用提醒
+
+LINE 官方帳號的推播訊息有每月免費則數，超過需要升級方案。
+台灣方案目前大致分為輕用量、中用量、高用量，實際則數與價格請以 LINE 官方公告為準。
+每筆預約大約會用 2～3 則（已收到、已確認，有需要時再加付款提醒）。
+
+## 這次已經完成的部分（2026-12-08）
+
+- 預約表單已移除 Email 欄位，送出後的提示改成「會透過 LINE 官方帳號或電話聯絡」。
+- 後台「顧客資料」右上角有「清除顧客 Email」按鈕，按一次會刪除所有預約與顧客資料表中的 Email。
+  - 會員自己的登入信箱不受影響，因為那是會員帳號本身的資料。
+- `firebase/firestore.rules` 已把預約的 Email 改為選填，需要重新部署才會生效：
+
+  ```bash
+  firebase deploy --only firestore:rules
+  ```
+
+  規則部署之前，網站會自動改用佔位信箱 `no-email@77waxing.invalid` 送出預約，Apps Script 不會寄信到這個地址。
+- `apps-script/Code.gs` 已更新：店家通知信不再顯示 Email，也會略過佔位信箱。
+  請照第 6 步的方式重新部署一次。

@@ -2,7 +2,8 @@ const legacyNames = {
   women: ['女性熱蠟', '女仕熱蠟', '女士熱蠟'],
   men: ['男士熱蠟', '男仕熱蠟'],
   skin: ['肌膚管理', '臉部保養'],
-  bust: ['美胸保養', '胸部保養'],
+  bust: ['美胸保養', '胸部保養', '身體保養'],
+  face: ['臉部鬆筋'],
 };
 
 const label = value => String(value || '').trim().replace(/\u64a5筋/g, '鬆筋');

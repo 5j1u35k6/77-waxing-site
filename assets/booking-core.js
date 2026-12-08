@@ -3,7 +3,7 @@ import { collection, doc, getDocsFromServer, query, runTransaction, serverTimest
 import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261026-audit1";
-import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261026-audit1';
+import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261208-1';
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
@@ -174,9 +174,9 @@ function bookingMarkup(catalog) {
   return `<div class="steps"><span class="on">1 服務</span><span>2 日期時段</span><span>3 資料</span><span>4 確認</span></div>
     <section class="step on" data-step="1"><h2>選擇服務項目</h2><p class="muted booking-prefill-note" data-booking-prefill-note hidden></p><div class="booking-service-picker"><aside class="booking-service-categories" aria-label="服務分類">${catalog.map((category, index) => `<button type="button" data-booking-category="${esc(category.key)}" class="${index === 0 ? "on" : ""}">${esc(category.name)}</button>`).join("")}</aside><div class="booking-service-items" data-booking-items></div></div><div class="booking-service-note muted" data-booking-service-note></div><div class="actions"><button class="btn dark" type="button" data-next disabled>下一步</button></div></section>
     <section class="step" data-step="2"><h2>選擇日期與時段</h2><p class="muted">先從月曆選日期，再從下方 7 天中選擇實際預約日與時段。</p><div class="flight-calendar"><div class="calbar"><button type="button" data-month-prev>←</button><b data-month-label></b><button type="button" data-month-next>→</button></div><div class="calweek">${"日一二三四五六".split("").map((weekday) => `<span>${weekday}</span>`).join("")}</div><div class="calgrid" data-calgrid></div></div><div class="slotlegend"><span><i class="free"></i>可選</span><span><i class="hold"></i>其他顧客預約中</span><span><i class="pick"></i>你的選擇</span></div><div class="booking-sync" data-booking-sync>正在確認可預約時段…</div><div class="dayrail" data-dayrail></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>下一步</button></div></section>
-    <section class="step" data-step="3"><h2>留下聯絡方式</h2><p class="muted">不用建立會員帳號，填寫資料後即可送出預約需求。</p><div class="fields booking-contact-fields"><label class="booking-contact-field booking-field-name">姓名<input name="name" autocomplete="name"></label><label class="booking-contact-field booking-field-gender">生理性別<select name="gender" required><option value="">請選擇</option><option value="female">生理女</option><option value="male">生理男</option></select></label><label class="booking-contact-field booking-field-phone phone-label">手機<div class="phone-composite"><select name="phoneCountry" aria-label="國際冠碼">${phoneCountryOptions()}</select><input name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]*" aria-describedby="phone-rule"></div><small class="phone-rule" id="phone-rule" data-phone-rule></small></label><label class="booking-contact-field booking-field-birthday">生日<input name="birthday" type="date" autocomplete="bday"><small data-roc-birthday>選擇日期後將以民國年顯示</small></label><label class="booking-contact-field booking-field-email">Email<input name="email" type="email" autocomplete="email" placeholder="用於接收預約確認信"></label><label class="booking-contact-field booking-field-line">LINE ID<input name="line"></label><label class="booking-contact-field booking-field-first">第一次來店？<select name="first"><option value="yes">是</option><option value="no">曾經來過</option></select></label></div><label class="full">備註<textarea name="note" rows="3"></textarea></label><p><label><input style="width:auto" type="checkbox" name="ok"> 同意 77美學工作室為處理本次預約使用我填寫的聯絡資料。</label></p><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>確認內容</button></div></section>
+    <section class="step" data-step="3"><h2>留下聯絡方式</h2><p class="muted">不用建立會員帳號，填寫資料後即可送出預約需求。</p><div class="fields booking-contact-fields"><label class="booking-contact-field booking-field-name">姓名<input name="name" autocomplete="name"></label><label class="booking-contact-field booking-field-gender">生理性別<select name="gender" required><option value="">請選擇</option><option value="female">生理女</option><option value="male">生理男</option></select></label><label class="booking-contact-field booking-field-phone phone-label">手機<div class="phone-composite"><select name="phoneCountry" aria-label="國際冠碼">${phoneCountryOptions()}</select><input name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]*" aria-describedby="phone-rule"></div><small class="phone-rule" id="phone-rule" data-phone-rule></small></label><label class="booking-contact-field booking-field-birthday">生日<input name="birthday" type="date" autocomplete="bday"><small data-roc-birthday>選擇日期後將以民國年顯示</small></label><label class="booking-contact-field booking-field-line">LINE ID<input name="line"></label><label class="booking-contact-field booking-field-first">第一次來店？<select name="first"><option value="yes">是</option><option value="no">曾經來過</option></select></label></div><label class="full">備註<textarea name="note" rows="3"></textarea></label><p><label><input style="width:auto" type="checkbox" name="ok"> 同意 77美學工作室為處理本次預約使用我填寫的聯絡資料。</label></p><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>確認內容</button></div></section>
     <section class="step" data-step="4"><h2>確認預約需求</h2><div class="summary"></div><div class="notice"><b>送出後先保留</b><p>成功送出後，對應時段會先變成「保留中」，等待 77 後台確認。</p></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-submit>送出預約需求</button></div></section>
-    <section class="success"><h2>預約需求已建立</h2><p>預約需求已送出，該時段已暫時保留，等待 77 確認。</p><p class="email-delivery-note">77waxing 信件可能被判定為垃圾郵件；若超過 5 分鐘仍未收到信件，請與我們聯絡。</p><div class="btns" style="justify-content:center"><a class="btn" href="${B}/booking/">回到預約頁面</a></div></section>`;
+    <section class="success"><h2>預約需求已建立</h2><p>預約需求已送出，該時段已暫時保留，等待 77 確認。</p><p class="email-delivery-note">77waxing 確認後會透過 LINE 官方帳號或電話與你聯絡；若想先詢問，也歡迎直接傳 LINE 給我們。</p><div class="btns" style="justify-content:center"><a class="btn" href="${B}/booking/">回到預約頁面</a></div></section>`;
 }
 
 function currentBookingRoot() {
@@ -388,15 +388,13 @@ async function mount(root) {
       if (step === 3) {
         const name = root.querySelector('[name="name"]').value.trim();
         const phone = phoneState(root);
-        const email = root.querySelector('[name="email"]').value.trim();
         const birthday = birthdayInput?.value || "";
         const gender = root.querySelector('[name="gender"]').value;
         const accepted = root.querySelector('[name="ok"]').checked;
-        if (!name || !phone.local || !email || !birthday || !gender || !accepted) return alert("請填寫姓名、生理性別、生日、手機、Email 並勾選同意。");
+        if (!name || !phone.local || !birthday || !gender || !accepted) return alert("請填寫姓名、生理性別、生日、手機並勾選同意。");
         if (!phone.valid) { syncPhoneField(); phoneInput?.focus(); return alert(phoneRuleText(phone.country)); }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return alert("請確認 Email 格式。");
         const endTime = addMinutesToTime(selectedTime, selectedItem.durationMinutes);
-        const summary = { 服務分類: selectedCategory.name, 服務項目: selectedItem.name, 施作時間: selectedItem.durationLabel, 日期: selectedDate, 開始時間: selectedTime, 結束時間: `${endTime}（${selectedItem.durationLabel}）`, 姓名: name, 生理性別: gender === "female" ? "生理女" : "生理男", 生日: formatRocBirthday(birthday), 手機: `${phone.country.name} (${phone.country.dial}) ${phone.local}`, Email: email, 來店: root.querySelector('[name="first"]').value === "yes" ? "第一次" : "回訪" };
+        const summary = { 服務分類: selectedCategory.name, 服務項目: selectedItem.name, 施作時間: selectedItem.durationLabel, 日期: selectedDate, 開始時間: selectedTime, 結束時間: `${endTime}（${selectedItem.durationLabel}）`, 姓名: name, 生理性別: gender === "female" ? "生理女" : "生理男", 生日: formatRocBirthday(birthday), 手機: `${phone.country.name} (${phone.country.dial}) ${phone.local}`, 來店: root.querySelector('[name="first"]').value === "yes" ? "第一次" : "回訪" };
         root.querySelector(".summary").innerHTML = Object.entries(summary).map(([key, value]) => `<div><small>${esc(key)}</small><b>${esc(value)}</b></div>`).join("");
         root.querySelector('[data-care-confirmation]')?.remove();
         const reminder = document.createElement('div');
@@ -423,7 +421,6 @@ async function mount(root) {
       const name = root.querySelector('[name="name"]').value.trim();
       const phone = phoneState(root);
       if (!phone.valid) { syncPhoneField(); show(3); phoneInput?.focus(); throw new Error("INVALID_PHONE"); }
-      const email = root.querySelector('[name="email"]').value.trim().toLowerCase();
       const lineId = root.querySelector('[name="line"]').value.trim();
       const gender = root.querySelector('[name="gender"]').value;
       const birthday = birthdayInput?.value || "";
@@ -435,7 +432,7 @@ async function mount(root) {
       const lockRefs = lockIds.map((id) => doc(db, "availabilityLocks", id));
       const phoneMetadataNote = `[手機國際資訊] ${phone.country.name} ${phone.country.dial}｜${phone.international}`;
       const compatibilityNote = [note, phoneMetadataNote].filter(Boolean).join("\n").slice(0, 1000) || null;
-      const writeBooking = async (includePhoneMetadata) => runTransaction(db, async (transaction) => {
+      const writeBooking = async (includePhoneMetadata, includeEmailPlaceholder = false) => runTransaction(db, async (transaction) => {
         const [generalSnapshot, manualSnapshot, lockSnapshots] = await Promise.all([
           transaction.get(doc(db, "settings", "general")),
           transaction.get(doc(db, "settings", `availability_${bookedDate}`)),
@@ -452,7 +449,9 @@ async function mount(root) {
           || bookedTime < (settings.bookingStartTime || "08:00") || bookedTime > (settings.bookingEndTime || "20:00")
           || lockTimes.some(time => blocked.has(time))) throw new Error("SLOT_CONFLICT");
         if (lockSnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
-        const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerEmail: email, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: `${bookedCategory.name}｜${bookedItem.name}`, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: includePhoneMetadata ? (note || null) : compatibilityNote, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: `${bookedCategory.name}｜${bookedItem.name}`, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: includePhoneMetadata ? (note || null) : compatibilityNote, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        // 預約不再收集 Email；只有在舊版 Firestore 規則仍要求此欄位時才放入佔位信箱（Apps Script 不會寄到這個地址）。
+        if (includeEmailPlaceholder) bookingData.customerEmail = "no-email@77waxing.invalid";
         if (includePhoneMetadata) {
           bookingData.customerPhoneCountry = phone.country.name;
           bookingData.customerPhoneDialCode = phone.country.dial;
@@ -461,12 +460,15 @@ async function mount(root) {
         transaction.set(bookingRef, bookingData);
         lockRefs.forEach((lockRef, index) => transaction.set(lockRef, { bookingId: bookingRef.id, date: bookedDate, time: lockTimes[index], state: "held", createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
       });
-      try {
-        await writeBooking(true);
-      } catch (writeError) {
-        if (writeError?.code !== "permission-denied") throw writeError;
-        console.warn("Booking phone metadata is not accepted by deployed Firestore rules; retrying with compatible schema.");
-        await writeBooking(false);
+      const attempts = [[true, false], [false, false], [true, true], [false, true]];
+      for (let index = 0; index < attempts.length; index += 1) {
+        try {
+          await writeBooking(...attempts[index]);
+          break;
+        } catch (writeError) {
+          if (writeError?.code !== "permission-denied" || index === attempts.length - 1) throw writeError;
+          console.warn("Booking schema is not accepted by deployed Firestore rules; retrying with compatible schema.");
+        }
       }
       window.dispatchEvent(new CustomEvent("77waxing:booking-created", { detail: { bookingId: bookingRef.id } }));
       const reminder = document.createElement('div');

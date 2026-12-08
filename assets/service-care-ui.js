@@ -1,4 +1,4 @@
-import './service-care-content.js?v=20261026-audit1';
+import './service-care-content.js?v=20261208-1';
 
 const care = globalThis.WaxingServiceCare;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://tes
 try{const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await context.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'text/javascript',body:firestore}));
  await page.goto('http://127.0.0.1:'+server.address().port+'/fixture');
- const field=page.getByLabel('備註內容',{exact:true});await field.waitFor();await field.isEnabled();await page.waitForFunction(()=>!document.querySelector('[data-store-note]').disabled);
+ const field=page.getByLabel('最新備註',{exact:true});await field.waitFor();await field.isEnabled();await page.waitForFunction(()=>!document.querySelector('[data-store-note]').disabled);
  await field.fill('首次店家備註 <script>不得執行</script>');await page.getByRole('button',{name:'儲存備註',exact:true}).click();await page.getByText('備註已儲存。',{exact:true}).waitFor();
  await field.fill('第二次店家備註');await page.getByRole('button',{name:'儲存備註',exact:true}).click();await page.waitForFunction(()=>Object.values(window.noteStore.values().next().value.storeNoteHistory).length===2);
  await page.getByText('備註編輯歷史',{exact:true}).click();assert.equal(await page.locator('[data-note-history] article').count(),2);assert.match(await page.locator('[data-note-history]').textContent(),/修改前：首次店家備註/);assert.equal(await page.locator('.customer-notes script').count(),0);

@@ -3,7 +3,7 @@ import { getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/12.18
 import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
 import { doc, getDoc, getFirestore } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js?v=20261026-audit1';
-import { mountRecordForm } from './customer-record-page-form.js?v=20261026-audit1';
+import { mountRecordForm } from './customer-record-page-form.js?v=20261208-1';
 import { recordFields } from './customer-record-fields.js?v=20261026-audit1';
 import { saveCustomerRecord, loadCustomerRecord } from './customer-record-store.js?v=20261026-audit1';
 import { DEFAULT_RECORD_ENDPOINT, recordRequest } from './customer-record-upload-api.js?v=20261026-audit1';

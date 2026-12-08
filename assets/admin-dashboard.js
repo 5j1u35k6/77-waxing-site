@@ -1,6 +1,6 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { collection, doc, getFirestore, onSnapshot } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { completedServiceDistribution, taipeiMonth } from './admin-service-distribution.js?v=20261027-service1';
+import { completedServiceDistribution, taipeiMonth } from './admin-service-distribution.js?v=20261208-1';
 
 const pad=n=>String(n).padStart(2,'0');
 const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -22,7 +22,7 @@ function monthPrefix(date=new Date()){return taipeiMonth(date)}
 function dayLabel(date){return `週${'日一二三四五六'[date.getDay()]}`}
 function activeRows(){return rows.filter(r=>!['cancelled','no_show'].includes(r.status))}
 function sidebarLink(label){return [...document.querySelectorAll('.sidebar a')].find(a=>(a.textContent||'').trim()===label)}
-function customerKey(row){const phone=String(row.customerPhone||'').replace(/[^0-9+]/g,'');return phone||`${String(row.customerName||'').trim()}|${String(row.customerEmail||'').trim()}`}
+function customerKey(row){const phone=String(row.customerPhone||'').replace(/[^0-9+]/g,'');return phone||`${String(row.customerName||'').trim()}|`}
 function goto(label){
   const link=sidebarLink(label);
   if(!link)return;

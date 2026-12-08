@@ -14,6 +14,7 @@
 
 ## Email
 
+- 2026-12-08 起預約不再收集顧客 Email；顧客通知改由 LINE 官方帳號負責（設定步驟見 `docs/LINE-預約通知設定.md`）。目前 Apps Script 仍寄店家通知信；`no-email@77waxing.invalid` 是相容用佔位信箱，一律不寄。
 - 新預約建立後必須以實際 `bookingId` 立即觸發 Email dispatch；若 Email module 尚未完成 Firebase 初始化要先排隊，並使用 `keepalive` 加一次延遲重送。Apps Script 端以 bookingId + status 去重，因此重送不得造成重複信。
 - 寄件顯示名稱為 `77waxing`，店家信箱為 `77waxing.mail@gmail.com`。
 - 信件 footer 必須在 Gmail 正文內顯示，不使用 CID/inlineImages 附件 MIME。
@@ -29,13 +30,18 @@
 - 服務頁與價目頁不得先顯示舊資料再覆蓋；首次無快取時只顯示中性載入狀態。
 - 預約聯絡資料的手機欄位使用「英文國名 + 國際冠碼」選單（A→Z，預設 Taiwan +886）與本地號碼同框顯示；依國家嚴格限制允許位數，Taiwan 必須 10 碼、Japan 必須 11 碼。Firestore 保留本地號碼並另外儲存國家、冠碼與完整國際格式。
 - 預約送出優先寫入國家、冠碼與完整國際格式；若線上 Firestore rules 尚未同步而回傳 `permission-denied`，前端必須自動改用舊 schema 重試並把國際手機資訊附記到 note，不能讓整筆預約失敗。
+- 預約表單沒有 Email 欄位，預約資料不寫 `customerEmail`；只有舊版 rules 仍要求時才以佔位信箱重試。
 
 ## 管理後台
 
 - 側欄固定：`總覽 → 預約管理 → 預約行事曆 → 顧客資料 → 服務功能 → 時段功能 → 價格功能 → 網站設定`。
 - 預約時間必須顯示「開始–服務結束」，例如 `11:00–12:30`。
 - 每筆預約必須保留永久「刪除」；永久刪除同步刪除該 booking 的 availability locks。取消與永久刪除是不同操作。
-- 預約管理的顧客姓名可點擊，顯示：姓名／電話／性別、Email／LINE ID、過去預約紀錄。
+- 打開後台一律從「總覽」開始（`admin/index.html` 進場時清除網址 hash）。
+- 預約管理的顧客姓名可點擊，顯示：姓名／電話／性別／LINE 綁定、過去預約紀錄、備註。後台各處都不顯示顧客 Email；「顧客資料」右上角「清除顧客 Email」會刪除 bookings.customerEmail 與 customers 的 email／form.email。
+- 預約行事曆：月檢視每格顯示前 3 位顧客（時間＋姓名），點整格或姓名進入該日「日」檢視；日／週檢視的顧客姓名可點擊，開啟 CUSTOMER HISTORY。
+- CUSTOMER HISTORY 依序為：基本資料 → 預約歷史 → 備註（顯示最新備註，可展開編輯歷史）→ 資料表。
+- 服務管理的「套用網站價目」會把首頁價目（`assets/site-price-data.js`，與 `index.html` 的 `const P` 同步）套進 `services/catalog-main`：同名項目保留原 id／施作時間／啟用狀態，網站沒有的分類保留在最後。首頁價目改動時兩處要一起改。
 - 客別只顯示 `新` 或 `舊`。
 - 「預約概況 > 待確認」只計算 `pending_confirmation`；「營運總覽 > 待處理」包含待確認與待付款。
 - 總覽不顯示版型／資料狀態等系統說明文案；保留指標與圖表本身，空資料直接以 0 或空圖表呈現。

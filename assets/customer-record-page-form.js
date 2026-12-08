@@ -1,6 +1,6 @@
 import { recordOptions, recordTerms } from './customer-record-fields.js?v=20261026-audit1';
 import { mountBirthdayCalendar } from './customer-record-calendar.js?v=20261026-audit1';
-import { cleanRecord, scalarRecordFields } from './customer-record-data.js?v=20261026-audit1';
+import { cleanRecord, scalarRecordFields } from './customer-record-data.js?v=20261208-1';
 
 const input=(label,name,type='text',extra='')=>`<label class="record-field">${label}<input name="${name}" type="${type}" ${type==='text'&&!extra.includes('maxlength')?'maxlength="200"':''} ${extra}>${type==='date'?`<small class="paper-hint" data-roc-for="${name}"></small>`:''}</label>`;
 const conditional=(condition,content,css='')=>`<div class="paper-conditional ${css}" data-conditional="${condition}" hidden>${content}</div>`;
@@ -30,7 +30,7 @@ export function mountRecordForm(host,{onDirty=()=>{},onSave=()=>{}}={}){
       </section>
       <section class="paper-terms"><h2>熱蠟除毛服務聲明及避免事項</h2><ol>${recordTerms.map(term=>`<li>${term}</li>`).join('')}</ol></section>
       <section class="paper-consent"><p>本人在此聲明此份公開表格完全為我本人並以我最佳的健康狀態和認知狀況所填寫且同意接受熱蠟除毛服務。</p><label class="paper-agreement"><input type="checkbox" name="consent">本人同意以上所列條款</label><p class="paper-hint">同意、本人簽名及日期須由本人確認，掃描不會自動填入。未完成這三項時，儲存後會註明「未完成本人確認」。</p><div class="paper-two"><div class="record-field"><span>本人簽名</span><button type="button" class="paper-signature-field" data-signature-open aria-label="本人簽名，點選開啟簽名板"><span data-signature-placeholder>點選開啟簽名板</span><img data-signature-preview alt="本人手寫簽名" hidden></button><button type="button" class="paper-clear-choice" data-signature-remove hidden>清除簽名</button></div>${input('日期','signatureDate','date')}</div></section>
-      <details class="paper-supplement"><summary>補充資料</summary><div class="paper-two">${input('信箱','email','email','maxlength="160"')}${input('服務項目','service')}</div><label class="record-field">備註<textarea name="note" maxlength="1000" rows="3"></textarea></label></details>
+      <details class="paper-supplement"><summary>補充資料</summary><div class="paper-two">${input('服務項目','service')}</div><label class="record-field">備註<textarea name="note" maxlength="1000" rows="3"></textarea></label></details>
       </fieldset><details><summary>檢視辨識原文</summary><pre data-record-text>尚未掃描檔案。</pre></details>
       <p class="paper-hint">掃描的手寫文字與勾選狀態可能不完整，請對照原始檔逐項核對。</p>
       <p class="paper-save-message" role="status" aria-live="polite" data-save-message></p><footer class="paper-actions"><a href="./customer-record.html" data-new-record hidden>新增另一份紀錄</a><button type="submit" class="record-button" data-record-save>正式儲存顧客紀錄</button></footer>
@@ -72,7 +72,7 @@ export function mountRecordForm(host,{onDirty=()=>{},onSave=()=>{}}={}){
         if(['checkbox','radio'].includes(elements[0].type)){if(elements.some(e=>e.checked))continue;for(const el of elements)el.checked=Array.isArray(value)?value.includes(el.value):typeof value==='boolean'?value:el.value===value;}
         else if(!elements[0].value)elements[0].value=value;
       }
-      if(values.email||values.service||values.note)host.querySelector('.paper-supplement').open=true;refresh();onDirty();
+      if(values.service||values.note)host.querySelector('.paper-supplement').open=true;refresh();onDirty();
     },
     load(record){for(const name of scalarRecordFields)if(field(name))field(name).value=record.form?.[name]||'';for(const name of Object.keys(recordOptions))for(const el of form.querySelectorAll(`[name="${name}"]`))el.checked=(record.form?.[name]||[]).includes(el.value);field('sensitiveSkin').checked=record.form?.sensitiveSkin===true;field('consent').checked=record.form?.consent===true;signaturePng=/^data:image\/png;base64,/.test(record.signaturePng||'')?record.signaturePng:'';if(Array.isArray(record.terms)){const list=host.querySelector('.paper-terms ol');list.replaceChildren();for(const term of record.terms){const item=document.createElement('li');item.textContent=String(term);list.appendChild(item);}}if(typeof record.consentStatement==='string')host.querySelector('.paper-consent>p').textContent=record.consentStatement;readOnly=true;host.querySelector('[data-editable]').disabled=true;host.querySelector('[data-record-save]').hidden=true;host.querySelector('[data-new-record]').hidden=false;host.querySelector('[data-record-notice]').textContent=`已正式儲存 · ${record.confirmationStatus==='customer_confirmed'?'本人確認欄位齊全':'未完成本人確認'} · 紀錄編號 ${record.id}。此歷史紀錄為唯讀，不會覆寫。`;renderSignature();refresh();},
     setBusy(value){host.querySelector('[data-record-save]').disabled=value;host.querySelector('[data-record-save]').textContent=value?'儲存中…':'正式儲存顧客紀錄';host.querySelector('[data-editable]').disabled=value||readOnly;refresh();}

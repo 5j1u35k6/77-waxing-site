@@ -159,7 +159,7 @@ function openImport(button){
     session=null;prepared=null;transfer=null;opener?.focus();
   },{once:true});
   dialog.showModal();prepare().catch(()=>{});
-  for(const [rel,href] of [['modulepreload','../assets/customer-record-page-form.js?v=20261026-audit1'],['prefetch','./customer-record.html']]){
+  for(const [rel,href] of [['modulepreload','../assets/customer-record-page-form.js?v=20261208-1'],['prefetch','./customer-record.html']]){
     if(!Array.from(document.querySelectorAll('link[href]')).some(link=>link.getAttribute('href')===href)){const link=document.createElement('link');link.rel=rel;link.href=href;document.head.append(link);}
   }
 }

@@ -111,7 +111,7 @@ globalThis.WaxingServiceCare = (() => {
     const parts = name.split(/[｜|]/);
     const categoryName = parts.length > 1 ? parts.shift() : '';
     const itemName = parts.join('｜') || name;
-    const key = /女性熱蠟|男士熱蠟/.test(categoryName) ? 'women' : /肌膚/.test(categoryName) ? 'skin' : /美胸|胸部/.test(categoryName) ? 'bust' : '';
+    const key = /女性熱蠟|女士熱蠟|男士熱蠟/.test(categoryName) ? 'women' : /肌膚/.test(categoryName) ? 'skin' : /美胸|胸部|身體保養/.test(categoryName) ? 'bust' : /鬆筋/.test(categoryName) ? 'face' : '';
     const addonLine = String(booking?.note || '').split('\n').find(line => line.trim().startsWith('[加購項目]')) || '';
     const addons = addonLine.replace('[加購項目]', '').split('、').map(v => v.trim()).filter(Boolean);
     return forSelection({key, name:categoryName}, {name:itemName}, {}, addons);

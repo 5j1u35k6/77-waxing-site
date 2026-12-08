@@ -52,7 +52,7 @@ test('Latest availability request wins and old slots cannot be selected while re
 function bookingTransaction(general = {}, manual = {}, locks = {}) {
   const writes = [], reads = [];
   const addDays = (date, count) => { const next = new Date(date + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + count); return next.toISOString().slice(0, 10); };
-  const state = context(part('assets/booking-core.js', '      const writeBooking = async', '\n      try {\n        await writeBooking') + ';this.writeBooking=writeBooking;', {
+  const state = context(part('assets/booking-core.js', '      const writeBooking = async', '\n      const attempts = ') + ';this.writeBooking=writeBooking;', {
     db: {}, user: { uid: 'fixture-member' }, name: '虛構測試', phone: { local: '0900000000', international: '+886900000000', country: { name: 'Taiwan', dial: '+886' } }, email: 'fixture@example.invalid', lineId: '', gender: 'male', birthday: '2000-01-02', note: '', compatibilityNote: '', firstVisit: true,
     bookedCategory: { name: '熱蠟' }, selectedCategory: { name: '熱蠟' }, bookedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 }, selectedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 },
     bookedDate: '2026-10-27', selectedDate: '2026-10-27', bookedTime: '20:00', selectedTime: '20:00', lockTimes: ['20:00', '20:30', '21:00'], lockIds: ['d_2000', 'd_2030', 'd_2100'], lockRefs: ['2000', '2030', '2100'].map(id => ({ collection: 'availabilityLocks', id })), bookingRef: { collection: 'bookings', id: 'fixture' },
@@ -81,6 +81,8 @@ test('Booking transaction rechecks closure, manual overlap, date and opening-tim
   assert.equal(valid.reads.length, 5); assert.equal(valid.writes.length, 4);
   assert.equal(valid.writes[0].data.customerBirthday, '2000-01-02'); assert.equal(valid.writes[0].data.customerPhoneInternational, '+886900000000');
   const compatible = bookingTransaction(); await compatible.state.writeBooking(false); assert.equal('customerPhoneInternational' in compatible.writes[0].data, false);
+  assert.equal('customerEmail' in valid.writes[0].data, false, 'Bookings no longer collect Email');
+  const legacyRules = bookingTransaction(); await legacyRules.state.writeBooking(true, true); assert.equal(legacyRules.writes[0].data.customerEmail, 'no-email@77waxing.invalid');
 });
 
 test('Submission persists the clicked selection even if the UI changes during the transaction', async () => {

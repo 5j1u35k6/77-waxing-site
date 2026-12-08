@@ -1,9 +1,9 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import { mergeStoredCustomerRecords, customerRecordKey } from "./customer-record-list.js?v=20261026-audit1";
+import { mergeStoredCustomerRecords, customerRecordKey, renderStoredRecordHistory } from "./customer-record-list.js?v=20261208-1";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { collection, doc, getDoc, getDocFromServer, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { analyzeCustomers, renderCustomerAnalytics } from './customer-analytics.js?v=20261026-audit1';
-import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261026-audit1';
+import { collection, deleteField, doc, getDoc, getDocFromServer, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, where, writeBatch } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { analyzeCustomers, renderCustomerAnalytics } from './customer-analytics.js?v=20261208-1';
+import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261208-1';
 
 const pad = (n)=>String(n).padStart(2,"0");
 const dateKey = (d)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -40,10 +40,22 @@ function setBaseVisibility(showDashboard){
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 function rocBirthday(value){const m=String(value||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`民國 ${Number(m[1])-1911}/${Number(m[2])}/${Number(m[3])}`:"—";}
 function customerKey(row){return customerRecordKey(row);}
-function customerModal(row){const related=bookings.filter(b=>customerKey(b)===row.key).sort((a,b)=>`${b.preferredDate||""} ${b.preferredTime||""}`.localeCompare(`${a.preferredDate||""} ${a.preferredTime||""}`));let modal=document.querySelector('[data-customer-history-modal]');if(!modal){modal=document.createElement('div');modal.className='admin-customer-modal';modal.dataset.customerHistoryModal='1';document.body.appendChild(modal);}modal.innerHTML=`<section class="admin-customer-dialog" role="dialog" aria-modal="true"><header class="admin-customer-dialog-head"><div><small>CUSTOMER HISTORY</small><h3>${escapeHtml(row.name)}</h3></div><button type="button" class="admin-customer-close" data-close-customer-history>×</button></header><div class="admin-customer-body"><div class="admin-customer-contact"><article><small>手機</small><b>${escapeHtml(row.phone||"—")}</b></article><article><small>生日</small><b>${escapeHtml(rocBirthday(row.birthday))}</b></article><article><small>LINE 綁定</small><b>${escapeHtml(row.lineId||"—")}</b></article><article><small>信箱</small><b>${escapeHtml(row.email||"—")}</b></article></div><section class="admin-customer-history"><h4>預約歷史</h4><div class="admin-customer-history-list">${related.map(b=>`<article class="admin-history-row"><time>${escapeHtml(b.preferredDate||"—")}</time><strong>${escapeHtml(b.preferredTime||"—")}</strong><span>${escapeHtml(String(b.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}</span><small>${escapeHtml(statusText(b.status))}</small></article>`).join("")||'<div class="admin-history-empty">目前沒有預約紀錄。</div>'}</div></section></div></section>`;modal.hidden=false;mountCustomerNotes(modal.querySelector('.admin-customer-body'),db,auth,row);modal.querySelector('[data-close-customer-history]').onclick=()=>{modal.hidden=true;};}
+function customerModal(row){
+  const related=bookings.filter(b=>customerKey(b)===row.key).sort((a,b)=>`${b.preferredDate||""} ${b.preferredTime||""}`.localeCompare(`${a.preferredDate||""} ${a.preferredTime||""}`));
+  let modal=document.querySelector('[data-customer-history-modal]');
+  if(!modal){modal=document.createElement('div');modal.className='admin-customer-modal';modal.dataset.customerHistoryModal='1';document.body.appendChild(modal);}
+  // 依序：基本資料 → 預約歷史 → 備註（最新） → 資料表
+  modal.innerHTML=`<section class="admin-customer-dialog" role="dialog" aria-modal="true"><header class="admin-customer-dialog-head"><div><small>CUSTOMER HISTORY</small><h3>${escapeHtml(row.name)}</h3></div><button type="button" class="admin-customer-close" data-close-customer-history>×</button></header><div class="admin-customer-body"><section class="admin-customer-basic"><h4>基本資料</h4><div class="admin-customer-contact"><article><small>姓名</small><b>${escapeHtml(row.name||"—")}</b></article><article><small>手機</small><b>${escapeHtml(row.phone||"—")}</b></article><article><small>生日</small><b>${escapeHtml(rocBirthday(row.birthday))}</b></article><article><small>LINE 綁定</small><b>${escapeHtml(row.lineId||"—")}</b></article></div></section><section class="admin-customer-history"><h4>預約歷史</h4><div class="admin-customer-history-list">${related.map(b=>`<article class="admin-history-row"><time>${escapeHtml(b.preferredDate||"—")}</time><strong>${escapeHtml(b.preferredTime||"—")}</strong><span>${escapeHtml(String(b.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}</span><small>${escapeHtml(statusText(b.status))}</small></article>`).join("")||'<div class="admin-history-empty">目前沒有預約紀錄。</div>'}</div></section><div data-notes-slot></div><div data-records-slot></div></div></section>`;
+  modal.hidden=false;
+  const body=modal.querySelector('.admin-customer-body');
+  mountCustomerNotes(body,db,auth,row);
+  renderStoredRecordHistory(body,row);
+  modal.querySelector('[data-close-customer-history]').onclick=()=>{modal.hidden=true;};
+  modal.onclick=(event)=>{if(event.target===modal)modal.hidden=true;};
+}
 
 function bookingCard(row){
-  return `<article class="cal-booking status-${escapeHtml(row.status)}" data-booking-id="${escapeHtml(row.id)}"><b>${escapeHtml(row.preferredTime||"—")}</b><span>${escapeHtml(row.customerName||"未命名")}</span><small>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))} · ${escapeHtml(statusText(row.status))}</small></article>`;
+  return `<article class="cal-booking status-${escapeHtml(row.status)}" data-booking-id="${escapeHtml(row.id)}"><b>${escapeHtml(row.preferredTime||"—")}</b><span><button type="button" class="cal-customer-link" data-open-customer="${escapeHtml(row.id)}" title="檢視顧客資料">${escapeHtml(row.customerName||"未命名")}</button></span><small>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))} · ${escapeHtml(statusText(row.status))}</small></article>`;
 }
 function rowsForDate(key){return bookings.filter((b)=>b.preferredDate===key&&!["cancelled"].includes(b.status)).sort((a,b)=>String(a.preferredTime||"").localeCompare(String(b.preferredTime||"")));}
 
@@ -61,25 +73,44 @@ function renderCalendar(){
     body=`<div class="admin-week-calendar">${Array.from({length:7},(_,i)=>{const d=addDays(start,i);const key=dateKey(d);const rows=rowsForDate(key);return `<section class="week-day ${key===dateKey(new Date())?"today":""}"><header><small>週${"日一二三四五六"[d.getDay()]}</small><b>${d.getMonth()+1}/${d.getDate()}</b></header><div>${rows.length?rows.map(bookingCard).join(""):"<span class='empty'>—</span>"}</div></section>`;}).join("")}</div>`;
   } else {
     const first=startOfMonth(calendarDate);title=monthTitle(first);const offset=first.getDay();const start=addDays(first,-offset);
-    body=`<div class="admin-month-weekdays">${"日一二三四五六".split("").map(x=>`<span>${x}</span>`).join("")}</div><div class="admin-month-calendar">${Array.from({length:42},(_,i)=>{const d=addDays(start,i);const key=dateKey(d);const rows=rowsForDate(key);return `<section class="month-day ${d.getMonth()!==first.getMonth()?"other":""} ${key===dateKey(new Date())?"today":""}"><header>${d.getDate()}</header><div>${rows.slice(0,3).map((r)=>`<button type="button" class="month-event" data-booking-id="${escapeHtml(r.id)}" data-calendar-date="${key}"><b>${escapeHtml(r.preferredTime||"")}</b> ${escapeHtml(r.customerName||"")}</button>`).join("")}${rows.length>3?`<small>+${rows.length-3} 筆</small>`:""}</div></section>`;}).join("")}</div>`;
+    body=`<div class="admin-month-weekdays">${"日一二三四五六".split("").map(x=>`<span>${x}</span>`).join("")}</div><div class="admin-month-calendar">${Array.from({length:42},(_,i)=>{const d=addDays(start,i);const key=dateKey(d);const rows=rowsForDate(key);return `<section class="month-day ${d.getMonth()!==first.getMonth()?"other":""} ${key===dateKey(new Date())?"today":""}" data-calendar-date="${key}" role="button" tabindex="0" title="檢視 ${d.getMonth()+1}/${d.getDate()} 全部預約"><header>${d.getDate()}</header><div>${rows.slice(0,3).map((r)=>`<button type="button" class="month-event" data-booking-id="${escapeHtml(r.id)}" data-calendar-date="${key}"><b>${escapeHtml(r.preferredTime||"")}</b> ${escapeHtml(r.customerName||"")}</button>`).join("")}${rows.length>3?`<small class="month-more">還有 ${rows.length-3} 位</small>`:""}</div></section>`;}).join("")}</div>`;
   }
   w.innerHTML=`<div class="admin-view-head"><div><span class="tag">CALENDAR</span><h3>預約行事曆</h3></div><div class="calendar-mode">${modeButtons}</div></div><div class="calendar-toolbar"><div><button data-cal-nav="prev">‹</button><button data-cal-today>今天</button><button data-cal-nav="next">›</button></div><strong>${title}</strong></div>${body}`;
   w.querySelectorAll("[data-cal-mode]").forEach(btn=>btn.onclick=()=>{calendarMode=btn.dataset.calMode;renderCalendar();});
   w.querySelectorAll("[data-cal-nav]").forEach(btn=>btn.onclick=()=>{const dir=btn.dataset.calNav==="next"?1:-1;calendarDate=calendarMode==="month"?new Date(calendarDate.getFullYear(),calendarDate.getMonth()+dir,1):addDays(calendarDate,calendarMode==="week"?dir*7:dir);renderCalendar();});
   w.querySelector("[data-cal-today]").onclick=()=>{calendarDate=new Date();renderCalendar();};
-  w.querySelectorAll("[data-calendar-date]").forEach(btn=>btn.onclick=()=>{calendarDate=new Date(`${btn.dataset.calendarDate}T00:00:00`);calendarMode="day";renderCalendar();});
+  const openDay=(key)=>{calendarDate=new Date(`${key}T00:00:00`);calendarMode="day";renderCalendar();};
+  w.querySelectorAll("[data-calendar-date]").forEach(el=>{el.onclick=(event)=>{event.stopPropagation();openDay(el.dataset.calendarDate);};if(el.tagName==="SECTION")el.onkeydown=(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openDay(el.dataset.calendarDate);}};});
+  w.querySelectorAll("[data-open-customer]").forEach(btn=>btn.onclick=(event)=>{event.stopPropagation();const booking=bookings.find(b=>b.id===btn.dataset.openCustomer);if(!booking)return;const key=customerKey(booking);const row=buildCustomerMap().get(key)||customerRowFromBooking(booking,key);customerModal(row);});
 }
 
 function linkedLineName(booking){const profile=memberProfiles.get(booking.ownerUid)||{};if(profile.lineName)return profile.lineName;if(booking.customerLineName)return booking.customerLineName;if(booking.customerLineId||profile.lineId||profile.lineUserId)return "LINE 已綁定";return "";}
+function customerRowFromBooking(b,key){return {key,name:b.customerName||"未命名",phone:b.customerPhone||"",birthday:b.customerBirthday||"",lineId:linkedLineName(b),count:0,last:"",services:new Set()};}
+function buildCustomerMap(){
+  const map=new Map();
+  bookings.forEach((b)=>{const key=customerKey(b);if(!key)return;const lineId=linkedLineName(b);const current=map.get(key)||customerRowFromBooking(b,key);current.count+=1;if(`${b.preferredDate||""} ${b.preferredTime||""}`>current.last)current.last=`${b.preferredDate||""} ${b.preferredTime||""}`;["name","phone","birthday","lineId"].forEach(field=>{const source={name:b.customerName,phone:b.customerPhone,birthday:b.customerBirthday,lineId}[field];if(source)current[field]=source;});if(b.serviceName)current.services.add(String(b.serviceName).replace(/\u64a5筋/g,'鬆筋'));map.set(key,current);});
+  mergeStoredCustomerRecords(map,storedCustomerRecords);
+  return map;
+}
 function renderCustomers(){
   const w=ensureWorkspace();if(!w)return;setBaseVisibility(false);
-  const map=new Map();
-  bookings.forEach((b)=>{const key=customerKey(b);if(!key)return;const lineId=linkedLineName(b);const current=map.get(key)||{key,name:b.customerName||"未命名",phone:b.customerPhone||"",birthday:b.customerBirthday||"",lineId,email:b.customerEmail||"",count:0,last:"",services:new Set()};current.count+=1;if(`${b.preferredDate||""} ${b.preferredTime||""}`>current.last)current.last=`${b.preferredDate||""} ${b.preferredTime||""}`;["name","phone","birthday","lineId","email"].forEach(field=>{const source={name:b.customerName,phone:b.customerPhone,birthday:b.customerBirthday,lineId,email:b.customerEmail}[field];if(source)current[field]=source;});if(b.serviceName)current.services.add(String(b.serviceName).replace(/\u64a5筋/g,'鬆筋'));map.set(key,current);});
-  mergeStoredCustomerRecords(map,storedCustomerRecords);
+  const map=buildCustomerMap();
   const rows=[...map.values()].sort((a,b)=>b.last.localeCompare(a.last));
-  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">CUSTOMERS</span><h3>顧客資料</h3></div><button class="btn dark" type="button" data-paper-import>新增紀錄</button></div><p class="muted">可依姓名、手機或 LINE 綁定 尋找顧客；點選姓名可檢視完整預約歷史。</p><label class="customer-search">搜尋顧客<input type="search" data-customer-search placeholder="姓名、手機或 LINE 綁定"></label><div class="customer-table-wrap"><table><thead><tr><th>姓名</th><th>手機號碼</th><th>生日</th><th>LINEID</th><th>信箱</th><th>預約次數</th><th>最近預約時間</th><th>曾預約服務操作</th></tr></thead><tbody data-customer-rows></tbody></table></div><div class="paper-import-note" data-paper-note hidden>請選擇輸入或上傳方式。</div>`;
-  const body=w.querySelector('[data-customer-rows]');const draw=(term='')=>{const q=term.trim().toLowerCase();const visible=rows.filter(r=>!q||[r.name,r.phone,r.lineId].some(v=>String(v||'').toLowerCase().includes(q)));body.innerHTML=visible.map((r,i)=>`<tr><td><button class="admin-customer-link" data-customer-index="${i}">${escapeHtml(r.name)}</button></td><td>${escapeHtml(r.phone||"—")}</td><td>${escapeHtml(rocBirthday(r.birthday))}</td><td>${escapeHtml(r.lineId||"—")}</td><td>${escapeHtml(r.email||"—")}</td><td>${r.count} 次</td><td>${escapeHtml(r.last||"—")}</td><td>${escapeHtml([...r.services].join("、")||"—")}</td></tr>`).join('')||"<tr><td colspan='8' class='muted'>找不到符合的顧客資料。</td></tr>";body.querySelectorAll('[data-customer-index]').forEach(btn=>btn.onclick=()=>customerModal(visible[Number(btn.dataset.customerIndex)]));};draw();w.querySelector('[data-customer-search]').oninput=e=>draw(e.target.value);
+  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">CUSTOMERS</span><h3>顧客資料</h3></div><div class="admin-head-actions"><button class="btn" type="button" data-purge-emails>清除顧客 Email</button><button class="btn dark" type="button" data-paper-import>新增紀錄</button></div></div><p class="muted">可依姓名、手機或 LINE 綁定 尋找顧客；點選姓名可檢視完整預約歷史。</p><label class="customer-search">搜尋顧客<input type="search" data-customer-search placeholder="姓名、手機或 LINE 綁定"></label><div class="customer-table-wrap"><table><thead><tr><th>姓名</th><th>手機號碼</th><th>生日</th><th>LINEID</th><th>預約次數</th><th>最近預約時間</th><th>曾預約服務操作</th></tr></thead><tbody data-customer-rows></tbody></table></div><div class="paper-import-note" data-paper-note hidden>請選擇輸入或上傳方式。</div>`;
+  const body=w.querySelector('[data-customer-rows]');const draw=(term='')=>{const q=term.trim().toLowerCase();const visible=rows.filter(r=>!q||[r.name,r.phone,r.lineId].some(v=>String(v||'').toLowerCase().includes(q)));body.innerHTML=visible.map((r,i)=>`<tr><td><button class="admin-customer-link" data-customer-index="${i}">${escapeHtml(r.name)}</button></td><td>${escapeHtml(r.phone||"—")}</td><td>${escapeHtml(rocBirthday(r.birthday))}</td><td>${escapeHtml(r.lineId||"—")}</td><td>${r.count} 次</td><td>${escapeHtml(r.last||"—")}</td><td>${escapeHtml([...r.services].join("、")||"—")}</td></tr>`).join('')||"<tr><td colspan='7' class='muted'>找不到符合的顧客資料。</td></tr>";body.querySelectorAll('[data-customer-index]').forEach(btn=>btn.onclick=()=>customerModal(visible[Number(btn.dataset.customerIndex)]));};draw();w.querySelector('[data-customer-search]').oninput=e=>draw(e.target.value);
+  w.querySelector("[data-purge-emails]").onclick=async(event)=>{const button=event.currentTarget;if(!confirm("要刪除所有預約與顧客資料中的 Email 嗎？\n\n刪除後無法復原；會員自己的登入信箱不受影響。"))return;button.disabled=true;button.textContent="清除中…";try{const count=await purgeCustomerEmails();alert(count?`已清除 ${count} 筆資料中的 Email。`:"目前沒有需要清除的 Email。");}catch(error){console.error(error);alert("清除失敗，請確認管理員權限後再試一次。");}finally{button.disabled=false;button.textContent="清除顧客 Email";}};
   w.querySelector("[data-paper-import]").onclick=()=>{const note=w.querySelector("[data-paper-note]");note.hidden=false;note.scrollIntoView({behavior:"smooth",block:"nearest"});};
+}
+
+// 顧客 Email 已停用：刪除 bookings.customerEmail 與 customers 的 email / form.email。
+async function purgeCustomerEmails(){
+  const updates=[];
+  const bookingSnap=await getDocs(collection(db,"bookings"));
+  bookingSnap.forEach(d=>{if("customerEmail" in d.data())updates.push([d.ref,{customerEmail:deleteField()}]);});
+  const customerSnap=await getDocs(collection(db,"customers"));
+  customerSnap.forEach(d=>{const data=d.data();const patch={};if("email" in data)patch.email=deleteField();if(data.form&&typeof data.form==="object"&&"email" in data.form)patch["form.email"]=deleteField();if(Object.keys(patch).length)updates.push([d.ref,patch]);});
+  for(let i=0;i<updates.length;i+=400){const batch=writeBatch(db);updates.slice(i,i+400).forEach(([ref,patch])=>batch.update(ref,patch));await batch.commit();}
+  return updates.length;
 }
 
 function renderAudience(){const w=ensureWorkspace();if(!w)return;setBaseVisibility(false);renderCustomerAnalytics(w,analyzeCustomers(bookings,storedCustomerRecords,memberProfiles,{days:audienceDays}),days=>{audienceDays=days;renderAudience();});}

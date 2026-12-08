@@ -172,7 +172,9 @@ function shopDispatchKey_(orderId, status) {
 }
 
 function sendForStatus_(b, s, dispatchKey) {
-  const customerEmail = String(b.customerEmail || '').trim();
+  const rawCustomerEmail = String(b.customerEmail || '').trim();
+  // 預約已不收集 Email；相容用的佔位信箱 no-email@77waxing.invalid 視為沒有信箱。
+  const customerEmail = rawCustomerEmail.toLowerCase() === 'no-email@77waxing.invalid' ? '' : rawCustomerEmail;
   const storeEmail = String(s.storeEmail || STORE_EMAIL).trim() || STORE_EMAIL;
   const status = String(b.status || '');
   const customerName = String(b.customerName || '顧客').trim() || '顧客';
@@ -190,7 +192,7 @@ function sendForStatus_(b, s, dispatchKey) {
       sent = true;
     }
     if (storeEmail) {
-      sendNotice_(dispatchKey, 'store', storeEmail, `新預約待確認｜${b.customerName || '未命名'}｜${b.preferredDate || ''} ${b.preferredTime || ''}`, shell_('有新的預約需求', `${bookingTable_(b)}<table style="border-collapse:collapse;margin:16px 0">${line_('手機', b.customerPhone || '—')}${line_('Email', customerEmail || '—')}</table><p>請至管理後台確認預約。</p>`));
+      sendNotice_(dispatchKey, 'store', storeEmail, `新預約待確認｜${b.customerName || '未命名'}｜${b.preferredDate || ''} ${b.preferredTime || ''}`, shell_('有新的預約需求', `${bookingTable_(b)}<table style="border-collapse:collapse;margin:16px 0">${line_('手機', b.customerPhone || '—')}</table><p>請至管理後台確認預約。</p>`));
       sent = true;
     }
     return sent;

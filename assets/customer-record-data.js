@@ -3,7 +3,7 @@ import { recordOptions, recordTerms } from './customer-record-fields.js?v=202610
 export const RECORD_KIND='waxing_customer_record';
 export const RECORD_VERSION=3;
 export const recordConsentStatement='本人在此聲明此份公開表格完全為我本人並以我最佳的健康狀態和認知狀況所填寫且同意接受熱蠟除毛服務。';
-export const scalarRecordFields=['consultationDate','customerNumber','name','birthday','height','weight','phone','line','occupation','address','desiredArea','firstWaxing','waxingCount','lastWaxingDate','lastWaxingArea','skinOther','diseaseOther','sensitivitySource','intimateInflammation','inflammationReason','currentSkinIssue','issueArea','issueSymptoms','signatureDate','email','service','note'];
+export const scalarRecordFields=['consultationDate','customerNumber','name','birthday','height','weight','phone','line','occupation','address','desiredArea','firstWaxing','waxingCount','lastWaxingDate','lastWaxingArea','skinOther','diseaseOther','sensitivitySource','intimateInflammation','inflammationReason','currentSkinIssue','issueArea','issueSymptoms','signatureDate','service','note'];
 export function normalizeRecordPhone(value){const digits=String(value||'').replace(/\D/g,'');return digits.startsWith('886')&&digits.length===12?'0'+digits.slice(3):digits;}
 export function cleanRecord(input={}){
   const data={};
@@ -39,5 +39,5 @@ export function validateRecord(data,signaturePng=''){
 }
 export function recordPayload(data,signaturePng){
   const form=cleanRecord(data);const error=validateRecord(form,signaturePng);if(error)throw new Error(error);
-  return {kind:RECORD_KIND,schemaVersion:RECORD_VERSION,termsVersion:'paper-2026-10-23',terms:[...recordTerms],consentStatement:recordConsentStatement,form,signaturePng,name:form.name,phone:form.phone,phoneNormalized:normalizeRecordPhone(form.phone),birthday:form.birthday,line:form.line,email:form.email,consultationDate:form.consultationDate,confirmationStatus:form.consent&&signaturePng&&form.signatureDate?'customer_confirmed':'not_confirmed'};
+  return {kind:RECORD_KIND,schemaVersion:RECORD_VERSION,termsVersion:'paper-2026-10-23',terms:[...recordTerms],consentStatement:recordConsentStatement,form,signaturePng,name:form.name,phone:form.phone,phoneNormalized:normalizeRecordPhone(form.phone),birthday:form.birthday,line:form.line,consultationDate:form.consultationDate,confirmationStatus:form.consent&&signaturePng&&form.signatureDate?'customer_confirmed':'not_confirmed'};
 }
