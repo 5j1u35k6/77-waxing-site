@@ -140,10 +140,10 @@ function syncHeader(path){
   });
 }
 // The homepage is now a single page; these old addresses open its matching section.
-const ONE_PAGE={'/':'','/about/':'#cat-know','/first-visit/':'#cat-know','/space/':'#cat-know','/beginner/':'#cat-book','/courses/':'#cat-course','/menu/':'#menu'};
+const ONE_PAGE={'/':'','/about/':'#about','/first-visit/':'#about','/space/':'#space','/beginner/':'#notice','/courses/':'#cat-course','/menu/':'#services'};
 function render(){
   const path=normalizedPath();
-  if(Object.prototype.hasOwnProperty.call(ONE_PAGE,path)&&!document.querySelector('[data-site-header]')){location.replace(`${B}/${ONE_PAGE[path]||location.hash}`);return;}
+  if(Object.prototype.hasOwnProperty.call(ONE_PAGE,path)&&!document.querySelector('#google-reviews')){location.replace(`${B}/${ONE_PAGE[path]||location.hash}`);return;}
   syncHeader(path);
   if(path==='/')app.innerHTML=home();
   else if(path==='/beginner/')app.innerHTML=beginner();

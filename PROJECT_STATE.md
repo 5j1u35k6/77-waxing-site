@@ -47,16 +47,11 @@
 
 ## 首頁（單頁式，2026-12-08 起）
 
-- 首頁 `/` 為單頁式網站，版面與文案以使用者提供的「77waxing 沉浸式預覽」設計稿為準；檔案為 `index.html`、`assets/site.css`、`assets/site.js`。所有可見文案依設計稿原文，不自行改寫或新增。
-- 章節順序：Hero → `01 認識 77`（#cat-know：品牌故事、500+／200+、關於環境、Google 評論截圖、客人怎麼說）→ `02 服務與價目`（#cat-svc：#services 服務項目、#menu 服務價目）→ `03 預約與交通`（#cat-book：#notes 預約須知、#qa 服務 Q&A、#access 如何前往、準備好了嗎）→ 教學課程（#cat-course）→ footer。
-- 頂部選單：`認識77 → 服務價目 → 預約交通 → 教學課程 → 77select`，右側 `LINE 預約`（@517qsogs）；手機與平板改為全螢幕選單，各項顯示副標。預約入口全部使用 LINE。
-- 「客人怎麼說」使用店家專屬 Featurable Google 評論元件（`assets/home-reviews.js`，掛載點 `[data-home-recommend-slot]`）；不放示範評論或其他商家評論。
-- 「服務 Q&A」使用 16 支 @77waxing Instagram Reel（`assets/home-qa-videos.js`，順序同店家提供），橫向滑動；iframe 預設 `pointer-events:none` 並裁切成 9:16，點播放鈕後才可操作該支影片，並提供「在 Instagram 開啟」。
-- 服務項目卡片、「了解更多」彈窗與服務價目分頁，都由唯一 renderer `assets/catalog-dynamic.js` 依 `services/catalog-main` 產生（`syncHomeCards`／`syncHomePrices`／`openHomeService`）；女性／男士卡片保留粵語介紹。
-- 「關於環境」7 張照片、Google 評論截圖 4 張、課程橫幅放在 `assets/home/`：`t-door.jpg`、`t-sofa.jpg`、`t-sink.jpg`、`t-shower.jpg`、`t-wax.jpg`、`t-skin.jpg`、`t-speaker.jpg`、`rv-1.jpg`～`rv-4.jpg`、`course-hero.jpg`。缺圖時環境導覽顯示編號底圖、評論截圖區隱藏、課程區使用深色底。
-- 「77 小幫手」常見問題答案只取自預約須知／熱蠟小提醒／如何前往的既有文字。
-- 響應式：mobile first，斷點 600px（平板）與 900px（桌機）；任何寬度不得出現水平捲動。手機底部固定 `LINE 預約` 按鈕，在 Hero 範圍內隱藏。
-- 舊網址 `/about/`、`/first-visit/`、`/space/` → `#cat-know`；`/beginner/` → `#cat-book`；`/menu/` → `#menu`；`/courses/` → `#cat-course`（`index.html` 處理 `?p=`，`assets/pages.js` 在服務頁內點回這些網址時整頁導向首頁）。`/services/*/` 服務頁與 `/booking/` 線上預約頁維持原狀。
+- 首頁 `index.html` 整頁直接採用店家的 artifact「77waxing 沉浸式預覽」（claude.ai/artifact/QdUHR8LAFQBeU9C2qkweWc）原始 HTML／CSS／JS，版面、文案、服務介紹、價目與 77 小幫手內容都以該稿為準；之後店家更新 artifact 時，以新版整頁替換。
+- 圖片放在 `assets/home/`（與 artifact 同檔名），HTML／CSS 內以 `/77-waxing-site/assets/home/` 絕對路徑引用。
+- 稿中兩個預留位置已接上：「客人怎麼說」`#google-reviews` 使用店家專屬 Featurable Google 評論元件（`assets/home-reviews.js`，掛載點 `[data-home-recommend-slot]`）；「服務 Q&A」`#ig-videos` 使用 16 支 @77waxing Instagram Reel（`assets/home-qa-videos.js`，可左右滑動，點播放鈕才可操作該支影片）。
+- 與稿不同之處只有：正式網站標題、favicon、Google 網站驗證、舊網址轉址腳本、上述兩個掛載點及其樣式。
+- 舊網址 `/about/`、`/first-visit/` → `#about`；`/space/` → `#space`；`/beginner/` → `#notice`；`/menu/` → `#services`；`/courses/` → `#cat-course`。`/services/*/` 服務頁與 `/booking/` 線上預約頁維持原狀。
 
 ## 首頁動畫
 
