@@ -88,6 +88,7 @@
 3. 不恢復已移除的 demo、legacy、preview、Next.js/server 相容程式。
 4. 每次更新後至少檢查 JavaScript syntax、靜態資產引用與 GitHub Pages deploy。
 5. 新增不可回歸需求時，更新本檔，只寫「目前狀態」，不堆疊舊版本歷史。
+6. 發布方式（店家 2026-12-08 指示）：修改完成並通過檢查後，直接合併進 `main` 讓正式網站（GitHub Pages）更新，不需等店家手動合併。
 
 ## 介面用語
 
