@@ -260,6 +260,7 @@ async function bindLine() {
     authorizeUrl.searchParams.set("state", state);
     authorizeUrl.searchParams.set("scope", "openid profile");
     authorizeUrl.searchParams.set("nonce", nonce);
+    authorizeUrl.searchParams.set("bot_prompt", "aggressive");
     location.assign(authorizeUrl.href);
   } catch (error) {
     console.error("LINE account binding failed", error);

@@ -54,6 +54,7 @@ function lineLoginStart_(e) {
     state,
     scope:'openid profile',
     nonce,
+    bot_prompt:'aggressive',
   };
   const authorizeUrl = LINE_AUTHORIZE_URL + '?' + formEncode_(params);
   return htmlRedirect_(authorizeUrl, '正在前往 LINE 登入…');

@@ -281,6 +281,7 @@ async function beginLineLogin() {
   authorizeUrl.searchParams.set("state", state);
   authorizeUrl.searchParams.set("scope", "openid profile");
   authorizeUrl.searchParams.set("nonce", nonce);
+  authorizeUrl.searchParams.set("bot_prompt", "aggressive");
   location.assign(authorizeUrl.href);
 }
 

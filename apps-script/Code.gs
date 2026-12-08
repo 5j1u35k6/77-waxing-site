@@ -130,7 +130,9 @@ function handleBookingPost_(payload) {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty(key) === '1') return json_({ ok:true, duplicate:true, version:SCRIPT_VERSION });
 
-  const sent = sendForStatus_(booking, settings, key);
+  const emailSent = sendForStatus_(booking, settings, key);
+  const lineSent = typeof lineNotifyBooking_ === 'function' ? lineNotifyBooking_(booking, settings, key) : false;
+  const sent = emailSent || lineSent;
   if (sent) props.setProperty(key, '1');
   console.log(JSON.stringify({ event: 'email_result', bookingId, status: booking.status, sent }));
   return json_({ ok:true, sent, status:booking.status, version:SCRIPT_VERSION });

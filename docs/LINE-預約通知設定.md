@@ -45,21 +45,22 @@
      - 也可以請工程端協助查詢。
 3. 儲存。完成後告訴工程端「LINE 屬性已設定」。
 
-## 5. 工程端接上程式（完成第 1–4 步後進行）
+## 5. 程式（已完成，2026-12-08）
 
-工程端會做這幾件事：
-
-- **Apps Script**：讀取預約的 `ownerUid`，再到 `memberProfiles/{ownerUid}` 取得顧客的 LINE userId。
-  - 依預約狀態，呼叫 `https://api.line.me/v2/bot/message/push` 發送通知：已收到、已確認、請付定金、取消／改期。
-  - 店家則收到「新預約待確認」通知。
-- **登入網址**：加上 `bot_prompt=aggressive`。
-- **預約頁**：顧客如果沒有用 LINE 登入，送出前提示「用 LINE 登入並加好友，才能收到預約通知」。
-- 沒有綁定 LINE 的顧客不會收到推播，店家在後台會看到「LINE 綁定：—」，可以改用電話聯絡。
+- `apps-script/LineNotify.gs`：依預約狀態推播 LINE。
+  - 顧客會收到：已收到、待付定金、已確認、無法安排。
+  - 店家會收到：新預約待確認。
+  - 顧客的 LINE userId：LINE 登入的會員從 uid（`line_<userId>`）取得；與 Google 合併的會員從 `memberProfiles` 讀取。
+  - 推播失敗不影響 Email，也不影響預約。
+  - 同一筆預約、同一狀態只會送一次。
+- LINE 登入網址加上 `bot_prompt=aggressive`。第 3 步連結官方帳號後，顧客登入時會看到「加入好友」。
+- 指令碼屬性超過 50 筆時，Apps Script 設定頁會變成唯讀。這時改用暫時的 `setupLineNotify()` 程式寫入屬性，寫完就刪掉那個檔案。
 
 ## 6. 重新部署 Apps Script
 
-1. Apps Script 右上「部署」→「管理部署作業」→ 選目前的網頁應用程式 → 鉛筆圖示 → 版本選「新版本」→「部署」。
-2. 網址不會改變，網站不用改設定。
+1. 在 Apps Script 新增檔案 `LineNotify.gs`，貼上 repo 裡 `apps-script/LineNotify.gs` 的內容；`Code.gs`、`LineAuth.gs` 也換成最新版本。
+2. Apps Script 右上「部署」→「管理部署作業」→ 選目前的網頁應用程式 → 鉛筆圖示 → 版本選「新版本」→「部署」。
+3. 網址不會改變，網站不用改設定。
 
 ## 7. 測試
 

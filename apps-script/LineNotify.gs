@@ -1,0 +1,110 @@
+// 預約的 LINE 官方帳號通知（2026-12-08 起取代顧客 Email）。
+// 需要的指令碼屬性：
+//   LINE_CHANNEL_ACCESS_TOKEN：Messaging API 的長期 Channel access token
+//   LINE_STORE_USER_ID：店家自己的 LINE userId（接收「新預約待確認」，可留空）
+// 顧客必須用 LINE 登入網站，並加入官方帳號好友，才收得到推播。
+const LINE_PUSH_URL = 'https://api.line.me/v2/bot/message/push';
+const LINE_USER_ID_PATTERN = /^U[0-9a-f]{32}$/;
+
+function lineNotifyBooking_(b, s, dispatchKey) {
+  let sent = false;
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
+    if (!token) return false;
+    const status = String(b.status || '');
+    const storeUserId = String(props.getProperty('LINE_STORE_USER_ID') || '').trim();
+    if (status === 'pending_confirmation' && LINE_USER_ID_PATTERN.test(storeUserId)) {
+      if (lineNotice_(dispatchKey, 'line-store', storeUserId, lineStoreText_(b), token)) sent = true;
+    }
+    const text = lineCustomerText_(b, s);
+    const customerUserId = text ? lineCustomerUserId_(b) : '';
+    if (text && customerUserId) {
+      if (lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token)) sent = true;
+    }
+  } catch (error) {
+    console.error(JSON.stringify({ event:'line_notify_error', status:b && b.status, message:String(error && error.message || error) }));
+  }
+  return sent;
+}
+
+// LINE 登入的會員 uid 是 line_<userId>；與 Google 帳號合併的會員則從 memberProfiles 讀取。
+function lineCustomerUserId_(b) {
+  const ownerUid = String(b.ownerUid || '').trim();
+  if (!ownerUid) return '';
+  const fromUid = ownerUid.indexOf('line_') === 0 ? ownerUid.slice(5) : '';
+  if (LINE_USER_ID_PATTERN.test(fromUid)) return fromUid;
+  try {
+    const profile = identityAdminGetDoc_('memberProfiles', ownerUid) || {};
+    const candidate = String(profile.lineUserId || profile.lineId || '').trim();
+    return LINE_USER_ID_PATTERN.test(candidate) ? candidate : '';
+  } catch (error) {
+    console.warn(JSON.stringify({ event:'line_profile_unavailable', message:String(error && error.message || error) }));
+    return '';
+  }
+}
+
+function lineBookingLines_(b) {
+  return [
+    `日期：${displayDate_(b.preferredDate)}`,
+    `時間：${serviceRange_(b)}`,
+    `項目：${String(b.serviceName || '—').replace(/撥筋/g, '鬆筋')}`,
+  ].join('\n');
+}
+
+function lineCustomerText_(b, s) {
+  const name = String(b.customerName || '').trim() || '你';
+  const status = String(b.status || '');
+  const care = `施作前注意事項：${WEBSITE_URL}services/`;
+  if (status === 'pending_confirmation') {
+    return `${name} 您好，已收到你的預約需求！\n\n${lineBookingLines_(b)}\n\n77waxing 確認後會再傳 LINE 通知你。若需要調整，直接在這裡回覆訊息就可以了。\n\n${care}`;
+  }
+  if (status === 'pending_payment') {
+    const amount = b.depositAmount ? `NT$${b.depositAmount}` : 'NT$—';
+    const qr = s && s.depositQrUrl ? `\n付款 QR Code：${s.depositQrUrl}` : '';
+    return `${name} 您好，你的預約可以安排，請完成定金付款。\n\n${lineBookingLines_(b)}\n\n定金：${amount}${qr}\n\n${care}`;
+  }
+  if (status === 'confirmed') {
+    const deposit = b.paymentStatus === 'paid' ? '已收到你的定金。' : b.depositRequired === false ? '這次不需要付定金。' : '如有付款相關問題，請直接回覆訊息。';
+    return `${name} 您好，你的預約已確認！${deposit}\n\n${lineBookingLines_(b)}\n\n${care}\n\n好期待到時見到你呀 ♡`;
+  }
+  if (status === 'cancelled' && b.rejectionReasonCode) {
+    return `${name} 您好，${rejectionText_(b)}\n\n${lineBookingLines_(b)}\n\n如有需要，直接在這裡回覆訊息就可以了。`;
+  }
+  return '';
+}
+
+function lineStoreText_(b) {
+  return `新預約待確認\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/`;
+}
+
+// 與 sendNotice_ 相同的去重方式：同一筆預約、同一狀態、同一對象只送一次。
+function lineNotice_(dispatchKey, audience, to, text, token) {
+  const props = PropertiesService.getScriptProperties();
+  const key = dispatchKey ? `${dispatchKey}:recipient:${audience}` : '';
+  if (key && props.getProperty(key) === '1') return false;
+  const response = UrlFetchApp.fetch(LINE_PUSH_URL, {
+    method:'post',
+    contentType:'application/json',
+    headers:{ Authorization:'Bearer ' + token },
+    payload:JSON.stringify({ to, messages:[{ type:'text', text:String(text).slice(0, 4900) }] }),
+    muteHttpExceptions:true,
+  });
+  const code = response.getResponseCode();
+  if (code !== 200) {
+    console.warn(JSON.stringify({ event:'line_push_failed', audience, code, body:response.getContentText().slice(0, 300) }));
+    return false;
+  }
+  if (key) props.setProperty(key, '1');
+  return true;
+}
+
+// 在 Apps Script 編輯器手動執行：傳一則測試訊息給店家（需先設定 LINE_STORE_USER_ID）。
+function testLineStoreMessage() {
+  const props = PropertiesService.getScriptProperties();
+  const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
+  const to = String(props.getProperty('LINE_STORE_USER_ID') || '').trim();
+  if (!token) throw new Error('尚未設定 LINE_CHANNEL_ACCESS_TOKEN');
+  if (!LINE_USER_ID_PATTERN.test(to)) throw new Error('尚未設定正確的 LINE_STORE_USER_ID');
+  console.log(lineNotice_('', 'test', to, '77waxing 預約通知測試成功 ✓', token) ? '已送出測試訊息' : '送出失敗，請看上方記錄');
+}
