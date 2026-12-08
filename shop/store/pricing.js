@@ -29,23 +29,15 @@ export function unitPriceTWD(variant, qty = 1) {
   return base;
 }
 
-// 每個規格可以累積幾點贈品點數：
-// 後台「前台內容」設定的 store.giftPoints[規格 id] 優先；
-// 組合商品＝裡面每個單品的點數加總（例如含 2 瓶正裝＋1 個試用瓶 → 2 點），需要 productOf(productId) 查單品；
-// 組合還沒設定內容時依組合價格換算；其他依價格換算（NT$1,380 = 1 點，試用瓶為 0）。
+// 每個規格可以得到幾點贈品點數（點數只限當次訂單選贈品用完，不累積到下次）：
+// 只有購買正貨（單品正裝）才有點數；組合一律 0 點（組合已是優惠價），試用瓶依價格換算也是 0 點。
+// 後台「前台編輯」設定的 store.giftPoints[規格 id] 可以覆寫單品的點數；其他依價格換算（NT$1,380 = 1 點）。
+// productOf 參數保留給舊呼叫端，不再使用。
 export function variantGiftPoints(product = {}, variant = {}, pointPrice = DEFAULT_POINT_PRICE, productOf = null) {
+  if (product.store?.bundle) return 0;
   const custom = product.store?.giftPoints?.[variant.id];
   if (custom !== undefined && custom !== null && custom !== "") return int(custom);
-  const byPrice = Math.round(int(variant.priceTWD) / Math.max(1, int(pointPrice) || DEFAULT_POINT_PRICE));
-  if (!product.store?.bundle) return byPrice;
-  const parts = bundleParts(product, variant.id).filter((row) => !(row.productId === product.id && row.variantId === variant.id));
-  if (!parts.length || typeof productOf !== "function") return byPrice;
-  return parts.reduce((sum, row) => {
-    const part = productOf(row.productId);
-    if (!part || part.store?.bundle) return sum;
-    const partVariant = normalizeVariants(part).find((x) => x.id === row.variantId);
-    return partVariant ? sum + variantGiftPoints(part, partVariant, pointPrice) * row.qty : sum;
-  }, 0);
+  return Math.round(int(variant.priceTWD) / Math.max(1, int(pointPrice) || DEFAULT_POINT_PRICE));
 }
 
 // 組合商品：store.components[規格 id] = [{ productId, variantId, qty }]。

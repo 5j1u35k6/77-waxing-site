@@ -3,7 +3,7 @@ import { getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app
 import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { addDoc, collection, doc, getDoc, getFirestore, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
-import { bundleParts, giftPointCheck } from "./store/pricing.js?v=20261202-points1";
+import { bundleParts, giftPointCheck } from "./store/pricing.js?v=20261208-rwd1";
 
 const ADMIN_APP_NAME = "77waxing-shop-admin";
 const DEFAULT_EMAIL_URL = "https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec";

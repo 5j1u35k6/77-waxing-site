@@ -9,8 +9,8 @@ import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, setDoc, wh
 import { getPublicFirebase } from "../../assets/public-firebase.js?v=20261026-audit1";
 import { firebaseConfig } from "../../assets/firebase-config.js?v=20261026-audit1";
 import { DETAILS } from "./details.js?v=20261201-store1";
-import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261202-points1";
-import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unitPriceTWD, variantGiftPoints } from "./pricing.js?v=20261202-points1";
+import { FAQ, GIFTS, IMG, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS, UPSELL_DEFAULT } from "./catalog.js?v=20261208-rwd1";
+import { bundleParts, int, normalizeVariants, partsStock, promotionPricing, unitPriceTWD, variantGiftPoints } from "./pricing.js?v=20261208-rwd1";
 
 const CART_KEY = "77select_cart_v4";
 const GIFT_KEY = "77select-giftpick";
@@ -138,7 +138,7 @@ function buildCatalog(fsProducts) {
         productId: fp.id, variantId: v.id, raw: v, capacity: shownCapacity || v.capacity || "",
         spec,
         price: v.priceTWD, stock: parts.length ? partsStock(parts, stockOf) : v.stock, img: dv?.img || s.variantImages?.[v.id] || "", pairImg: dv?.pairImg || "",
-        slide: dv?.slide ?? null, points: variantGiftPoints(fp, v, pointPrice, productOf), orderable: true,
+        slide: dv?.slide ?? null, points: variantGiftPoints({ ...fp, store: { ...s, bundle: Boolean(s.bundle ?? def.bundle) } }, v, pointPrice, productOf), orderable: true,
         order: dv ? def.variants.indexOf(dv) : 100 + fv.indexOf(v),
       };
     }).sort((a, b) => a.order - b.order);
@@ -169,7 +169,7 @@ function buildCatalog(fsProducts) {
         slug, productId: "", name: def.name, catLabel: def.catLabel, cats: def.cats, tags: def.tags || [], badge: def.badge || "", hot: def.hot || "",
         bundle: Boolean(def.bundle), gift: def.gift || "", original: int(def.original), detailHtml: DETAILS[slug] || "", pairs: null,
         cardImg: def.cardImg || "", cardCover: Boolean(def.cardCover), cardTop: Boolean(def.cardTop), slides: def.slides.map((x) => ({ ...x })), sort: def.sort ?? 900,
-        variants: def.variants.map((v, i) => ({ productId: "", variantId: v.key || `v${i}`, spec: v.spec, price: v.price, stock: 0, img: v.img, pairImg: v.pairImg || "", slide: v.slide, points: v.points, orderable: false, order: i })),
+        variants: def.variants.map((v, i) => ({ productId: "", variantId: v.key || `v${i}`, spec: v.spec, price: v.price, stock: 0, img: v.img, pairImg: v.pairImg || "", slide: v.slide, points: def.bundle ? 0 : v.points, orderable: false, order: i })),
       });
     }
   }
@@ -192,6 +192,27 @@ function priceLabel(p) {
 }
 function variantImg(v, p) {
   return v.img || p.slides[v.slide ?? 0]?.src || p.slides[0]?.src || cardImage(p);
+}
+
+/* ---------------- 前台編輯模式的掛勾 ---------------- */
+// 管理員在前台直接編輯（store-edit.js）：文字標上 data-ed 路徑，渲染完通知編輯器重新掛上編輯工具。
+let editing = false;
+const renderHooks = new Set();
+function afterRender(kind) { renderHooks.forEach((fn) => { try { fn(kind); } catch (error) { console.error(error); } }); }
+function edit(node, path, placeholder = "") {
+  if (editing) { node.dataset.ed = path; if (placeholder) node.dataset.edPh = placeholder; }
+  return node;
+}
+// 客人照片：可以是網址、站內預設圖，或後台上傳到 shopSettings/rvphoto-* 的圖片。
+const photoDocs = new Map();
+function photoSource(src) {
+  const key = String(src || "");
+  if (!/^rvphoto-[\w-]+$/.test(key)) return Promise.resolve(key);
+  if (!photoDocs.has(key)) photoDocs.set(key, fetchJson(`${DB_URL}/shopSettings/${encodeURIComponent(key)}`).then((d) => (d?.fields ? fsFields(d.fields).dataUrl || "" : "")));
+  return photoDocs.get(key);
+}
+function setPhoto(img, src) {
+  photoSource(src).then((url) => { if (url) img.src = url; else img.remove(); });
 }
 
 /* ---------------- toast ---------------- */
@@ -316,6 +337,13 @@ function trimPick(earned) {
   store(GIFT_KEY, pick);
 }
 const giftsOn = () => SF.giftsEnabled !== false;
+// 還能選、但還沒選的點數（有贈品點數夠、也還有庫存才算；都選不了的零頭不會擋結帳）。
+function pointsLeftToPick(pr) {
+  if (!giftsOn() || !pr.earned) return 0;
+  const gifts = giftList();
+  const left = pr.earned - usedPoints(gifts);
+  return left > 0 && gifts.some((g) => g.points <= left && g.stock > int(pick[g.id])) ? left : 0;
+}
 function pickedGifts() {
   const gifts = giftList();
   return gifts.filter((g) => int(pick[g.id]) > 0).map((g) => ({ ...g, qty: int(pick[g.id]) }));
@@ -409,7 +437,7 @@ function fallbackDetail(p) {
   return frag;
 }
 function contentsBlock(p) {
-  const f = document.createDocumentFragment();
+  const f = el("div", "auto-keys"); f.dataset.auto = "1";
   f.append(el("h2", null, "商品內容"));
   const ul = el("ul", "keys");
   p.variants.forEach((v) => { const li = el("li", null, p.name + " "); li.append(el("span", null, `${v.spec.replace("｜", " ")}・${money(v.price)}`)); ul.append(li); });
@@ -466,6 +494,7 @@ async function renderProduct(slug) {
   slide = 0; go(0);
   showVariant(P.variants.findIndex((v) => v.orderable && v.stock > 0) >= 0 ? P.variants.findIndex((v) => v.orderable && v.stock > 0) : 0);
   document.title = "77select｜" + P.name;
+  afterRender("product");
   return true;
 }
 document.querySelector(".prev").addEventListener("click", () => go(slide - 1));
@@ -538,57 +567,66 @@ function renderStars() {
   row.innerHTML = "";
   row.removeAttribute("aria-busy");
   const stars = Array.isArray(SF.stars) && SF.stars.length ? SF.stars : STARS;
-  stars.forEach((st) => {
+  row.dataset.edList = "stars";
+  stars.forEach((st, idx) => {
     const p = catalog.bySlug.get(st.slug);
     if (!p) return;
-    const a = el("a", "star " + (row.children.length ? "sm" : "big")); a.href = "#" + p.slug;
+    const a = el("a", "star " + (row.children.length ? "sm" : "big")); a.href = "#" + p.slug; a.dataset.edI = idx;
     const im = el("span", "star-img"); const i = el("img"); i.src = p.slides[0]?.src || cardImage(p); i.alt = ""; im.append(i);
     const tx = el("span", "star-tx");
-    tx.append(el("span", "star-rank", st.rank || p.catLabel), el("b", null, p.name), el("span", "star-why", st.why || p.badge || ""));
+    tx.append(edit(el("span", "star-rank", st.rank || p.catLabel), `stars.${idx}.rank`), el("b", null, p.name), edit(el("span", "star-why", st.why || p.badge || ""), `stars.${idx}.why`));
     tx.append(el("span", "star-price", priceLabel(p)));
     const base = p.variants[0]?.price || 0;
-    if (st.save) tx.append(el("span", "star-why", st.save));
-    else if (p.original > base) tx.append(el("span", "star-why", `原價 ${money(p.original)}，省 ${money(p.original - base)}`));
+    if (st.save || editing) tx.append(edit(el("span", "star-why", st.save || ""), `stars.${idx}.save`, p.original > base ? `留白會顯示：原價 ${money(p.original)}，省 ${money(p.original - base)}` : "優惠說明（可留白）"));
+    if (!st.save && p.original > base) tx.append(el("span", "star-why" + (editing ? " ed-auto" : ""), `原價 ${money(p.original)}，省 ${money(p.original - base)}`));
     tx.append(el("span", "star-go", p.variants.some((v) => v.orderable) ? "看看 →" : "即將開賣 →"));
     a.append(im, tx);
     row.append(a);
   });
-  $("stars").hidden = !row.children.length;
+  $("stars").hidden = !row.children.length && !editing;
 }
 function renderReviews() {
   const list = Array.isArray(SF.reviews) && SF.reviews.length ? SF.reviews : REVIEWS;
   const photos = Array.isArray(SF.reviewPhotos) && SF.reviewPhotos.length ? SF.reviewPhotos : REVIEW_PHOTOS;
-  const row = $("rv-row"); row.innerHTML = "";
-  list.forEach((r) => {
+  const row = $("rv-row"); row.innerHTML = ""; row.dataset.edList = "reviews";
+  list.forEach((r, idx) => {
     if (!r?.text) return;
-    const c = el("figure", "rv"); c.style.margin = "0";
-    c.append(el("q", null, r.text));
+    const c = el("figure", "rv"); c.style.margin = "0"; c.dataset.edI = idx;
+    c.append(edit(el("q", null, r.text), `reviews.${idx}.text`));
     const m = el("figcaption", "rv-meta"), w = el("span", "rv-who");
-    w.append(el("i", null, "♡"), el("span", null, r.name || "客人"));
+    w.append(el("i", null, "♡"), edit(el("span", null, r.name || "客人"), `reviews.${idx}.name`));
     m.append(w);
     const p = r.prod && catalog.bySlug.get(r.prod);
     if (p) { const a = el("a", "rv-prod", p.name); a.href = "#" + p.slug; m.append(a); }
     c.append(m); row.append(c);
   });
-  const gal = $("rv-gal"); gal.innerHTML = "";
-  photos.forEach((src) => { const im = el("img"); im.src = src; im.alt = "客人帶回家的 77select 保養品"; im.loading = "lazy"; gal.append(im); });
-  $("reviews").hidden = !row.children.length && !gal.children.length;
+  const gal = $("rv-gal"); gal.innerHTML = ""; gal.dataset.edList = "reviewPhotos";
+  photos.forEach((src, idx) => {
+    const im = el("img"); im.alt = "客人帶回家的 77select 保養品"; im.loading = "lazy"; im.dataset.edI = idx;
+    setPhoto(im, src);
+    gal.append(im);
+  });
+  $("reviews").hidden = !row.children.length && !gal.children.length && !editing;
 }
 function renderFaq() {
   const list = Array.isArray(SF.faq) && SF.faq.length ? SF.faq : FAQ;
   const box = $("faq-list"); box.innerHTML = "";
+  box.dataset.edList = "faq";
   let group = null;
-  list.forEach((f) => {
+  list.forEach((f, idx) => {
     if (!f?.q) return;
-    if (f.group && f.group !== group) { group = f.group; box.append(el("h3", "faq-g", group)); }
-    const d = el("details"); const s = el("summary", null, f.q); const p = el("p");
+    if (f.group && f.group !== group) { group = f.group; box.append(edit(el("h3", "faq-g", group), `faqGroup.${idx}`)); }
+    const d = el("details"); d.dataset.edI = idx; const s = edit(el("summary", null, f.q), `faq.${idx}.q`); const p = el("p");
     p.append(safeHtml(String(f.a || "").replace(/\n/g, "<br>")));
+    if (editing) { p.dataset.ed = `faq.${idx}.a`; p.dataset.edRich = "1"; }
     d.append(s, p); box.append(d);
   });
 }
 function applyCopy() {
   const about = settings.homeContent?.about;
   if (SF.motto) $("motto").textContent = SF.motto;
+  if (SF.heroEn) $("hero-en").textContent = SF.heroEn;
+  if (SF.heroZh) $("hero-zh").textContent = SF.heroZh;
   if (typeof about === "string" && about.trim()) {
     const [title, ...rest] = about.trim().split(/\n{2,}/);
     if (title && rest.length) { $("about-title").textContent = title.trim(); $("about-text").textContent = rest.join("\n").replace(/\n/g, ""); }
@@ -644,7 +682,7 @@ function progress(box, pr) {
     box.append(p3);
   }
   if (giftsOn() && pr.adjustments.length) box.append(el("p", null, "已套用優惠活動，這筆訂單不另外累積贈品點數"));
-  else if (giftsOn() && !pr.earned) box.append(el("p", null, "買 1 瓶正裝就能選贈品，買越多送越多（組合依裡面的正裝瓶數算點，試用瓶不算）"));
+  else if (giftsOn() && !pr.earned) box.append(el("p", null, "買 1 瓶正裝就能選贈品，買越多送越多（只有正裝單品有點數，組合和試用瓶不算）"));
   pr.adjustments.forEach((a) => box.append(el("p", "ok", `✓ 已套用「${a.title}」${a.setCount > 1 ? " × " + a.setCount : ""}，折 ${money(a.amount)}`)));
   pr.gifts.forEach((g) => box.append(el("p", "ok", `✓ 活動贈品：${g.name}${g.capacity ? " " + g.capacity : ""} × ${g.quantity}`)));
   pr.rows.filter((r) => r.row.p.bundle && r.row.p.gift).forEach((r) => box.append(el("p", "ok", `✓ ${r.row.p.name}：送 ${r.row.p.gift}${r.qty > 1 ? " × " + r.qty : ""}`)));
@@ -663,7 +701,7 @@ function upsell() {
   (Array.isArray(SF.upsell) && SF.upsell.length ? SF.upsell.map((x) => [x.slug, int(x.v), x.why]) : UPSELL_DEFAULT).forEach(push);
   if (!list.length) return null;
   const box = el("div", "upsell");
-  box.append(el("h3", null, "順便帶一瓶？"), el("p", null, "77 推薦和你購物車裡的商品一起用" + (giftsOn() ? "，每多 1 瓶正裝就多 1 點贈品" : "")));
+  box.append(el("h3", null, "順便帶一瓶？"), el("p", null, "77 推薦和你購物車裡的商品一起用" + (giftsOn() ? "，每多 1 瓶正裝單品就多 1 點贈品" : "")));
   list.slice(0, 2).forEach(([p, v, why]) => {
     const r = el("div", "us-row"), im = el("img"); im.src = v.pairImg || variantImg(v, p); im.alt = "";
     const t = el("div"), b = el("b"), a = el("a", null, p.name); a.href = "#" + p.slug; a.style.color = "inherit"; a.style.textDecoration = "none"; a.addEventListener("click", closeSheet); b.append(a);
@@ -678,7 +716,7 @@ function giftPicker(pr) {
   const gifts = giftList();
   const left = pr.earned - usedPoints(gifts), box = el("div", "gp");
   const hd = el("div", "gp-hd"); hd.append(el("b", null, "🎁 選擇贈品"), el("span", "gp-pts", `共 ${pr.earned} 點・還剩 ${left} 點`));
-  box.append(hd, el("p", null, "每買 1 瓶正裝累積 1 點，點數可以自由搭配。沒選完的點數，77 會幫你隨機搭配。"));
+  box.append(hd, el("p", null, "每買 1 瓶正裝單品得 1 點（組合、試用瓶不計），點數可以自由搭配。"), el("p", "gp-rule", "點數限這次訂單使用完畢，不會累積到下次，請在結帳前選完。"));
   [...new Set(gifts.map((g) => g.points))].sort((a, b) => a - b).forEach((pt) => {
     box.append(el("div", "gp-tier", pt + " 點"));
     gifts.filter((g) => g.points === pt).forEach((g) => {
@@ -740,8 +778,13 @@ function renderCart() {
     const gp = giftPicker(pr); if (gp) body.append(gp);
   }
   const goBtn = el("button", "line-btn", "去結帳"); goBtn.type = "button"; goBtn.id = "checkout-open";
-  goBtn.addEventListener("click", () => step(1));
-  body.append(tot, goBtn);
+  const warn = el("p", "err gp-warn"); warn.setAttribute("role", "alert");
+  goBtn.addEventListener("click", () => {
+    const left = pointsLeftToPick(pricing());
+    if (left > 0) { warn.textContent = `還有 ${left} 點可以選贈品。點數限這次訂單使用完畢，不會保留到下次，請先選完再結帳。`; body.querySelector(".gp")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    step(1);
+  });
+  body.append(tot, warn, goBtn);
 }
 
 /* ---------------- checkout ---------------- */
@@ -799,8 +842,6 @@ function renderSum() {
   pr.gifts.forEach((g) => row(`贈品：${g.name}${g.capacity ? " " + g.capacity : ""} × ${g.quantity}`, "免費"));
   if (giftsOn()) {
     pickedGifts().forEach((g) => row(`贈品：${g.name}${g.size ? " " + g.size : ""} × ${g.qty}`, "免費"));
-    const left = pr.earned - usedPoints();
-    if (left > 0) row("還沒選的贈品點數（77 幫你搭配）", left + " 點");
   }
   row("運費", fee === 0 && o.confirmFee && o.free && pr.total < o.free ? "77 會再確認" : fee === 0 ? "免運" : money(fee));
   row("應付總計", money(pr.total + fee), "grand");
@@ -812,8 +853,7 @@ function lineMessage(orderNo, pr, o, fee, info) {
     ...pr.gifts.map((g) => `・贈品：${g.name} × ${g.quantity}`),
     ...(giftsOn() ? pickedGifts().map((g) => `・贈品：${g.name}${g.size ? " " + g.size : ""} × ${g.qty}`) : []),
   ];
-  const left = giftsOn() ? pr.earned - usedPoints() : 0;
-  return `【77select 網站訂單 ${orderNo}】\n${lines.join("\n")}${gifts.length ? "\n" + gifts.join("\n") : ""}${left > 0 ? `\n・還有 ${left} 點贈品沒選，請 77 幫我搭配` : ""}`
+  return `【77select 網站訂單 ${orderNo}】\n${lines.join("\n")}${gifts.length ? "\n" + gifts.join("\n") : ""}`
     + `${pr.discountTotal ? `\n\n優惠折抵：−${money(pr.discountTotal)}` : "\n"}\n商品小計：${money(pr.total)}\n運費：${fee ? money(fee) : "免運"}\n應付總計：${money(pr.total + fee)}`
     + `\n付款方式：${info.pay === "pickup_cash" ? "自取付現" : "銀行匯款（匯款後回傳帳號末五碼）"}\n\n姓名：${info.name}\n手機：${info.phone}\n取貨方式：${o.label}${info.storeInfo ? "\n" + (o.field === "address" ? "地址" : "門市") + "：" + info.storeInfo : ""}`;
 }
@@ -899,8 +939,9 @@ $("checkout-form").addEventListener("submit", async (e) => {
         gifts: pr.gifts.map((x) => ({ promotionId: x.promotionId, promotionTitle: x.promotionTitle, productId: x.productId, variantId: x.variantId, name: x.name, variantName: x.variantName, capacity: x.capacity, quantity: x.quantity })),
       } };
     }
-    const left = giftsOn() ? pr.earned - usedPoints() : 0;
-    const notes = [note, left > 0 ? `還有 ${left} 點贈品沒選，請 77 幫忙搭配` : "", o.confirmFee && fee === 0 && o.free && pr.total < o.free ? "宅配運費待 77 確認" : ""].filter(Boolean).join("\n").slice(0, 1000);
+    const left = pointsLeftToPick(pr);
+    if (left > 0) throw new Error(`還有 ${left} 點贈品沒選。點數限這次訂單使用完畢，請回購物車選好贈品再送出。`);
+    const notes = [note, o.confirmFee && fee === 0 && o.free && pr.total < o.free ? "宅配運費待 77 確認" : ""].filter(Boolean).join("\n").slice(0, 1000);
     const data = {
       ownerUid: currentUser.uid, customerName: name, phone, email, deliveryMethod: o.id, paymentMethod: pay, storeInfo: storeInfo.slice(0, 180),
       shippingFee: fee, items: orderItems, subtotal: pr.total, total: pr.total + fee, status: "pending", inventoryCommitted: false, trackingNumber: null,
@@ -1090,6 +1131,7 @@ function renderAll() {
   renderReviews();
   renderFaq();
   badge();
+  afterRender("home");
 }
 renderFaq();
 badge();
@@ -1105,3 +1147,19 @@ legacyRedirect();
 reconcile();
 renderAll();
 route();
+
+/* ---------------- 前台編輯模式 ---------------- */
+// 網址加上 ?edit 進入；同一個分頁之後都保持編輯模式，直到按「離開編輯」。
+const wantEdit = new URLSearchParams(location.search).has("edit") || sessionStorage.getItem("77select-edit") === "1";
+if (wantEdit) {
+  try { sessionStorage.setItem("77select-edit", "1"); } catch { /* private mode */ }
+  import("./store-edit.js?v=20261208-rwd1").then((m) => m.start({
+    get SF() { return SF; }, get settings() { return settings; }, get catalog() { return catalog; }, get product() { return P; },
+    defaults: { FAQ, REVIEWS, REVIEW_PHOTOS, STARS },
+    setEditing(on) { editing = on; },
+    onRender(fn) { renderHooks.add(fn); },
+    preview(next) { applySettings(next); renderAll(); },
+    async reloadProduct() { await refreshCatalog(); if (P) await renderProduct(P.slug); },
+    photoDocs, photoSource, safeHtml, toast, route, renderAll,
+  })).catch((error) => console.error("77select editor", error));
+}

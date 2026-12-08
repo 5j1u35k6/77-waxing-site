@@ -1,14 +1,15 @@
-// 77select 後台「前台內容」：管理新版前台的明星商品、贈品點數、常見問題、客人好評、
-// 每個商品的前台文字／圖片／搭配，以及建立設計稿裡的組合商品。
+// 77select 後台「前台編輯」：管理商品價格／庫存／規格／圖片／搭配、贈品點數與基本設定，以及建立設計稿裡的組合商品。
+// 首頁文字、常見問題、客人好評與照片改在前台直接編輯（shop/store/store-edit.js，網址加 ?edit）。
 import { getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { collection, doc, getDoc, getFirestore, onSnapshot, runTransaction, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { FAQ, GIFTS, PAIRS, PRODUCTS, REVIEWS, REVIEW_PHOTOS, SETTINGS, STARS } from "./store/catalog.js?v=20261202-points1";
+import { GIFTS, PAIRS, PRODUCTS, SETTINGS } from "./store/catalog.js?v=20261208-rwd1";
 import { DETAILS } from "./store/details.js?v=20261201-store1";
-import { bundleParts, normalizeVariants, partsStock, variantGiftPoints } from "./store/pricing.js?v=20261202-points1";
+import { bundleParts, normalizeVariants, partsStock, variantGiftPoints } from "./store/pricing.js?v=20261208-rwd1";
 
 const APP = "77waxing-shop-admin";
 const SITE = "https://5j1u35k6.github.io/77-waxing-site/shop/";
+const EDIT_URL = "https://5j1u35k6.github.io/77select/?edit";
 let auth, db, products = [], shop = {}, active = false, editing = "", unsubs = [], authVersion = 0, dirty = false;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -112,10 +113,7 @@ function readRows(key) {
 
 /* ---------- sections ---------- */
 const COLS = {
-  stars: [{ f: "slug", label: "商品", type: "select", options: (v) => slugOptions(v) }, { f: "rank", label: "小標（例如：明星組合・早上趕時間）" }, { f: "why", label: "一句話說明", wide: true }, { f: "save", label: "優惠說明（留白會自動顯示原價／省多少）", wide: true }],
   gifts: [{ f: "name", label: "贈品名稱" }, { f: "size", label: "容量" }, { f: "points", label: "需要點數", type: "number" }, { f: "variant", label: "對應庫存規格（接單時扣庫存）", type: "select", options: (v) => variantOptions(v), wide: true }, { f: "img", label: "圖片網址（可留白）", wide: true }],
-  faq: [{ f: "group", label: "分類（例如：訂購、出貨與贈品）" }, { f: "q", label: "問題", wide: true }, { f: "a", label: "回答（可用 <b>粗體</b>、<a href=\"#c-powder\">連結</a>）", type: "textarea", wide: true }],
-  reviews: [{ f: "name", label: "來源（例如：LINE 客人）" }, { f: "prod", label: "相關商品", type: "select", options: (v) => slugOptions(v) }, { f: "text", label: "客人的話", type: "textarea", rows: 2, wide: true }],
   upsell: [{ f: "slug", label: "商品", type: "select", options: (v) => slugOptions(v) }, { f: "v", label: "規格順序（0 = 第一個）", type: "number" }, { f: "why", label: "推薦理由", wide: true }],
   pairs: [{ f: "slug", label: "搭配商品", type: "select", options: (v) => slugOptions(v) }, { f: "v", label: "規格順序（0 = 第一個）", type: "number" }, { f: "why", label: "為什麼一起用", wide: true }],
 };
@@ -129,10 +127,7 @@ function defaultGifts() {
 function currentRows() {
   const s = sf();
   return {
-    stars: Array.isArray(s.stars) && s.stars.length ? s.stars : STARS.map((x) => ({ ...x, save: "" })),
     gifts: Array.isArray(s.gifts) && s.gifts.length ? s.gifts.map((g) => ({ ...g, variant: g.productId ? `${g.productId}::${g.variantId}` : "" })) : defaultGifts(),
-    faq: Array.isArray(s.faq) && s.faq.length ? s.faq : FAQ,
-    reviews: Array.isArray(s.reviews) && s.reviews.length ? s.reviews : REVIEWS,
     upsell: Array.isArray(s.upsell) && s.upsell.length ? s.upsell : [["sunscreen", 0, "每天出門最後一步，怕油膩的人最愛"], ["toner", 0, "熱銷 No.1，所有膚質的第一步"], ["gel", 0, "77 最推薦，0–99 歲都能用"]].map(([slug, v, why]) => ({ slug, v, why })),
   };
 }
@@ -161,7 +156,7 @@ function basicPanel() {
       <div class="field"><label>宅配免運門檻（NT$）</label><input id="sf-freehome" type="number" min="0" value="${num(s.freeHome)}"></div>
       <div class="field"><label>宅配運費（0 = 由 77 在 LINE 確認）</label><input id="sf-homefee" type="number" min="0" value="${num(s.homeFee)}"></div>
       <div></div>
-      ${chk("sf-gifts", s.giftsEnabled !== false, "開放購物車自選贈品（每瓶正裝 1 點）")}
+      ${chk("sf-gifts", s.giftsEnabled !== false, "開放購物車自選贈品（每瓶正裝單品 1 點，組合不計，點數限當次訂單用完）")}
       <div class="field"><label>多少錢算 1 點（預設 1380，大瓶會自動算多點）</label><input id="sf-pointprice" type="number" min="1" value="${num(s.pointPrice) || 1380}"></div>
     </div>
     <p class="sf-help">7-11／全家運費、自取、付款方式在「商店設定」頁籤。</p>
@@ -227,7 +222,7 @@ function editorView(p) {
   slide = Math.min(slide, Math.max(0, imgs.length - 1));
   const tags = Array.isArray(s.tags) && s.tags.length ? s.tags : def.tags || [];
   return `<div class="sfv-edit" data-id="${esc(p.id)}">
-    <div class="sfv-crumb"><button type="button" class="sfv-back" data-back>← 全部商品</button><span>${esc(nameOf(p))}</span><a href="https://5j1u35k6.github.io/77select/#${esc(s.slug || slug)}" target="_blank" rel="noopener">在前台看 ↗</a></div>
+    <div class="sfv-crumb"><button type="button" class="sfv-back" data-back>← 全部商品</button><span>${esc(nameOf(p))}</span><a href="https://5j1u35k6.github.io/77select/?edit#${esc(s.slug || slug)}" target="_blank" rel="noopener">在前台直接改文字 ↗</a></div>
     <div class="sfv-wrap">
       <div class="sfv-left">
         <div class="sfv-stage">${imgs.length ? `<img src="${esc(imgs[slide])}" alt="">` : `<i>還沒有圖片</i>`}
@@ -250,7 +245,7 @@ function editorView(p) {
             <div class="sfv-mini">
               <label ${derived !== null ? "hidden" : ""}>庫存<input data-stock="${esc(v.id)}" type="number" min="0" value="${v.stock}"></label>
               <span class="sfv-derived" data-derived ${derived === null ? "hidden" : ""}>${derived === null ? "" : `可賣 ${derived} 組`}</span>
-              <label>點數<input data-points="${esc(v.id)}" type="number" min="0" value="${esc(s.giftPoints?.[v.id] ?? "")}" placeholder="${auto}"></label>
+              <label data-points-label>點數<input data-points="${esc(v.id)}" type="number" min="0" value="${esc(s.giftPoints?.[v.id] ?? "")}" placeholder="${auto}"></label>
               <label title="2 件以上的單價，0 = 不打折">2 件起單價<input data-bulk="${esc(v.id)}" type="number" min="0" value="${v.bulkMinQty >= 2 ? v.bulkPriceTWD : 0}"></label>
             </div>
             ${raw && raw !== (s.specs?.[v.id] || dv?.spec) ? `<small class="sfv-raw">後台規格：${esc(raw)}</small>` : ""}
@@ -409,22 +404,23 @@ function render() {
   const p = products.find((x) => x.id === editing);
   const tabs = [["products", "商品"], ["home", "首頁內容"], ["basic", "基本設定"]];
   host.innerHTML = `<div class="sf-view sfv">
-    <div class="sfv-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-tab-sf="${k}" aria-selected="${tab === k}">${l}</button>`).join("")}<a class="sfv-open" href="https://5j1u35k6.github.io/77select/" target="_blank" rel="noopener">開啟前台 ↗</a></div>
+    <div class="sfv-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-tab-sf="${k}" aria-selected="${tab === k}">${l}</button>`).join("")}<a class="sfv-open" href="${EDIT_URL}" target="_blank" rel="noopener">在前台直接編輯 ↗</a></div>
     <div data-pane="products" ${tab === "products" ? "" : "hidden"}>${p ? editorView(p) : gridView()}</div>
     <form id="sf-form" class="sf-form">
       <div data-pane="home" ${tab === "home" ? "" : "hidden"} class="sf-form">
-        <details class="panel sf-panel" open><summary><b>關於 77select</b><span>首頁中段的品牌介紹</span></summary><p class="sf-help">第一段是標題，空一行後是內文。留白會用新版設計的文字。</p><div class="field"><textarea id="sf-about" rows="5">${esc(shop.homeContent?.about || "")}</textarea></div></details>
-        ${listPanel("stars", "明星商品", "首頁最上面的推薦", "第一個會放大顯示。商品要先上架才會出現。", true)}
-        ${listPanel("faq", "常見問題", "首頁 Q&A", "同一個分類的問題請放在一起，會依序顯示。")}
-        ${listPanel("reviews", "客人好評", "首頁「客人怎麼說」", "只放客人真實的回饋，不要放全名或大頭照。")}
-        <details class="panel sf-panel"><summary><b>客人照片</b><span>首頁「客人帶回家的保養」</span></summary><p class="sf-help">一行一個圖片網址，留白會用設計稿的 6 張照片。</p><div class="field"><textarea id="sf-photos" rows="4">${esc((Array.isArray(sf().reviewPhotos) ? sf().reviewPhotos : []).join("\n"))}</textarea></div><p class="sf-help">預設：${REVIEW_PHOTOS.map((x) => `<a href="${SITE + x}" target="_blank" rel="noopener">${x.split("/").pop()}</a>`).join("、")}</p></details>
+        <div class="panel sf-panel sf-live">
+          <h3>首頁內容改成在前台直接編輯</h3>
+          <p class="sf-help">最上方標語、主視覺文字、關於 77select、明星商品、常見問題（Q&amp;A）、客人好評和客人照片，都可以在前台畫面上直接點文字修改、排序、新增或刪除；客人照片用上傳檔案就好，不用再貼網址。商品頁的名稱、特色和介紹也能在前台直接改。</p>
+          <a class="primary-btn sf-live-btn" href="${EDIT_URL}" target="_blank" rel="noopener">開啟前台編輯 ↗</a>
+          <p class="sf-help">用同一個管理員帳號，不用另外登入。改完按畫面下方的「儲存變更」，客人重新整理就會看到。</p>
+        </div>
       </div>
       <div data-pane="basic" ${tab === "basic" ? "" : "hidden"} class="sf-form">
         ${basicPanel()}
-        ${listPanel("gifts", "贈品點數表", "購物車自選贈品", "顧客每買 1 瓶正裝累積 1 點（組合依裡面的正裝瓶數加總，試用瓶不算；套用折扣活動的訂單也不累積）。選了「對應庫存規格」的贈品，接單時會扣那個規格的庫存。", true)}
+        ${listPanel("gifts", "贈品點數表", "購物車自選贈品", "顧客每買 1 瓶正裝單品得 1 點（組合和試用瓶不計；套用折扣活動的訂單也沒有點數），點數限當次訂單選完，不累積到下次。選了「對應庫存規格」的贈品，接單時會扣那個規格的庫存。", true)}
         ${listPanel("upsell", "購物車預設推薦", "「順便帶一瓶？」", "購物車裡的商品沒有設定搭配時，會從這裡推薦。")}
       </div>
-      <div class="sf-sticky" ${tab === "products" ? "hidden" : ""}><button type="submit" class="primary-btn">儲存${tab === "home" ? "首頁內容" : "設定"}</button></div>
+      <div class="sf-sticky" ${tab === "basic" ? "" : "hidden"}><button type="submit" class="primary-btn">儲存設定</button></div>
     </form>
     <div data-pane="basic" ${tab === "basic" ? "" : "hidden"}>${seedPanel()}</div>
   </div>`;
@@ -451,7 +447,7 @@ function bind() {
       if (tab === "products" && editing && dirty) { editing = ""; dirty = false; }
       tab = t.dataset.tabSf; $$("[data-tab-sf]").forEach((b) => b.setAttribute("aria-selected", String(b === t)));
       $$("[data-pane]").forEach((x) => { x.hidden = x.dataset.pane !== tab; });
-      const sticky = $(".sf-sticky"); sticky.hidden = tab === "products"; sticky.querySelector("button").textContent = tab === "home" ? "儲存首頁內容" : "儲存設定";
+      const sticky = $(".sf-sticky"); sticky.hidden = tab !== "basic";
       return;
     }
     const rich = e.target.closest("[data-rich]");
@@ -507,7 +503,7 @@ function addVariantTile(btn) {
     <div class="sfv-mini">
       <label>庫存<input data-new-stock type="number" min="0" value="20"></label>
       <span class="sfv-derived" data-derived hidden></span>
-      <label>點數<input data-new-points type="number" min="0" placeholder="自動"></label>
+      <label data-points-label>點數<input data-new-points type="number" min="0" placeholder="自動"></label>
       <label>2 件起單價<input data-new-bulk type="number" min="0" value="0"></label>
     </div>
     ${partsHtml([], Boolean($("#sfp-bundle")?.checked))}
@@ -531,21 +527,17 @@ async function saveSettings(e) {
     homeFee: num($("#sf-homefee").value),
     giftsEnabled: $("#sf-gifts").checked,
     pointPrice: num($("#sf-pointprice").value) || 1380,
-    stars: readRows("stars").filter((r) => r.slug).map((r) => ({ slug: r.slug, rank: r.rank, why: r.why, save: r.save })),
     gifts,
-    faq: readRows("faq").filter((r) => r.q).map((r) => ({ group: r.group, q: r.q, a: r.a })),
-    reviews: readRows("reviews").filter((r) => r.text).map((r) => ({ name: r.name, prod: r.prod, text: r.text })),
     upsell: readRows("upsell").filter((r) => r.slug).map((r) => ({ slug: r.slug, v: num(r.v), why: r.why })),
     seeded: Boolean(sf().seeded),
     migrations: sf().migrations || {},
-    reviewPhotos: $("#sf-photos").value.split("\n").map((x) => x.trim()).filter((x) => /^https:\/\//.test(x)),
   };
-  const about = $("#sf-about").value.trim();
+  // 首頁文字、Q&A、好評與照片改在前台編輯；這裡用 merge 只更新基本設定，不會蓋掉前台編輯的內容。
   btn.disabled = true;
   try {
-    await setDoc(doc(db, "shopSettings", "public"), { storefront, homeContent: { about }, updatedAt: serverTimestamp() }, { merge: true });
+    await setDoc(doc(db, "shopSettings", "public"), { storefront, updatedAt: serverTimestamp() }, { merge: true });
     const check = await getDoc(doc(db, "shopSettings", "public"));
-    if (JSON.stringify(check.data()?.storefront?.faq) !== JSON.stringify(storefront.faq)) throw new Error("儲存後讀回的內容不一致，請重新整理再試一次。");
+    if (JSON.stringify(check.data()?.storefront?.gifts) !== JSON.stringify(storefront.gifts)) throw new Error("儲存後讀回的內容不一致，請重新整理再試一次。");
     dirty = false;
     flash("已儲存，重新整理前台就會看到。");
   } catch (error) {

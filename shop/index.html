@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="preload" as="image" href="./store/img/hero-full.webp" fetchpriority="high">
+<link rel="preload" as="image" href="./store/img/hero-photo.webp" imagesrcset="./store/img/hero-photo-720.webp 450w, ./store/img/hero-photo.webp 900w" imagesizes="(min-width:760px) 62vh, 100vw" fetchpriority="high">
 <link rel="stylesheet" href="./store/store.css?v=20261201-store2">
 <link rel="stylesheet" href="./skin-quiz.css?v=20261201-quiz5">
-<link rel="stylesheet" href="./store/store-extra.css?v=20261201-store2">
+<link rel="stylesheet" href="./store/store-extra.css?v=20261208-rwd1">
 </head>
 <body class="is-home select-store">
 <div class="motto" id="motto">找到適合自己的保養，比買很多更重要</div>
@@ -32,7 +32,11 @@
 </header>
 <div id="view-home">
   <section class="hero2">
-    <img src="./store/img/hero-full.webp" width="941" height="1672" alt="銀色按壓瓶與手背上的精華水，77 SELECT, EVERYDAY，款款心動，瓶瓶用空。" fetchpriority="high">
+    <div class="hero-stage">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <img class="hero-img" src="./store/img/hero-photo.webp" srcset="./store/img/hero-photo-720.webp 450w, ./store/img/hero-photo.webp 900w" sizes="(min-width:760px) 62vh, 100vw" width="900" height="1300" alt="銀色按壓瓶與手背上的精華水" fetchpriority="high">
+      <div class="hero-cap"><p class="hero-en" id="hero-en" lang="en">77 SELECT, EVERYDAY</p><p class="hero-zh" id="hero-zh">款款心動，瓶瓶用空。</p></div>
+    </div>
     <div class="hero-cta"><a class="hc-main" href="#shop">逛逛全部商品 →</a><a class="hc-sub" href="#quiz">不知道選哪個？做肌膚小測驗</a></div>
   </section>
 
@@ -180,7 +184,7 @@
     </div>
     <ul class="perks" id="perks">
       <li><b>店到店免運</b><span id="perk-ship">滿 NT$1,380 就免運（未滿運費 NT$60）</span></li>
-      <li><b>買越多送越多</b>每買 1 瓶正裝累積 1 點，在購物車自己選贈品</li>
+      <li><b>買正裝送贈品</b>每買 1 瓶正裝得 1 點（組合、試用不計），點數限當次訂單在購物車選完</li>
       <li><b>付款方式</b>銀行匯款，77 會在 LINE／Email 提供帳號</li>
     </ul>
     <p class="line-note">有問題想先問？<a href="https://line.me/R/ti/p/@517qsogs" target="_blank" rel="noopener">LINE 問 77</a>・<a href="#ask">留言問 77</a></p>
@@ -257,6 +261,6 @@
 </div>
 
 <script src="./skin-quiz.js?v=20261201-quiz5" defer></script>
-<script type="module" src="./store/store.js?v=20261202-points1"></script>
+<script type="module" src="./store/store.js?v=20261208-rwd1"></script>
 </body>
 </html>
