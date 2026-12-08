@@ -123,10 +123,8 @@
 - 網站自有共用模組與入口使用同一載入版本 `20261026-audit1`，避免不同網址版本重複掛載同一模組。
 - 新增檢查：`static-integrity.cjs`、`public-bug-regression.cjs`、`admin-bug-regression.cjs`、`admin-auth-regression.cjs`、`backend-bug-regression.cjs`、`email-auth-regression.cjs`、`shop-bug-regression.cjs`、`customer-insights-notes.cjs`、`customer-insights-browser.cjs`。商店檢查可用 `--unit-only` 執行純資料測試；完整測試另含獨立瀏覽器，不使用真實訂單。
 
-## 77select 商店（2026-12-08）
+## 77select 商店（已獨立）
 
-- 前台為響應式：手機單欄、平板放大商品圖、桌機 1100px、≥1440px 放寬到 1280px、≥1920px 到 1440px；任何寬度不得出現橫向捲軸。
-- 首頁主視覺使用無字版 `store/img/hero-photo.webp`，圖片置中，左右空白以同一張圖的柔焦背景自動填滿；`77 SELECT, EVERYDAY／款款心動，瓶瓶用空。` 為 HTML 文字，固定在主視覺右下角（可在前台編輯修改）。
-- 贈品點數：只有購買正貨單品才有點數（NT$1,380 = 1 點，試用瓶 0 點）；組合一律 0 點，後台也不能覆寫。點數限當次訂單使用完畢、不累積；還有可選的贈品時不能結帳，不再由 77 代選。
-- 首頁標語、主視覺文字、關於、明星商品、常見問題、客人好評與客人照片只在前台編輯（網址加 `?edit`，`shop/store/store-edit.js`），與後台共用 `77waxing-shop-admin` 登入，需在 `admins` 名單內。客人照片以上傳檔案壓縮後存在 `shopSettings/rvphoto-*`（`dataUrl`），清單存 `storefront.reviewPhotos`。商品頁名稱、分類文字、特色與介紹也可在前台編輯；價格、庫存、規格與商品圖片仍在後台。
-- 後台「前台編輯 → 基本設定」儲存時只 merge 基本設定與贈品／推薦，不得覆寫前台編輯的首頁內容。
+- 77select 商店前台、商店後台、肌膚小測驗與前台產生工具都已搬到 `5j1u35k6/77select` repo（網址 `https://5j1u35k6.github.io/77select/`），規則寫在那邊的 `PROJECT_STATE.md`。本 repo 的 `shop/` 只剩三個轉址頁（首頁、後台、隱私說明）。
+- 兩個平台仍共用的後端（改動時兩邊都要考慮）：Firebase 專案 `waxing-86909`（`firebase/firestore.rules` 的 `shop*` 規則、`admins` 名單、會員帳號）、Apps Script 訂單通知信（`handleShopOrderPost_`）、LINE 登入回呼頁 `line-auth/` 與 Cloudflare `line-auth-proxy`。
+- 77waxing 的「產品訂購」連結直接連到 77select 網址。

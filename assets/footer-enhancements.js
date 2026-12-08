@@ -54,7 +54,7 @@ import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-stor
         </section>
         ${linkList('預約與購物',[
           ['立即預約',`${B}/booking/`],
-          ['產品訂購',`${B}/shop/`,'target="_blank" rel="noopener noreferrer"'],
+          ['產品訂購','https://5j1u35k6.github.io/77select/','target="_blank" rel="noopener noreferrer"'],
           ['會員中心','#member','data-member-trigger="1"'],
         ])}
         ${linkList('聯絡我們',[

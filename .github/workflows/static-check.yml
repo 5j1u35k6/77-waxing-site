@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           while IFS= read -r -d '' file; do
             node --input-type=module --check < "$file"
-          done < <(find assets shop cloudflare -name '*.js' -print0)
+          done < <(find assets cloudflare -name '*.js' -print0)
           for file in apps-script/*.gs; do node --input-type=module --check < "$file"; done
       - name: Check four-platform bug regressions and customer tools
         run: |
@@ -33,7 +33,6 @@ jobs:
           node tests/admin-auth-regression.cjs
           node tests/backend-bug-regression.cjs
           node tests/email-auth-regression.cjs
-          node tests/shop-bug-regression.cjs --unit-only
           node tests/customer-insights-notes.cjs
           node --experimental-vm-modules tests/customer-record-store.mjs
       - name: Check performance and transactional safety
@@ -85,29 +84,18 @@ jobs:
           grep -q 'data-price-jump' assets/catalog-dynamic.js
           grep -q 'const services=catalog.filter' assets/nav-service-catalog-sync.js
           grep -q 'const source = publicCatalog(await loadCatalog())' assets/booking-core.js
-      - name: Check shop Firebase migration
+      - name: Check shop backend kept here (shared Firebase rules and Apps Script)
         shell: bash
         run: |
           set -euo pipefail
           grep -q '"default": "waxing-86909"' .firebaserc
-          grep -q 'getPublicFirebase' shop/app.js
-          grep -q 'firebaseConfig' shop/admin.js
-          grep -q 'admins' shop/admin.js
-          grep -q 'runTransaction' shop/admin.js
           grep -q 'shopProducts' firebase/firestore.rules
           grep -q 'shopOrders' firebase/firestore.rules
           grep -q 'shopMessages' firebase/firestore.rules
           grep -q 'shopSettings' firebase/firestore.rules
           grep -q 'shopAuditLogs' firebase/firestore.rules
-          grep -q 'resizeAndConvertToBase64' shop/admin-media.js
-          grep -q 'MAX_DATA_URL_LENGTH' shop/admin-media.js
-          ! grep -q 'firebase-storage.js' shop/admin-media.js
           ! grep -q '"storage"' firebase.json
-          grep -q 'kind: "shop_order"' shop/app.js
-          grep -q 'kind: "shop_order"' shop/admin.js
-          grep -q 'kind: "shop_order"' shop/store/store.js
           grep -q 'handleShopOrderPost_' apps-script/Code.gs
-          ! grep -Rni -E 'zizhen-sweets|zizhen-desserts|子珍甜點|Zizhen Sweets' shop --include='*.html' --include='*.js' --include='*.css' || exit 1
       - name: Check existing asset references
         shell: bash
         run: |
@@ -134,29 +122,14 @@ jobs:
               print('\n'.join(missing),file=sys.stderr)
               raise SystemExit(1)
           PY
-      - name: Check shop static references
+      - name: Old shop URLs redirect to the standalone 77select site
         shell: bash
         run: |
           set -euo pipefail
-          test -f shop/styles.css
-          test -f shop/ui-overrides.css
-          test -f shop/app.js
-          test -f shop/admin.js
-          test -f shop/admin-media.js
-          test -f shop/policies.html
-          test -f shop/store/store.js
-          test -f shop/store/store.css
-          grep -q './store/store.css' shop/index.html
-          grep -q './store/store.js' shop/index.html
-          grep -q './policies.html' shop/index.html
-          grep -q './styles.css' shop/admin.html
-          grep -q './ui-overrides.css' shop/admin.html
-          grep -q './admin.js' shop/admin.html
-          grep -q './admin-media.js' shop/admin.html
-          grep -q '77select' shop/index.html
-          grep -q '77select' shop/admin.html
+          for f in shop/index.html shop/admin.html shop/policies.html; do grep -q 'https://5j1u35k6.github.io/77select/' "$f"; done
+          test "$(find shop -type f | wc -l)" -eq 3
       - name: Reject retired runtime references
         shell: bash
         run: |
           set -euo pipefail
-          ! grep -R -n -E 'catalog-v1\.js|catalog-copy-v1\.js|admin-ui-fixes\.js|admin-ux\.js|nav-v4\.(js|css)|booking-v3\.(js|css)|admin-v2\.(js|css)|admin-dashboard-v3\.(js|css)|catalog-v1\.css|footer-v1\.css|firebase-pages\.js' index.html booking admin assets shop --include='*.html' --include='*.js' --include='*.css' || exit 1
+          ! grep -R -n -E 'catalog-v1\.js|catalog-copy-v1\.js|admin-ui-fixes\.js|admin-ux\.js|nav-v4\.(js|css)|booking-v3\.(js|css)|admin-v2\.(js|css)|admin-dashboard-v3\.(js|css)|catalog-v1\.css|footer-v1\.css|firebase-pages\.js' index.html booking admin assets --include='*.html' --include='*.js' --include='*.css' || exit 1
