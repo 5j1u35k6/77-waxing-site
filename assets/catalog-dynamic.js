@@ -47,8 +47,17 @@ function renderLoading() {
   root.innerHTML = `<section class="section" data-catalog-loading><div class="wrap narrow"><span class="tag">${path === "/menu/" ? "MENU" : "SERVICES"}</span><p class="muted">正在載入最新服務內容…</p></div></section>`;
 }
 
+function homeCatalogMessage(kind) {
+  const text = kind === "error" ? "服務資料暫時無法載入，請稍後再試，或直接 LINE 問 77。" : "目前沒有開放中的服務，歡迎直接 LINE 問 77。";
+  document.querySelectorAll("[data-home-service-grid], [data-home-price-menu]").forEach((host) => {
+    host.innerHTML = `<p class="muted">${text}</p>`;
+    delete host.dataset.dynamicCatalog;
+  });
+}
+
 function renderCatalogMessage(kind) {
   const root = app(), path = normalizedPath();
+  if (path === "/") { homeCatalogMessage(kind); return; }
   if (!root || (path !== "/menu/" && path !== "/services/" && !path.startsWith("/services/"))) return;
   if (root.dataset.catalogMessage === kind && root.dataset.catalogPath === path && root.querySelector('[data-catalog-message]')) return;
   root.dataset.catalogMessage = kind;
@@ -133,7 +142,7 @@ function syncServiceMenus() {
 
 function syncHomeCards(force = false) {
   if (normalizedPath() !== "/") return;
-  const section = document.querySelector("#app [data-home-service-catalog]");
+  const section = document.querySelector("[data-home-service-catalog]");
   const grid = section?.querySelector("[data-home-service-grid]");
   if (!grid || (!force && grid.dataset.dynamicCatalog === "1")) return;
   const known = {
@@ -145,8 +154,36 @@ function syncHomeCards(force = false) {
   const homeIntro = (service) => service.key === "women" || service.key === "men"
     ? service.intro || known[service.key]
     : known[service.key] || service.intro || "檢視服務項目與內容";
-  grid.innerHTML = catalog.map((service, index) => `<article class="card"><div class="num">${String(index + 1).padStart(2, "0")}</div><h3>${esc(service.name)}</h3><p>${esc(homeIntro(service))}</p><a href="${servicePath(service)}" data-catalog-link>了解服務 →</a></article>`).join("");
+  grid.innerHTML = catalog.map((service, index) => `<article class="svc-card"><span class="num">${String(index + 1).padStart(2, "0")}</span><h3>${esc(service.name)}</h3>${service.en ? `<small>${esc(service.en)}</small>` : ""}<p>${esc(homeIntro(service))}</p><button type="button" data-home-service-open="${esc(service.key)}">了解更多</button></article>`).join("");
   grid.dataset.dynamicCatalog = "1";
+  syncHomePrices();
+}
+
+// 服務價目 on the one-page homepage: one tab per service category.
+function syncHomePrices() {
+  const host = document.querySelector("[data-home-price-menu]");
+  if (!host || typeof host.querySelectorAll !== "function") return;
+  const selected = host.querySelector('[role="tab"][aria-selected="true"]')?.dataset.priceTab;
+  const activeKey = catalog.some((service) => service.key === selected) ? selected : catalog[0]?.key;
+  const groupsOf = (service) => service.groups.filter((group) => group.items.length);
+  host.innerHTML = `<div class="price-tabs" role="tablist" aria-label="價目分類">${catalog.map((service) => `<button type="button" role="tab" id="price-tab-${esc(service.key)}" aria-controls="price-${esc(service.key)}" aria-selected="${service.key === activeKey}" data-price-tab="${esc(service.key)}">${esc(service.name)}</button>`).join("")}</div>${catalog.map((service) => `<section class="price-panel" role="tabpanel" id="price-${esc(service.key)}" aria-labelledby="price-tab-${esc(service.key)}" ${service.key === activeKey ? "" : "hidden"}>${groupsOf(service).map((group) => `<div class="price-group"><h3>${esc(group.priceTitle || group.title)}</h3>${group.items.map((item) => `<div class="price-row"><b>${esc(item.name)}</b><span class="price">${esc(item.priceLabel || "—")}</span>${item.durationLabel ? `<small>${esc(item.durationLabel)}</small>` : ""}</div>`).join("")}</div>`).join("")}${service.notes?.length ? `<div class="price-notes">${service.notes.map((note) => `<p>｜${esc(note)}</p>`).join("")}</div>` : ""}</section>`).join("")}`;
+  host.querySelectorAll("[data-price-tab]").forEach((tab) => tab.addEventListener("click", () => {
+    host.querySelectorAll("[data-price-tab]").forEach((other) => other.setAttribute("aria-selected", String(other === tab)));
+    host.querySelectorAll('[role="tabpanel"]').forEach((panel) => { panel.hidden = panel.id !== `price-${tab.dataset.priceTab}`; });
+  }));
+}
+
+// 「了解更多」: introduction, items and prices of one service in a dialog.
+function openHomeService(key) {
+  const service = catalog.find((entry) => entry.key === key);
+  const dialog = document.querySelector("[data-service-dialog]");
+  if (!service || !dialog) return;
+  const groups = service.groups.filter((group) => group.items.length);
+  dialog.innerHTML = `<div class="svc-dialog-inner"><div class="svc-dialog-head"><div>${service.en ? `<small>${esc(service.en)}</small>` : ""}<h2>${esc(service.name)}</h2></div><button type="button" class="svc-dialog-close" aria-label="關閉" data-service-dialog-close>×</button></div>${service.intro ? `<p class="muted">${esc(service.intro)}</p>` : ""}${groups.map((group) => `<section><h3>${esc(group.title)}</h3>${group.desc ? `<p class="muted">${esc(group.desc)}</p>` : ""}${group.items.map((item) => `<div class="svc-item"><b>${esc(item.name)}</b><span class="price">${esc(item.priceLabel || "—")}</span>${item.description ? `<p>${esc(item.description)}</p>` : ""}${item.durationLabel ? `<small>${esc(item.durationLabel)}</small>` : ""}</div>`).join("")}</section>`).join("")}${service.notes?.length ? `<div class="price-notes">${service.notes.map((note) => `<p>｜${esc(note)}</p>`).join("")}</div>` : ""}<a class="btn btn-line" href="https://line.me/R/ti/p/@517qsogs" target="_blank" rel="noopener noreferrer">LINE 預約</a></div>`;
+  dialog.querySelector("[data-service-dialog-close]").addEventListener("click", () => dialog.close());
+  if (typeof dialog.showModal === "function") { if (!dialog.open) dialog.showModal(); }
+  else dialog.setAttribute("open", "");
+  dialog.scrollTop = 0;
 }
 
 function renderCurrent(force = false) {
@@ -226,6 +263,13 @@ document.addEventListener("click", (event) => {
   renderCurrent(true);
   if (!url.hash) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
 }, true);
+
+document.addEventListener("click", (event) => {
+  const open = event.target.closest?.("[data-home-service-open]");
+  if (open) { openHomeService(open.dataset.homeServiceOpen); return; }
+  const dialog = event.target.closest?.("[data-service-dialog]");
+  if (dialog && event.target === dialog) dialog.close();
+});
 
 new MutationObserver(() => schedule()).observe(document.querySelector("#app") || document.body, { childList: true, subtree: true });
 addEventListener("popstate", () => setTimeout(() => renderCurrent(true), 0));
