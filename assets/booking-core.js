@@ -2,7 +2,7 @@ import { signInAnonymously } from "https://www.gstatic.com/firebasejs/12.18.0/fi
 import { collection, doc, getDocsFromServer, query, runTransaction, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
-import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261026-audit1";
+import { loadCatalog, normalizeDurationMinutes, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0";
 import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261209-1';
 import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261209-3";
 import { PERIOD_TEXT, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
@@ -190,9 +190,9 @@ function buildCatalog(source) {
       ...group,
       items: group.items.map((entry) => ({
         ...entry,
-        durationMinutes: Math.max(1, Math.min(180, Number(entry.durationMinutes || 90))),
-        durationLabel: entry.durationLabel || `約 ${Number(entry.durationMinutes || 90)} 分鐘`,
-        blockMinutes: blockMinutesFor(entry.durationMinutes),
+        durationMinutes: normalizeDurationMinutes(entry.durationMinutes),
+        durationLabel: entry.durationLabel || `約 ${normalizeDurationMinutes(entry.durationMinutes)} 分鐘`,
+        blockMinutes: blockMinutesFor(normalizeDurationMinutes(entry.durationMinutes)),
       })),
     })),
   }));

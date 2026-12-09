@@ -1,4 +1,4 @@
-import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-store.js?v=20261026-audit1";
+import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-store.js?v=20261209-dur0";
 
 (()=>{
   const footer=document.querySelector('.site-footer');

@@ -1,7 +1,7 @@
 import { operationErrorText } from "./interface-copy.js?v=20261026-audit1";
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { DEFAULT_CATALOG, loadCatalog, makeCatalogId, makeSlug, saveCatalog, watchCatalog } from "./service-catalog-store.js?v=20261026-audit1";
+import { DEFAULT_CATALOG, loadCatalog, makeCatalogId, makeSlug, normalizeDurationMinutes, saveCatalog, watchCatalog } from "./service-catalog-store.js?v=20261209-dur0";
 import { SITE_PRICES } from "./site-price-data.js?v=20261208-1";
 
 const VERSION = "20260912-1350";
@@ -310,14 +310,14 @@ async function handleClick(event) {
     const values = await openForm({ title: currentItem ? `編輯 ${currentItem.name}` : `新增${currentGroup.kind === "addon" ? "加購" : "服務"}項目`, fields: [
       { name: "name", label: "項目名稱", value: currentItem?.name || "", required: true },
       { name: "description", label: "服務頁說明", value: currentItem?.description || "", full: true },
-      { name: "durationMinutes", label: "施作時間（分鐘）", type: "number", value: currentItem?.durationMinutes || 90, min: 1, max: 180, required: true },
+      { name: "durationMinutes", label: "施作時間（分鐘）", type: "number", value: currentItem?.durationMinutes ?? 90, min: 0, max: 180, required: true },
       { name: "durationLabel", label: "顯示時間文字", value: currentItem?.durationLabel || "約 90 分鐘" },
       { name: "priceLabel", label: "價格，例如 $1399 或 視範圍", value: currentItem?.priceLabel || "", full: true },
     ], submitText: currentItem ? "儲存修改" : "新增項目" });
     if (!values) return;
     return commitChange((next) => {
       const targetGroup = groupAt(categoryAt(key, next), groupId);
-      const payload = { id: currentItem?.id || makeCatalogId(currentGroup.kind === "addon" ? "addon" : "item"), name: values.name.trim(), description: values.description.trim(), durationMinutes: Number(values.durationMinutes || 90), durationLabel: values.durationLabel.trim() || `約 ${Number(values.durationMinutes || 90)} 分鐘`, priceLabel: values.priceLabel.trim(), enabled: currentItem?.enabled !== false };
+      const payload = { id: currentItem?.id || makeCatalogId(currentGroup.kind === "addon" ? "addon" : "item"), name: values.name.trim(), description: values.description.trim(), durationMinutes: normalizeDurationMinutes(values.durationMinutes), durationLabel: values.durationLabel.trim() || `約 ${normalizeDurationMinutes(values.durationMinutes)} 分鐘`, priceLabel: values.priceLabel.trim(), enabled: currentItem?.enabled !== false };
       if (currentItem) Object.assign(itemAt(targetGroup, itemId), payload); else targetGroup.items.push(payload);
     }, currentItem ? "正在更新服務項目…" : "正在新增服務項目…");
   }
