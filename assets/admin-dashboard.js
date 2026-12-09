@@ -1,5 +1,6 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { collection, doc, getFirestore, onSnapshot } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { annotateVisitTypes } from './customer-visit.js?v=20261209-visit';
 import { completedServiceDistribution, taipeiMonth } from './admin-service-distribution.js?v=20261208-1';
 
 const pad=n=>String(n).padStart(2,'0');
@@ -129,7 +130,7 @@ function start(){
   const db=getFirestore(getApp());
   const mountObserver=new MutationObserver(()=>{const host=root();if(host&&host!==lastHost)render();});
   mountObserver.observe(document.body,{childList:true,subtree:true});
-  onSnapshot(collection(db,'bookings'),snap=>{rows=snap.docs.map(d=>({id:d.id,...d.data()}));render();});
+  onSnapshot(collection(db,'bookings'),snap=>{rows=annotateVisitTypes(snap.docs.map(d=>({id:d.id,...d.data()})));render();});
   onSnapshot(doc(db,'services','catalog-main'),snap=>{
     catalog=snap.exists()&&Array.isArray(snap.data()?.categories)?snap.data().categories:[];
     render();

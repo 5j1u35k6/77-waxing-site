@@ -63,7 +63,7 @@ function editor(s) {
     const locks = helper(s);
     if (mode === 'delete') await locks.deleteBookingWithOwnedLocks({}, 'A');
     else {
-      const c = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/admin-firebase.js'), { ...s, readBookingLocks: locks.readBookingLocks });
+      const c = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/customer-visit.js') + source('assets/admin-firebase.js'), { ...s, readBookingLocks: locks.readBookingLocks });
       await c.applyBookingAction('A', mode);
     }
     assert.equal(s.rows.get(reassigned).bookingId, 'B', mode + ' preserved the other booking');
@@ -72,7 +72,7 @@ function editor(s) {
   const conflict = bookingStore({ [reassigned]: { bookingId: 'B' } });
   conflict.rows.get('bookings/A').status = 'pending_confirmation';
   const lockReader = helper(conflict);
-  const actions = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/admin-firebase.js'), { ...conflict, readBookingLocks: lockReader.readBookingLocks });
+  const actions = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/customer-visit.js') + source('assets/admin-firebase.js'), { ...conflict, readBookingLocks: lockReader.readBookingLocks });
   await assert.rejects(actions.applyBookingAction('A', 'deposit'), /BOOKING_LOCK_CONFLICT/);
   assert.equal(conflict.writes.length, 0, 'a stale confirmation cannot steal another booking lock');
   conflict.rows.get('bookings/A').status = 'cancelled';
@@ -137,7 +137,7 @@ function editor(s) {
   // Rendering untrusted customer fields must retain text without injecting HTML.
   const rows = element(), metrics = element(), logout = element();
   const adminRoot = { innerHTML: '', querySelector: selector => ({ '[data-admin-rows]': rows, '[data-metrics]': metrics, '[data-admin-logout]': logout }[selector]), querySelectorAll: () => [] };
-  const render = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/admin-firebase.js'));
+  const render = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/customer-visit.js') + source('assets/admin-firebase.js'));
   const attack = '<img src=x onerror="alert(1)">';
   render.renderAdminRows(adminRoot, [{ id: 'A" onfocus="alert(1)', preferredDate: attack, preferredTime: attack,
     customerName: attack, customerPhone: attack, serviceName: attack, status: attack }]);
@@ -167,7 +167,7 @@ function editor(s) {
   assert.equal(cancelStore.rows.get('bookings/A').rejectionReasonCode, 'conflict');
   // The previous ascending limit(300) hid the newest booking after 300 entries.
   const all = Array.from({ length: 301 }, (_, index) => ({ id: 'b' + index, data: () => ({ preferredDate: '2026-10-30', preferredTime: '20:00', customerName: '顧客' + index, status: 'confirmed' }) }));
-  const list = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/admin-firebase.js'), {
+  const list = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/customer-visit.js') + source('assets/admin-firebase.js'), {
     collection: () => ({}), orderBy: (field, order) => ({ field, order }), limit: count => ({ count }),
     query: (...parts) => parts, onSnapshot: (parts, callback) => { const size = parts.find(p => p.count)?.count || all.length; callback({ docs: all.slice(0, size) }); return () => {}; },
   });

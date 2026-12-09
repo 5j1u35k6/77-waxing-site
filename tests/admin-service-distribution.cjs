@@ -45,7 +45,7 @@ const host = { querySelector: selector => selector === '[data-dashboard-v3]' ? p
 const document = { querySelector: () => host, querySelectorAll: () => [], addEventListener() {} };
 class FixedDate extends Date { constructor(...args) { super(...(args.length ? args : ['2026-10-27T04:00:00Z'])); } }
 const ui = vm.createContext({ Intl, Date: FixedDate, Map, document, location: { hash: '#dashboard' }, getApps: () => [], setTimeout() {}, addEventListener() {} });
-vm.runInContext(source('assets/admin-service-distribution.js') + '\n' + source('assets/admin-dashboard.js'), ui);
+vm.runInContext(source('assets/admin-service-distribution.js') + '\n' + source('assets/customer-visit.js') + '\n' + source('assets/admin-dashboard.js'), ui);
 vm.runInContext('catalog=' + JSON.stringify(catalog) + ';rows=' + JSON.stringify([booking('男仕熱蠟｜腹部', 'confirmed')]) + ';render();', ui);
 assert.match(panel.innerHTML, /0 筆已完成/);
 vm.runInContext('rows[0].status="completed";render();', ui);
@@ -71,7 +71,7 @@ const late = vm.createContext({ Intl, Date:FixedDate, Map,
  MutationObserver:class{constructor(callback){mountedObserver=callback}observe(){}},
  setTimeout(){},addEventListener(){},requestAnimationFrame:callback=>callback(),
 });
-vm.runInContext(source('assets/admin-service-distribution.js')+'\n'+source('assets/admin-dashboard.js'),late);
+vm.runInContext(source('assets/admin-service-distribution.js')+'\n'+source('assets/customer-visit.js')+'\n'+source('assets/admin-dashboard.js'),late);
 subscriptions.find(s=>s.ref==='bookings').callback({docs:[{id:'completed',data:()=>booking('男仕熱蠟｜腹部')}]});
 subscriptions.find(s=>s.ref==='services/catalog-main').callback({exists:()=>true,data:()=>({categories:catalog})});
 assert.equal(writes,0);
