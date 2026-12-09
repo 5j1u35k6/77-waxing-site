@@ -22,6 +22,7 @@ import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
 import { bookingExtrasMarkup } from "./booking-extras.js?v=20261209-3";
 import { DEPOSIT_AMOUNT, depositDueAtMs, validDepositAmount } from "./deposit-rules.js?v=20261209-3";
+import { annotateVisitTypes, visitTypeLabel } from "./customer-visit.js?v=20261209-visit";
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
@@ -166,13 +167,13 @@ function renderAdminRows(root, rows) {
     const id = escapeHtml(row.id);
     let actions = "—";
     if (row.status === "pending_confirmation") {
-      actions = `<button type="button" data-admin-action="deposit" data-id="${id}">確認＋收定金</button>${row.isFirstVisit ? "" : `<button type="button" data-admin-action="nodeposit" data-id="${id}">確認免定金</button>`}<button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
+      actions = `<button type="button" data-admin-action="deposit" data-id="${id}"${row.visitType === "returning" ? "" : ' class="admin-suggested" title="新客或查無到店紀錄，建議收定金"'}>確認＋收定金</button>${row.visitType === "new" ? "" : `<button type="button" data-admin-action="nodeposit" data-id="${id}">確認免定金</button>`}<button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
     } else if (row.status === "pending_payment") {
       actions = `<button type="button" data-admin-action="paid" data-id="${id}">標記已付款</button><button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
     } else if (row.status === "confirmed") {
       actions = `<button type="button" data-admin-action="complete" data-id="${id}">完成</button><button type="button" data-admin-action="no_show" data-id="${id}">未到店</button><button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
     }
-    return `<tr data-booking-id="${id}"><td>${escapeHtml(row.preferredDate || "—")}</td><td>${escapeHtml(row.preferredTime || "—")}</td><td>${escapeHtml(row.customerName || "未命名")}</td><td>${escapeHtml(row.customerPhone || "—")}</td><td>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}${bookingExtrasMarkup(row)}</td><td>${row.isFirstVisit ? "新客" : "回訪"}</td><td><span class="status-${escapeHtml(row.status)}">${escapeHtml(statusText(row.status))}</span></td><td class="adminacts">${actions}</td></tr>`;
+    return `<tr data-booking-id="${id}"><td>${escapeHtml(row.preferredDate || "—")}</td><td>${escapeHtml(row.preferredTime || "—")}</td><td>${escapeHtml(row.customerName || "未命名")}</td><td>${escapeHtml(row.customerPhone || "—")}</td><td>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}${bookingExtrasMarkup(row)}</td><td>${escapeHtml(visitTypeLabel(row))}</td><td><span class="status-${escapeHtml(row.status)}">${escapeHtml(statusText(row.status))}</span></td><td class="adminacts">${actions}</td></tr>`;
   }).join("") || '<tr><td colspan="8" class="muted">目前沒有預約資料。</td></tr>';
 
   root.querySelectorAll("[data-admin-action]").forEach((button) => {
@@ -205,7 +206,7 @@ async function showAdminDashboard(root) {
     if(generation!==adminGeneration||auth.currentUser?.uid!==uid)return;
     const rows = snapshot.docs.map((snapshotDoc) => ({ id: snapshotDoc.id, ...snapshotDoc.data() }));
     rows.sort((a, b) => `${a.preferredDate || ""} ${a.preferredTime || ""}`.localeCompare(`${b.preferredDate || ""} ${b.preferredTime || ""}`));
-    renderAdminRows(root, rows);
+    renderAdminRows(root, annotateVisitTypes(rows));
   }, (error) => {
     console.error(error);
     if(generation!==adminGeneration||!root.querySelector("[data-admin-rows]"))return;

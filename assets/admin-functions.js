@@ -3,6 +3,7 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { collection, doc, getDoc, getFirestore, onSnapshot, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { mountCustomerNotes } from './customer-notes.js?v=20261209-line';
 import { customerRecordKey } from './customer-record-list.js?v=20261208-1';
+import { annotateVisitTypes, visitBadge } from './customer-visit.js?v=20261209-visit';
 import { normalizeRecordPhone } from './customer-record-data.js?v=20261208-1';
 
 const VERSION = "20260911-0931";
@@ -149,10 +150,10 @@ function enhanceBookingRows() {
       customerCell.innerHTML = `<button type="button" class="admin-customer-link" data-customer-quick="${esc(row.id)}" aria-label="檢視 ${esc(row.customerName || "顧客")} 聯絡資訊與過去預約紀錄">${esc(row.customerName || "未命名")}</button>`;
     }
     if (customerTypeCell) {
-      const text = row.isFirstVisit ? "新" : "舊";
+      const text = `${row.visitType}:${row.priorVisits}`;
       if (customerTypeCell.dataset.customerType !== text) {
         customerTypeCell.dataset.customerType = text;
-        customerTypeCell.innerHTML = `<span class="admin-customer-type ${row.isFirstVisit ? "new" : "returning"}" title="${row.isFirstVisit ? "新客" : "舊客"}">${text}</span>`;
+        customerTypeCell.innerHTML = visitBadge(row);
       }
     }
   });
@@ -333,7 +334,7 @@ function startData(generation) {
   if (!db) return;
   privateListeners.push(onSnapshot(collection(db, "bookings"), snapshot => {
     if(generation!==authGeneration)return;
-    bookings = snapshot.docs.map(snapshotDoc => ({ id:snapshotDoc.id, ...snapshotDoc.data() }));scheduleEnhance();
+    bookings = annotateVisitTypes(snapshot.docs.map(snapshotDoc => ({ id:snapshotDoc.id, ...snapshotDoc.data() })));scheduleEnhance();
   }, error => console.error("admin functions bookings",error)));
   privateListeners.push(onSnapshot(doc(db,"settings","general"),snapshot=>{
     if(generation!==authGeneration)return;

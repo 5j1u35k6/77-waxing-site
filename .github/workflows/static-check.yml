@@ -36,6 +36,7 @@ jobs:
           node tests/customer-insights-notes.cjs
           node --experimental-vm-modules tests/customer-record-store.mjs
           node tests/deposit-rules.mjs
+          node tests/customer-visit.mjs
       - name: Check performance and transactional safety
         run: |
           node tests/performance-regression.cjs
