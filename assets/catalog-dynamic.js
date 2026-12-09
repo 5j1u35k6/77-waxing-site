@@ -1,5 +1,5 @@
 import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-store.js?v=20261026-audit1";
-import { bindServiceCareCards } from './service-care-ui.js?v=20261208-1';
+import { bindServiceCareCards } from './service-care-ui.js?v=20261209-1';
 
 const B = "/77-waxing-site";
 const CACHE_KEY = "77waxing-public-catalog-v1";

@@ -4,18 +4,24 @@ const care = globalThis.WaxingServiceCare;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const style = document.createElement('link');
 style.rel = 'stylesheet';
-style.href = new URL('./service-care.css?v=20261026-audit1', import.meta.url).href;
+style.href = new URL('./service-care.css?v=20261209-1', import.meta.url).href;
 document.head.append(style);
 let modal;
 let opener;
 const list = items => `<ul>${items.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`;
 function groupsFor(category, item, addons = []) {
-  const group = category?.groups?.find(entry => entry.items?.some(value => value.id === item?.id)) || {};
-  return care.forSelection(category, item, group, addons);
+  // 多選的組合項目（item.parts）：合併每個項目的注意事項，重複的只列一次。
+  const parts = Array.isArray(item?.parts) && item.parts.length ? item.parts : [item];
+  const seen = new Set();
+  return parts.flatMap(part => {
+    const group = category?.groups?.find(entry => entry.items?.some(value => value.id === part?.id)) || {};
+    return care.forSelection(category, part, group, addons);
+  }).filter(guide => !seen.has(guide.id) && seen.add(guide.id));
 }
 export function beforeCareMarkup(category, item, addons = []) {
   if (!item) return '';
-  return `<section class="care-reminder" data-care-version="${care.version}" aria-label="施作前注意事項"><span class="care-eyebrow">BEFORE YOUR VISIT</span><h3>施作前注意事項</h3><p class="care-selection">${escape(category.name)}｜${escape(item.name)}</p>${groupsFor(category,item,addons).map(guide=>`<h4>${escape(guide.title)}</h4>${list(guide.before)}`).join('')}<p class="care-safety">${escape(care.safety)}</p></section>`;
+  // 預設收合：選了好幾個項目時內容會很長，顧客點開才看。
+  return `<details class="care-reminder" data-care-version="${care.version}" aria-label="施作前注意事項"><summary><span class="care-eyebrow">BEFORE YOUR VISIT</span><h3>施作前注意事項</h3><p class="care-selection">${escape(category.name)}｜${escape(item.name)}</p><span class="care-toggle" aria-hidden="true"></span></summary>${groupsFor(category,item,addons).map(guide=>`<h4>${escape(guide.title)}</h4>${list(guide.before)}`).join('')}<p class="care-safety">${escape(care.safety)}</p></details>`;
 }
 export function showServiceCare(category, item, {beforeOnly = false, addons = []} = {}) {
   if (!item) return;

@@ -3,7 +3,7 @@ import { collection, doc, getDocsFromServer, query, runTransaction, serverTimest
 import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261026-audit1";
-import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261208-1';
+import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261209-1';
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
@@ -172,7 +172,7 @@ function slotState(locksByDate, date, time, blockMinutes) {
 function bookingMarkup(catalog) {
   if (!catalog.length) return `<div class="notice"><b>目前沒有開放中的服務</b><p>請稍後再回來檢視，或直接聯絡 77waxing。</p></div>`;
   return `<div class="steps"><span class="on">1 服務</span><span>2 日期時段</span><span>3 資料</span><span>4 確認</span></div>
-    <section class="step on" data-step="1"><h2>選擇服務項目</h2><p class="muted booking-prefill-note" data-booking-prefill-note hidden></p><div class="booking-service-picker"><aside class="booking-service-categories" aria-label="服務分類">${catalog.map((category, index) => `<button type="button" data-booking-category="${esc(category.key)}" class="${index === 0 ? "on" : ""}">${esc(category.name)}</button>`).join("")}</aside><div class="booking-service-items" data-booking-items></div></div><div class="booking-service-note muted" data-booking-service-note></div><div class="actions"><button class="btn dark" type="button" data-next disabled>下一步</button></div></section>
+    <section class="step on" data-step="1"><h2>選擇服務項目</h2><p class="muted booking-multi-hint">可以選多個項目，施作時間會自動加總；再點一次即可取消。</p><p class="muted booking-prefill-note" data-booking-prefill-note hidden></p><div class="booking-service-picker"><aside class="booking-service-categories" aria-label="服務分類">${catalog.map((category, index) => `<button type="button" data-booking-category="${esc(category.key)}" class="${index === 0 ? "on" : ""}">${esc(category.name)}</button>`).join("")}</aside><div class="booking-service-items" data-booking-items></div></div><div class="booking-service-note muted" data-booking-service-note></div><div class="actions"><button class="btn dark" type="button" data-next disabled>下一步</button></div></section>
     <section class="step" data-step="2"><h2>選擇日期與時段</h2><p class="muted">先從月曆選日期，再從下方 7 天中選擇實際預約日與時段。</p><div class="flight-calendar"><div class="calbar"><button type="button" data-month-prev>←</button><b data-month-label></b><button type="button" data-month-next>→</button></div><div class="calweek">${"日一二三四五六".split("").map((weekday) => `<span>${weekday}</span>`).join("")}</div><div class="calgrid" data-calgrid></div></div><div class="slotlegend"><span><i class="free"></i>可選</span><span><i class="hold"></i>其他顧客預約中</span><span><i class="pick"></i>你的選擇</span></div><div class="booking-sync" data-booking-sync>正在確認可預約時段…</div><div class="dayrail" data-dayrail></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>下一步</button></div></section>
     <section class="step" data-step="3"><h2>留下聯絡方式</h2><p class="muted">不用建立會員帳號，填寫資料後即可送出預約需求。</p><div class="fields booking-contact-fields"><label class="booking-contact-field booking-field-name">姓名<input name="name" autocomplete="name"></label><label class="booking-contact-field booking-field-gender">生理性別<select name="gender" required><option value="">請選擇</option><option value="female">生理女</option><option value="male">生理男</option></select></label><label class="booking-contact-field booking-field-phone phone-label">手機<div class="phone-composite"><select name="phoneCountry" aria-label="國際冠碼">${phoneCountryOptions()}</select><input name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]*" aria-describedby="phone-rule"></div><small class="phone-rule" id="phone-rule" data-phone-rule></small></label><label class="booking-contact-field booking-field-birthday">生日<input name="birthday" type="date" autocomplete="bday"><small data-roc-birthday>選擇日期後將以民國年顯示</small></label><label class="booking-contact-field booking-field-line">LINE ID<input name="line"></label><label class="booking-contact-field booking-field-first">第一次來店？<select name="first"><option value="yes">是</option><option value="no">曾經來過</option></select></label></div><label class="full">備註<textarea name="note" rows="3"></textarea></label><p><label><input style="width:auto" type="checkbox" name="ok"> 同意 77美學工作室為處理本次預約使用我填寫的聯絡資料。</label></p><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>確認內容</button></div></section>
     <section class="step" data-step="4"><h2>確認預約需求</h2><div class="summary"></div><div class="notice"><b>送出後先保留</b><p>成功送出後，對應時段會先變成「保留中」，等待 77 後台確認。</p></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-submit>送出預約需求</button></div></section>
@@ -183,6 +183,22 @@ function currentBookingRoot() {
   const path = location.pathname.startsWith(REPO_BASE) ? location.pathname.slice(REPO_BASE.length) : location.pathname;
   if (!(path === "/booking" || path === "/booking/")) return null;
   return document.querySelector("#booking");
+}
+
+// 可多選施作項目：多個項目合併成一個「組合項目」，時間加總，沿用原本單一項目的預約流程與資料欄位。
+function combineItems(items) {
+  if (!items.length) return null;
+  if (items.length === 1) return items[0];
+  const durationMinutes = items.reduce((total, entry) => total + Number(entry.durationMinutes || 0), 0);
+  return {
+    id: items.map((entry) => entry.id).join("+"),
+    name: items.map((entry) => entry.name).join(" + "),
+    durationMinutes,
+    durationLabel: `約 ${durationMinutes} 分鐘`,
+    blockMinutes: blockMinutesFor(durationMinutes),
+    priceLabel: items.map((entry) => entry.priceLabel).filter(Boolean).join(" + "),
+    parts: items,
+  };
 }
 
 function mainItems(category) {
@@ -222,7 +238,8 @@ async function mount(root) {
 
   let step = 1;
   let selectedCategory = catalog.find((category) => category.key === requestedCategoryKey) || catalog[0];
-  let selectedItem = mainItems(selectedCategory).find((entry) => entry.name === requestedItemName) || null;
+  let selectedItems = mainItems(selectedCategory).filter((entry) => entry.name === requestedItemName).slice(0, 1);
+  let selectedItem = combineItems(selectedItems);
   let anchorDate = earliestDate;
   let selectedDate = earliestDate;
   let selectedTime = "";
@@ -236,7 +253,9 @@ async function mount(root) {
   root.querySelector('[data-booking-service-note]').after(carePanel);
   const chosenAddons = () => [...root.querySelectorAll('[data-booking-addons][data-category="'+CSS.escape(selectedCategory.key)+'"] [data-booking-addon-option]:checked')].map(input=>input.value);
   const drawCare = () => {
+    const wasOpen = carePanel.querySelector('details.care-reminder')?.open;
     carePanel.innerHTML = beforeCareMarkup(selectedCategory, selectedItem, chosenAddons());
+    if (wasOpen) carePanel.querySelector('details.care-reminder')?.setAttribute('open', '');
     if (selectedItem) {
       const review = document.createElement('button');
       review.type='button'; review.className='btn care-review-button'; review.textContent='檢視完整注意事項';
@@ -294,17 +313,24 @@ async function mount(root) {
   const drawItems = () => {
     const target = root.querySelector("[data-booking-items]");
     const groups = selectedCategory.groups.filter((group) => group.kind !== "addon" && group.items.length);
-    target.innerHTML = groups.length ? groups.map((group) => `<section class="booking-item-group" data-booking-group="${esc(group.id)}"><h3>${esc(group.title)}</h3><div>${group.items.map((serviceItem) => `<button type="button" class="booking-item ${selectedItem?.id === serviceItem.id ? "on" : ""}" data-booking-item="${esc(serviceItem.id)}"><span><b>${esc(serviceItem.name)}</b><small>施作時間｜${esc(serviceItem.durationLabel)}</small>${serviceItem.priceLabel ? `<strong class="booking-live-price">${esc(serviceItem.priceLabel)}</strong>` : ""}</span></button>`).join("")}</div></section>`).join("") : `<div class="notice"><b>目前沒有可預約項目</b><p>請選擇其他服務分類。</p></div>`;
+    target.innerHTML = groups.length ? groups.map((group) => `<section class="booking-item-group" data-booking-group="${esc(group.id)}"><h3>${esc(group.title)}</h3><div>${group.items.map((serviceItem) => `<button type="button" class="booking-item ${selectedItems.some((entry) => entry.id === serviceItem.id) ? "on" : ""}" data-booking-item="${esc(serviceItem.id)}" aria-pressed="${selectedItems.some((entry) => entry.id === serviceItem.id)}"><span><b>${esc(serviceItem.name)}</b><small>施作時間｜${esc(serviceItem.durationLabel)}</small>${serviceItem.priceLabel ? `<strong class="booking-live-price">${esc(serviceItem.priceLabel)}</strong>` : ""}</span></button>`).join("")}</div></section>`).join("") : `<div class="notice"><b>目前沒有可預約項目</b><p>請選擇其他服務分類。</p></div>`;
     root.querySelector("[data-booking-service-note]").textContent = "";
     target.querySelectorAll("[data-booking-item]").forEach((button) => {
       button.onclick = () => {
-        selectedItem = mainItems(selectedCategory).find((entry) => entry.id === button.dataset.bookingItem) || null;
+        const clicked = mainItems(selectedCategory).find((entry) => entry.id === button.dataset.bookingItem) || null;
+        if (!clicked) return;
+        const adding = !selectedItems.some((entry) => entry.id === clicked.id);
+        selectedItems = adding ? [...selectedItems, clicked] : selectedItems.filter((entry) => entry.id !== clicked.id);
+        // 依服務清單的順序排列，名稱與注意事項才會固定。
+        const order = mainItems(selectedCategory).map((entry) => entry.id);
+        selectedItems.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        selectedItem = combineItems(selectedItems);
         selectedTime = "";
         drawItems();
         nextButton.disabled = !selectedItem;
         if (prefillNote) { prefillNote.hidden = true; prefillNote.textContent = ""; }
-        root.querySelector('[data-booking-item].on')?.focus({preventScroll:true});
-        showServiceCare(selectedCategory, selectedItem, {beforeOnly:true});
+        root.querySelector(`[data-booking-item="${CSS.escape(clicked.id)}"]`)?.focus({preventScroll:true});
+        if (adding) showServiceCare(selectedCategory, clicked, {beforeOnly:true});
       };
     });
     drawCare();
@@ -313,6 +339,7 @@ async function mount(root) {
   root.querySelectorAll("[data-booking-category]").forEach((button) => {
     button.onclick = () => {
       selectedCategory = catalog.find((category) => category.key === button.dataset.bookingCategory) || catalog[0];
+      selectedItems = [];
       selectedItem = null;
       selectedTime = "";
       root.querySelectorAll("[data-booking-category]").forEach((entry) => entry.classList.toggle("on", entry === button));
