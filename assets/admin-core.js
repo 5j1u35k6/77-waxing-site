@@ -1,7 +1,7 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { mergeStoredCustomerRecords, customerRecordKey, renderStoredRecordHistory } from "./customer-record-list.js?v=20261208-1";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { collection, deleteField, doc, getDoc, getDocFromServer, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, where, writeBatch } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocFromServer, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { analyzeCustomers, renderCustomerAnalytics } from './customer-analytics.js?v=20261208-1';
 import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261209-line';
 
@@ -96,22 +96,11 @@ function renderCustomers(){
   const w=ensureWorkspace();if(!w)return;setBaseVisibility(false);
   const map=buildCustomerMap();
   const rows=[...map.values()].sort((a,b)=>b.last.localeCompare(a.last));
-  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">CUSTOMERS</span><h3>顧客資料</h3></div><div class="admin-head-actions"><button class="btn" type="button" data-purge-emails>清除顧客 Email</button><button class="btn dark" type="button" data-paper-import>新增紀錄</button></div></div><p class="muted">可依姓名、手機或 LINE 綁定 尋找顧客；點選姓名可檢視完整預約歷史。</p><label class="customer-search">搜尋顧客<input type="search" data-customer-search placeholder="姓名、手機或 LINE 綁定"></label><div class="customer-table-wrap"><table><thead><tr><th>姓名</th><th>手機號碼</th><th>生日</th><th>LINEID</th><th>預約次數</th><th>最近預約時間</th><th>曾預約服務操作</th></tr></thead><tbody data-customer-rows></tbody></table></div><div class="paper-import-note" data-paper-note hidden>請選擇輸入或上傳方式。</div>`;
+  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">CUSTOMERS</span><h3>顧客資料</h3></div><div class="admin-head-actions"><button class="btn dark" type="button" data-paper-import>新增紀錄</button></div></div><p class="muted">可依姓名、手機或 LINE 綁定 尋找顧客；點選姓名可檢視完整預約歷史。</p><label class="customer-search">搜尋顧客<input type="search" data-customer-search placeholder="姓名、手機或 LINE 綁定"></label><div class="customer-table-wrap"><table><thead><tr><th>姓名</th><th>手機號碼</th><th>生日</th><th>LINEID</th><th>預約次數</th><th>最近預約時間</th><th>曾預約服務操作</th></tr></thead><tbody data-customer-rows></tbody></table></div><div class="paper-import-note" data-paper-note hidden>請選擇輸入或上傳方式。</div>`;
   const body=w.querySelector('[data-customer-rows]');const draw=(term='')=>{const q=term.trim().toLowerCase();const visible=rows.filter(r=>!q||[r.name,r.phone,r.lineId].some(v=>String(v||'').toLowerCase().includes(q)));body.innerHTML=visible.map((r,i)=>`<tr><td><button class="admin-customer-link" data-customer-index="${i}">${escapeHtml(r.name)}</button></td><td>${escapeHtml(r.phone||"—")}</td><td>${escapeHtml(rocBirthday(r.birthday))}</td><td>${escapeHtml(r.lineId||"—")}</td><td>${r.count} 次</td><td>${escapeHtml(r.last||"—")}</td><td>${escapeHtml([...r.services].join("、")||"—")}</td></tr>`).join('')||"<tr><td colspan='7' class='muted'>找不到符合的顧客資料。</td></tr>";body.querySelectorAll('[data-customer-index]').forEach(btn=>btn.onclick=()=>customerModal(visible[Number(btn.dataset.customerIndex)]));};draw();w.querySelector('[data-customer-search]').oninput=e=>draw(e.target.value);
-  w.querySelector("[data-purge-emails]").onclick=async(event)=>{const button=event.currentTarget;if(!confirm("要刪除所有預約與顧客資料中的 Email 嗎？\n\n刪除後無法復原；會員自己的登入信箱不受影響。"))return;button.disabled=true;button.textContent="清除中…";try{const count=await purgeCustomerEmails();alert(count?`已清除 ${count} 筆資料中的 Email。`:"目前沒有需要清除的 Email。");}catch(error){console.error(error);alert("清除失敗，請確認管理員權限後再試一次。");}finally{button.disabled=false;button.textContent="清除顧客 Email";}};
   w.querySelector("[data-paper-import]").onclick=()=>{const note=w.querySelector("[data-paper-note]");note.hidden=false;note.scrollIntoView({behavior:"smooth",block:"nearest"});};
 }
 
-// 顧客 Email 已停用：刪除 bookings.customerEmail 與 customers 的 email / form.email。
-async function purgeCustomerEmails(){
-  const updates=[];
-  const bookingSnap=await getDocs(collection(db,"bookings"));
-  bookingSnap.forEach(d=>{if("customerEmail" in d.data())updates.push([d.ref,{customerEmail:deleteField()}]);});
-  const customerSnap=await getDocs(collection(db,"customers"));
-  customerSnap.forEach(d=>{const data=d.data();const patch={};if("email" in data)patch.email=deleteField();if(data.form&&typeof data.form==="object"&&"email" in data.form)patch["form.email"]=deleteField();if(Object.keys(patch).length)updates.push([d.ref,patch]);});
-  for(let i=0;i<updates.length;i+=400){const batch=writeBatch(db);updates.slice(i,i+400).forEach(([ref,patch])=>batch.update(ref,patch));await batch.commit();}
-  return updates.length;
-}
 
 function renderAudience(){const w=ensureWorkspace();if(!w)return;setBaseVisibility(false);renderCustomerAnalytics(w,analyzeCustomers(bookings,storedCustomerRecords,memberProfiles,{days:audienceDays}),days=>{audienceDays=days;renderAudience();});}
 
