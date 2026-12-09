@@ -15,6 +15,8 @@ assert.equal(depositDeadlineHours(tpe('2026-12-09', '23:30'), '2026-12-11'), 6);
 // 跨月、跨年
 assert.equal(depositDeadlineHours(tpe('2026-12-31', '22:10'), '2027-01-01'), 1);
 assert.equal(depositDeadlineHours(tpe('2026-11-30', '22:10'), '2026-12-01'), 1);
+// 當天預約 → 1 小時
+assert.equal(depositDeadlineHours(tpe('2026-12-09', '09:00'), '2026-12-09'), 1);
 // 沒有建立時間 → 6 小時
 assert.equal(depositDeadlineHours(undefined, '2026-12-10'), 6);
 

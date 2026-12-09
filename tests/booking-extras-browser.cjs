@@ -3,11 +3,13 @@ const root=path.resolve(__dirname,'..');
 const store=fs.readFileSync(path.join(root,'assets/service-catalog-store.js'),'utf8');
 const catalogCtx=vm.createContext({});vm.runInContext(store.slice(store.indexOf('const serviceItem ='),store.indexOf('function ',store.indexOf('export const DEFAULT_CATALOG'))).replace('export const DEFAULT_CATALOG','globalThis.catalog'),catalogCtx);
 const catalog=JSON.parse(JSON.stringify(catalogCtx.catalog));
+// 惡意的加購名稱：確認第一步的加購清單會跳脫 HTML。
+{const skinAddons=catalog.find(c=>c.key==='skin').groups.find(g=>g.kind==='addon');skinAddons.items.push({...skinAddons.items[0],id:'fixture-xss',name:'<img src=x onerror=alert(1)>',priceLabel:'<b>價格</b>'});}
 let writes=[];
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://test');let route=url.pathname.replace(/^\/77-waxing-site/,'');
   if(route==='/booking/'){
-    res.setHeader('Content-Type','text/html');res.end('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/assets/booking.css"><link rel="stylesheet" href="/assets/booking-core.css"><main id="app"><div id="booking" data-firebase-mounted="1"></div></main><script type="module" src="/assets/booking-core.js"></script><script src="/assets/booking-addons.js"></script>');return;
+    res.setHeader('Content-Type','text/html');res.end('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/assets/booking.css"><link rel="stylesheet" href="/assets/booking-core.css"><main id="app"><div id="booking" data-firebase-mounted="1"></div></main><script type="module" src="/assets/booking-core.js"></script><script src="/assets/booking-addons.js"></script>');return;
   }
   if(route==='/services/skin-care/'){
     res.setHeader('Content-Type','text/html');res.end('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/assets/pages.css"><link rel="stylesheet" href="/assets/catalog.css"><main id="app"></main><script type="module" src="/assets/catalog-dynamic.js"></script>');return;
@@ -26,6 +28,8 @@ const server=http.createServer((req,res)=>{
   const browser=await chromium.launch({headless:true,...(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{})});
   try{
     const context=await browser.newContext({viewport:{width:1440,height:1000}}),errors=[],alerts=[];
+    // 固定在台北 12/10 09:20：當天 10:20 以前的時段不能約（至少提前 1 小時）。
+    await context.clock.setFixedTime(new Date('2026-12-10T09:20:00+08:00'));
     await context.route('https://www.gstatic.com/firebasejs/**',route=>route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:route.request().url().includes('firebase-auth')?'export const signInAnonymously=async()=>({user:{uid:"mock-member"}});':`export const collection=(_db,name)=>({collection:name});export const doc=(arg,id)=>({id:id||'mock-booking',collection:arg.collection});export const getDocsFromServer=async()=>({docs:[],forEach:()=>{}});export const query=(...args)=>args;export const where=(...args)=>args;export const serverTimestamp=()=>({seconds:123});export const runTransaction=async(_db,fn)=>fn({get:async()=>({exists:()=>false}),set:(ref,data)=>{window.testWrites??=[];window.testWrites.push({ref,data});}});`}));
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{alerts.push(d.message());d.dismiss();});
     await page.goto(origin+'/booking/');
@@ -35,8 +39,23 @@ const server=http.createServer((req,res)=>{
     await items.nth(1).click();await page.locator('.care-close').click();
     const durations=await page.evaluate(()=>window.__77_SERVICE_CATALOG__[0].groups.filter(g=>g.kind!=='addon').flatMap(g=>g.items).slice(0,2).map(i=>i.durationMinutes));
     assert.equal(await page.locator('[data-booking-duration]').textContent(),'已選 2 個項目｜施作約 '+(durations[0]+durations[1])+' 分鐘');
-    if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step1.png'});
-    await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time="10:00"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
+    // 換到另一個分類：剛剛選的保留，再加選一項。
+    await page.locator('[data-booking-category="skin"]').click();
+    assert.equal(await page.locator('[data-booking-category="women"] [data-pick-count]').textContent(),'2');
+    await page.locator('[data-booking-item="skin-massage-basic"]').click();await page.locator('.care-close').click();
+    assert.equal(await page.locator('[data-booking-duration]').textContent(),'已選 3 個項目｜施作約 '+(durations[0]+durations[1]+70)+' 分鐘');
+    // 加購在第一步，時間一起算。
+    const addonPanel=page.locator('[data-booking-addon-step]');
+    assert.doesNotMatch(await addonPanel.innerHTML(),/<img|<b>價格/);assert.match(await addonPanel.innerHTML(),/&lt;img/);
+    await addonPanel.locator('[data-addon-key="skin::skin-addon-head"]').check();
+    const total=durations[0]+durations[1]+70+15;
+    assert.equal(await page.locator('[data-booking-duration]').textContent(),'已選 3 個項目＋1 個加購｜施作約 '+total+' 分鐘');
+    assert.equal(await page.locator('[data-booking-care] details.care-reminder').count(),2,'one care reminder per category');
+    if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step1.png',fullPage:true});
+    await page.locator('[data-step="1"] [data-next]').click();
+    await page.locator('[data-slot-time="10:30"]').first().waitFor();
+    assert.equal(await page.locator('[data-slot-time="10:00"]').count(),0,'same-day slots within one hour are hidden');
+    await page.locator('[data-slot-time="10:30"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
     for(const [name,value] of [['name','功能測試'],['phone','0900000000'],['birthday','2001-07-28']])await page.locator('[name="'+name+'"]').fill(value);
     await page.locator('[name="ok"]').check();
     assert.equal(await page.locator('[data-female-health]').isHidden(),true,'health questions stay hidden until 生理女 is picked');
@@ -57,10 +76,12 @@ const server=http.createServer((req,res)=>{
     if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step4.png',fullPage:true});
     await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
     const booking=await page.evaluate(()=>window.testWrites.find(row=>row.ref.collection==='bookings').data);
+    assert.equal(booking.preferredDate,'2026-12-10');assert.equal(booking.preferredTime,'10:30');assert.equal(booking.durationMinutes,total);
+    assert.match(booking.serviceName,/^女性熱蠟｜.+ \+ .+、肌膚管理｜/);assert.match(booking.note,/\[加購項目\] 頭刮肩頸加強/);
     assert.equal(booking.transferLast5,'12345');assert.equal(booking.customerPregnancy,'no');assert.equal(booking.customerPeriodOnDay,'maybe');assert.equal(booking.customerLastPeriodDate,'2026-11-20');
     assert.match(await page.locator('[data-success-duration]').textContent(),/施作約 \d+ 分鐘/);
     await page.setViewportSize({width:390,height:844});await page.goto(origin+'/booking/');await items.nth(0).click();await page.locator('.care-close').click();
-    await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time="10:00"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
+    await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time="10:30"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
     await page.locator('[name="gender"]').selectOption('female');
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('[data-step="3"] *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.tagName+'.'+e.className)),[],'contact step fits a phone screen');
     if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/mobile.png',fullPage:true});

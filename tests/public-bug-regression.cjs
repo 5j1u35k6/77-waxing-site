@@ -54,9 +54,9 @@ function bookingTransaction(general = {}, manual = {}, locks = {}) {
   const addDays = (date, count) => { const next = new Date(date + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + count); return next.toISOString().slice(0, 10); };
   const state = context(part('assets/booking-core.js', '      const writeBooking = async', '\n      const attempts = ') + ';this.writeBooking=writeBooking;', {
     db: {}, user: { uid: 'fixture-member' }, name: '虛構測試', phone: { local: '0900000000', international: '+886900000000', country: { name: 'Taiwan', dial: '+886' } }, lineId: '', gender: 'male', birthday: '2000-01-02', note: '', compatibilityNote: '', firstVisit: true, bookingExtras: { transferLast5: '12345', customerPregnancy: 'no', customerPeriodOnDay: 'maybe', customerLastPeriodDate: null }, extrasNote: '[匯款後五碼] 12345\n[懷孕] 沒有懷孕',
-    bookedCategory: { name: '熱蠟' }, selectedCategory: { name: '熱蠟' }, bookedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 }, selectedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 },
+    bookedServiceName: '熱蠟｜測試', selectedCategory: { name: '熱蠟' }, bookedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 }, selectedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 },
     bookedDate: '2026-10-27', selectedDate: '2026-10-27', bookedTime: '20:00', selectedTime: '20:00', lockTimes: ['20:00', '20:30', '21:00'], lockIds: ['d_2000', 'd_2030', 'd_2100'], lockRefs: ['2000', '2030', '2100'].map(id => ({ collection: 'availabilityLocks', id })), bookingRef: { collection: 'bookings', id: 'fixture' },
-    doc: (_db, collection, id) => ({ collection, id }), serverTimestamp: () => 1, taipeiToday: () => '2026-10-26', addDays,
+    doc: (_db, collection, id) => ({ collection, id }), serverTimestamp: () => 1, taipeiToday: () => '2026-10-26', addDays, sameDayTooSoon: (date, time) => date === '2026-10-26' && time < '21:00',
     runTransaction: async (_db, operation) => operation({
       get: async ref => { assert.equal(writes.length, 0, 'All reads must precede writes'); reads.push(ref); return snapshot(ref.collection === 'settings' ? ref.id === 'general' ? general : manual : locks[ref.id]); },
       set: (ref, data) => writes.push({ ref, data }),
@@ -75,7 +75,9 @@ test('Booking transaction rechecks closure, manual overlap, date and opening-tim
     const state = bookingTransaction(settings, manual); await assert.rejects(state.state.writeBooking(true), message); assert.equal(state.writes.length, 0);
   }
   const held = bookingTransaction({}, {}, { '2030': { state: 'held' } }); await assert.rejects(held.state.writeBooking(true), /SLOT_CONFLICT/); assert.equal(held.writes.length, 0);
-  const past = bookingTransaction(); past.state.bookedDate = past.state.selectedDate = '2026-10-26'; await assert.rejects(past.state.writeBooking(true), /SLOT_CONFLICT/);
+  const past = bookingTransaction(); past.state.bookedDate = past.state.selectedDate = '2026-10-25'; await assert.rejects(past.state.writeBooking(true), /SLOT_CONFLICT/);
+  const tooSoon = bookingTransaction(); tooSoon.state.bookedDate = '2026-10-26'; await assert.rejects(tooSoon.state.writeBooking(true), /SLOT_CONFLICT/, 'same-day slots within the lead time are refused');
+  const sameDay = bookingTransaction(); sameDay.state.bookedDate = '2026-10-26'; sameDay.state.sameDayTooSoon = () => false; await sameDay.state.writeBooking(true); assert.equal(sameDay.writes[0].data.preferredDate, '2026-10-26');
   const future = bookingTransaction({ maxAdvanceDays: 1 }); future.state.bookedDate = future.state.selectedDate = '2026-10-28'; await assert.rejects(future.state.writeBooking(true), /SLOT_CONFLICT/);
   const valid = bookingTransaction({}, { blockedTimes: ['19:30', '21:30'] }); await valid.state.writeBooking(true);
   assert.equal(valid.reads.length, 5); assert.equal(valid.writes.length, 4);
@@ -114,7 +116,7 @@ test('Booking dates follow Taipei timezone and the actual seven-day rail respect
   try {
     const fixture = settingsContext(); fixture.state.setSettings({ maxAdvanceDays: 1 }); fixture.state.applyBookingSettings();
     assert.equal(fixture.anchors[1].disabled, false, 'Taipei tomorrow must remain available');
-    assert.equal(fixture.anchors[0].disabled, true); assert.equal(fixture.slots[1].hidden, true); assert.equal(fixture.columns[1].hidden, true);
+    assert.equal(fixture.anchors[0].disabled, false, 'Same-day booking is allowed (2026-12-09)'); assert.equal(fixture.anchors[2].disabled, true, 'maxAdvanceDays still limits the last date'); assert.equal(fixture.slots[1].hidden, true); assert.equal(fixture.columns[1].hidden, true);
   } finally { if (previousTZ === undefined) delete process.env.TZ; else process.env.TZ = previousTZ; }
 });
 
@@ -193,13 +195,6 @@ test('Catalog failure view is stable under DOM observation and its retry starts 
   });
   state.renderCatalogMessage('error'); state.renderCatalogMessage('error'); assert.equal(writes, 1);
   retry.click(); await tick(); assert.equal(retried, 1); assert.equal(state.catalogError, false);
-});
-
-test('Addon names, prices and summary values remain escaped catalog text', () => {
-  const panel = { dataset: {}, querySelectorAll: () => [], innerHTML: '' }, step = { querySelector: () => panel };
-  const config = { key: 'men', label: '測試', items: [{ id: 'fixture', name: '<img src=x onerror=alert(1)> & "測試"', price: '<b>價格</b>' }] };
-  const state = context(part('assets/booking-addons.js', '  function ensureAddonPanel()', '\n  function selectedAddons()'), { booking: () => ({ querySelector: () => step }), currentConfig: () => config, esc: escaped });
-  state.ensureAddonPanel(); assert.doesNotMatch(panel.innerHTML, /<img|<b>價格/); assert.match(panel.innerHTML, /&lt;img/); assert.match(panel.innerHTML, /&quot;測試&quot;/);
 });
 
 (async () => {
