@@ -2,7 +2,7 @@ import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/fire
 import { doc, getDoc, getFirestore, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261026-audit1";
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
-import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=20261209-2";
+import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const addMinutes=(time,amount)=>{const [h,m]=String(time).split(':').map(Number);const total=h*60+m+amount;return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
 let db=null;

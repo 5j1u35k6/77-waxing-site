@@ -109,25 +109,16 @@ service cloud.firestore {
         && lock.state == 'held';
     }
 
+    // 時段為半開區間：90 分鐘佔 3 格；格數 × 30 要剛好蓋住施作時間（最多多出 29 分鐘）。
     function validRoundedLockCount(durationMinutes, lockCount) {
-      // Half-open time ranges: a 90 minute appointment owns exactly 3 slots.
-      return (durationMinutes > 0 && durationMinutes <= 30 && lockCount == 1)
-        || (durationMinutes > 30 && durationMinutes <= 60 && lockCount == 2)
-        || (durationMinutes > 60 && durationMinutes <= 90 && lockCount == 3)
-        || (durationMinutes > 90 && durationMinutes <= 120 && lockCount == 4)
-        || (durationMinutes > 120 && durationMinutes <= 150 && lockCount == 5)
-        || (durationMinutes > 150 && durationMinutes <= 180 && lockCount == 6);
+      return lockCount * 30 >= durationMinutes && lockCount * 30 - durationMinutes < 30;
     }
 
+    // rules 每次請求最多 1000 次運算，逐格檢查會讓長時間的預約超過上限。
+    // 這裡只檢查第一格與最後一格；每一格的時段鎖在自己的 create 規則裡都會確認屬於這筆預約。
     function validAllBookingLocks(bookingId) {
-      let count = request.resource.data.lockIds.size();
       return validLockAfter(bookingId, 0)
-        && (count < 2 || validLockAfter(bookingId, 1))
-        && (count < 3 || validLockAfter(bookingId, 2))
-        && (count < 4 || validLockAfter(bookingId, 3))
-        && (count < 5 || validLockAfter(bookingId, 4))
-        && (count < 6 || validLockAfter(bookingId, 5))
-        && (count < 7 || validLockAfter(bookingId, 6));
+        && validLockAfter(bookingId, request.resource.data.lockIds.size() - 1);
     }
 
     function optionalDate(value) {
@@ -197,7 +188,7 @@ service cloud.firestore {
         && validBookingExtras(request.resource.data)
         && request.resource.data.serviceName is string
         && request.resource.data.serviceName.size() > 0
-        && request.resource.data.serviceName.size() <= 120
+        && request.resource.data.serviceName.size() <= 300
         && request.resource.data.preferredDate is string
         && request.resource.data.preferredDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
         && request.resource.data.preferredTime is string
@@ -209,7 +200,7 @@ service cloud.firestore {
         && request.resource.data.paymentStatus == 'not_requested'
         && request.resource.data.durationMinutes is int
         && request.resource.data.durationMinutes > 0
-        && request.resource.data.durationMinutes <= 180
+        && request.resource.data.durationMinutes <= 720
         && request.resource.data.bufferMinutes is int
         && request.resource.data.bufferMinutes >= 0
         && request.resource.data.bufferMinutes <= 30
@@ -217,7 +208,7 @@ service cloud.firestore {
         && request.resource.data.lockTimes is list
         && request.resource.data.lockIds.size() == request.resource.data.lockTimes.size()
         && request.resource.data.lockIds.size() >= 1
-        && request.resource.data.lockIds.size() <= 7
+        && request.resource.data.lockIds.size() <= 24
         && validRoundedLockCount(request.resource.data.durationMinutes, request.resource.data.lockIds.size())
         && (request.resource.data.note == null || (request.resource.data.note is string && request.resource.data.note.size() <= 1000))
         && request.resource.data.createdAt == request.time

@@ -4,8 +4,8 @@ import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261026-audit1";
 import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261209-1';
-import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261209-1";
-import { PERIOD_TEXT, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, validTransferLast5 } from "./booking-extras.js?v=20261209-2";
+import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261209-2";
+import { PERIOD_TEXT, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
@@ -42,8 +42,17 @@ const lockId = (date, time) => `${date}_${time.replace(":", "")}`;
 // A booking occupies [start, end): a 90 minute booking starting at 18:30
 // locks 18:30, 19:00 and 19:30, but never the 20:00 slot.
 const blockMinutesFor = (durationMinutes) => Math.max(30, Math.ceil(Number(durationMinutes || 90) / 30) * 30);
-// 一筆預約最多 180 分鐘（Firestore rules 的運算次數上限只容得下 6 個半小時時段）。
-const MAX_BOOKING_MINUTES = 180;
+// 一筆預約最多 12 小時（Firestore rules 同樣限制 720 分鐘）；店家 2026-12-09 指示不另外設上限。
+const MAX_BOOKING_MINUTES = 720;
+// 當天預約：開始時間至少要在現在的 1 小時後。
+const SAME_DAY_LEAD_MINUTES = 60;
+const taipeiNowMinutes = () => {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return Number(values.hour) * 60 + Number(values.minute);
+};
+const timeMinutes = (time) => { const [hours, minutes] = String(time).split(":").map(Number); return hours * 60 + minutes; };
+const sameDayTooSoon = (date, time) => date === taipeiToday() && timeMinutes(time) < taipeiNowMinutes() + SAME_DAY_LEAD_MINUTES;
 
 
 const PHONE_COUNTRIES = [
@@ -146,7 +155,7 @@ async function dynamicCatalog() {
 
 async function loadLocks(anchorDate) {
   await ensureSignedIn();
-  const earliestDate = addDays(taipeiToday(), 1);
+  const earliestDate = taipeiToday();
   const naturalStart = addDays(anchorDate, -3);
   const startDate = naturalStart < earliestDate ? earliestDate : naturalStart;
   const endDate = addDays(startDate, 6);
@@ -176,7 +185,7 @@ function slotState(locksByDate, date, time, blockMinutes) {
 function bookingMarkup(catalog) {
   if (!catalog.length) return `<div class="notice"><b>目前沒有開放中的服務</b><p>請稍後再回來檢視，或直接聯絡 77waxing。</p></div>`;
   return `<div class="steps"><span class="on">1 服務</span><span>2 日期時段</span><span>3 資料</span><span>4 確認</span></div>
-    <section class="step on" data-step="1"><h2>選擇服務項目</h2><p class="muted booking-multi-hint">可以選多個項目，施作時間會自動加總；再點一次即可取消。</p><p class="muted booking-prefill-note" data-booking-prefill-note hidden></p><div class="booking-service-picker"><aside class="booking-service-categories" aria-label="服務分類">${catalog.map((category, index) => `<button type="button" data-booking-category="${esc(category.key)}" class="${index === 0 ? "on" : ""}">${esc(category.name)}</button>`).join("")}</aside><div class="booking-service-items" data-booking-items></div></div><div class="booking-service-note muted" data-booking-service-note></div><p class="booking-duration-total" data-booking-duration hidden></p><div class="actions"><button class="btn dark" type="button" data-next disabled>下一步</button></div></section>
+    <section class="step on" data-step="1"><h2>選擇服務項目</h2><p class="muted booking-multi-hint">可以選多個項目（不同分類也可以），施作時間會自動加總；再點一次即可取消。</p><p class="muted booking-prefill-note" data-booking-prefill-note hidden></p><div class="booking-service-picker"><aside class="booking-service-categories" aria-label="服務分類">${catalog.map((category, index) => `<button type="button" data-booking-category="${esc(category.key)}" class="${index === 0 ? "on" : ""}">${esc(category.name)}</button>`).join("")}</aside><div class="booking-service-items" data-booking-items></div></div><section class="booking-addon-panel" data-booking-addon-step hidden></section><div class="booking-service-note muted" data-booking-service-note></div><p class="booking-duration-total" data-booking-duration hidden></p><div class="actions"><button class="btn dark" type="button" data-next disabled>下一步</button></div></section>
     <section class="step" data-step="2"><h2>選擇日期與時段</h2><p class="muted">先在月曆上選日期，下方會列出那一天所有可預約的時段。</p><div class="flight-calendar"><div class="calbar"><button type="button" data-month-prev>←</button><b data-month-label></b><button type="button" data-month-next>→</button></div><div class="calweek">${"日一二三四五六".split("").map((weekday) => `<span>${weekday}</span>`).join("")}</div><div class="calgrid" data-calgrid></div></div><div class="slotlegend"><span><i class="free"></i>可選</span><span><i class="hold"></i>其他顧客預約中</span><span><i class="pick"></i>你的選擇</span></div><div class="booking-sync" data-booking-sync>正在確認可預約時段…</div><div class="dayrail" data-dayrail></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>下一步</button></div></section>
     <section class="step" data-step="3"><h2>留下聯絡方式</h2><p class="muted">不用建立會員帳號，填寫資料後即可送出預約需求。</p><div class="fields booking-contact-fields"><label class="booking-contact-field booking-field-name">姓名<input name="name" autocomplete="name"></label><label class="booking-contact-field booking-field-gender">生理性別<select name="gender" required><option value="">請選擇</option><option value="female">生理女</option><option value="male">生理男</option></select></label><label class="booking-contact-field booking-field-phone phone-label">手機<div class="phone-composite"><select name="phoneCountry" aria-label="國際冠碼">${phoneCountryOptions()}</select><input name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]*" aria-describedby="phone-rule"></div><small class="phone-rule" id="phone-rule" data-phone-rule></small></label><label class="booking-contact-field booking-field-birthday">生日<input name="birthday" type="date" autocomplete="bday"><small data-roc-birthday>選擇日期後將以民國年顯示</small></label><label class="booking-contact-field booking-field-line">LINE ID<input name="line"></label><label class="booking-contact-field booking-field-first">第一次來店？<select name="first"><option value="yes">是</option><option value="no">曾經來過</option></select></label><label class="booking-contact-field booking-field-transfer">匯款帳號後五碼<input name="transferLast5" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{5}" placeholder="例：12345"><small>付定金時用來核對是你的匯款</small></label></div><section class="booking-health-panel" data-female-health hidden><div class="booking-addon-head"><h3>女生施作前確認</h3><p>熱蠟施作前需要先了解，只提供 77 施作時參考。</p></div><div class="booking-health-fields"><label>目前是否懷孕<select name="pregnancy"><option value="">請選擇</option>${Object.entries(PREGNANCY_TEXT).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label>預約當天是否可能在生理期<select name="periodOnDay"><option value="">請選擇</option>${Object.entries(PERIOD_TEXT).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label>最近一次生理期開始日（選填）<input name="lastPeriod" type="date"></label></div></section><label class="full">備註<textarea name="note" rows="3"></textarea></label><p><label><input style="width:auto" type="checkbox" name="ok"> 同意 77美學工作室為處理本次預約使用我填寫的聯絡資料。</label></p><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>確認內容</button></div></section>
     <section class="step" data-step="4"><h2>確認預約需求</h2><div class="summary"></div><div class="notice"><b>送出後先保留</b><p>成功送出後，對應時段會先變成「保留中」，等待 77 後台確認。</p></div><div class="notice booking-deposit-rules" data-deposit-rules><b>定金規則</b><ul>${DEPOSIT_RULES.map((rule) => `<li>${esc(rule)}</li>`).join("")}</ul></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-submit>送出預約需求</button></div></section>
@@ -189,11 +198,11 @@ function currentBookingRoot() {
   return document.querySelector("#booking");
 }
 
-// 可多選施作項目：多個項目合併成一個「組合項目」，時間加總，沿用原本單一項目的預約流程與資料欄位。
-function combineItems(items) {
+// 可多選施作項目（可跨分類）：合併成一個「組合項目」，主項目與加購的時間加總，沿用原本單一項目的預約流程與資料欄位。
+function combineItems(items, addons = []) {
   if (!items.length) return null;
-  if (items.length === 1) return items[0];
-  const durationMinutes = items.reduce((total, entry) => total + Number(entry.durationMinutes || 0), 0);
+  if (items.length === 1 && !addons.length) return items[0];
+  const durationMinutes = [...items, ...addons].reduce((total, entry) => total + Number(entry.durationMinutes || 0), 0);
   return {
     id: items.map((entry) => entry.id).join("+"),
     name: items.map((entry) => entry.name).join(" + "),
@@ -203,6 +212,10 @@ function combineItems(items) {
     priceLabel: items.map((entry) => entry.priceLabel).filter(Boolean).join(" + "),
     parts: items,
   };
+}
+
+function addonItems(category) {
+  return category.groups.filter((group) => group.kind === "addon").flatMap((group) => group.items).filter((entry) => entry.enabled !== false);
 }
 
 function mainItems(category) {
@@ -234,7 +247,7 @@ async function mount(root) {
   root.innerHTML = bookingMarkup(catalog);
   if (!catalog.length) return;
 
-  const earliestDate = addDays(taipeiToday(), 1);
+  const earliestDate = taipeiToday();
   const search = new URLSearchParams(location.search);
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
   const requestedCategoryKey = search.get("category") || hash.get("category") || "";
@@ -242,8 +255,19 @@ async function mount(root) {
 
   let step = 1;
   let selectedCategory = catalog.find((category) => category.key === requestedCategoryKey) || catalog[0];
-  let selectedItems = mainItems(selectedCategory).filter((entry) => entry.name === requestedItemName).slice(0, 1);
-  let selectedItem = combineItems(selectedItems);
+  // picks：已選的主項目 { category, item }，切換分類時保留；addonKeys：已勾選的加購。
+  let picks = mainItems(selectedCategory).filter((entry) => entry.name === requestedItemName).slice(0, 1).map((item) => ({ category: selectedCategory, item }));
+  const addonKeys = new Set();
+  const addonKey = (category, item) => `${category.key}::${item.id}`;
+  const pickedCategories = () => catalog.filter((category) => picks.some((pick) => pick.category === category));
+  const picksIn = (category) => picks.filter((pick) => pick.category === category).map((pick) => pick.item);
+  const addonsIn = (category) => addonItems(category).filter((item) => addonKeys.has(addonKey(category, item)));
+  const chosenAddonItems = () => pickedCategories().flatMap(addonsIn);
+  const chosenAddons = () => chosenAddonItems().map((item) => item.name);
+  const serviceLabel = () => pickedCategories().map((category) => `${category.name}｜${picksIn(category).map((item) => item.name).join(" + ")}`).join("、");
+  const recompute = () => { selectedItem = combineItems(picks.map((pick) => pick.item), chosenAddonItems()); };
+  let selectedItem = null;
+  recompute();
   let anchorDate = earliestDate;
   let selectedDate = earliestDate;
   let selectedTime = "";
@@ -255,19 +279,22 @@ async function mount(root) {
   const carePanel = document.createElement('div');
   carePanel.dataset.bookingCare = '1';
   root.querySelector('[data-booking-service-note]').after(carePanel);
-  const chosenAddons = () => [...root.querySelectorAll('[data-booking-addons][data-category="'+CSS.escape(selectedCategory.key)+'"] [data-booking-addon-option]:checked')].map(input=>input.value);
+  // 每個已選分類各自一份施作前注意事項。
+  const careMarkupFor = (snapshot) => snapshot.map(({ category, items, addons }) => beforeCareMarkup(category, combineItems(items), addons)).join("");
+  const careSnapshot = () => pickedCategories().map((category) => ({ category, items: picksIn(category), addons: addonsIn(category).map((item) => item.name) }));
   const drawCare = () => {
-    const wasOpen = carePanel.querySelector('details.care-reminder')?.open;
-    carePanel.innerHTML = beforeCareMarkup(selectedCategory, selectedItem, chosenAddons());
-    if (wasOpen) carePanel.querySelector('details.care-reminder')?.setAttribute('open', '');
-    if (selectedItem) {
+    const open = [...carePanel.querySelectorAll('details.care-reminder')].map((details) => details.open);
+    const snapshot = careSnapshot();
+    carePanel.innerHTML = careMarkupFor(snapshot);
+    carePanel.querySelectorAll('details.care-reminder').forEach((details, index) => { if (open[index]) details.setAttribute('open', ''); });
+    snapshot.forEach(({ category, items, addons }) => {
       const review = document.createElement('button');
-      review.type='button'; review.className='btn care-review-button'; review.textContent='檢視完整注意事項';
-      review.onclick=()=>showServiceCare(selectedCategory,selectedItem,{addons:chosenAddons()});
+      review.type='button'; review.className='btn care-review-button';
+      review.textContent = snapshot.length > 1 ? `檢視完整注意事項（${category.name}）` : '檢視完整注意事項';
+      review.onclick=()=>showServiceCare(category,combineItems(items),{addons});
       carePanel.append(review);
-    }
+    });
   };
-  root.addEventListener('change', event=>{if(event.target.matches('[data-booking-addon-option]'))drawCare();});
 
   const phoneCountrySelect = root.querySelector('[name="phoneCountry"]');
   const phoneInput = root.querySelector('[name="phone"]');
@@ -322,7 +349,7 @@ async function mount(root) {
     if (!prefillNote) return;
     if (selectedItem && requestedCategoryKey && requestedItemName) {
       prefillNote.hidden = false;
-      prefillNote.textContent = `已從價目表帶入：${selectedCategory.name}｜${selectedItem.name}`;
+      prefillNote.textContent = `已從價目表帶入：${serviceLabel()}`;
     } else {
       prefillNote.hidden = true;
       prefillNote.textContent = "";
@@ -330,7 +357,11 @@ async function mount(root) {
   };
 
   // 選完項目後顯示預估施作時間（各項目時間加總）。
-  const durationText = () => selectedItem ? `已選 ${selectedItems.length} 個項目｜施作約 ${selectedItem.durationMinutes} 分鐘` : "";
+  const durationText = () => {
+    if (!selectedItem) return "";
+    const addons = chosenAddonItems().length;
+    return `已選 ${picks.length} 個項目${addons ? `＋${addons} 個加購` : ""}｜施作約 ${selectedItem.durationMinutes} 分鐘`;
+  };
   const drawDuration = () => {
     const line = root.querySelector("[data-booking-duration]");
     if (!line) return;
@@ -338,26 +369,59 @@ async function mount(root) {
     line.hidden = !selectedItem;
   };
 
+  const drawCategoryCounts = () => {
+    root.querySelectorAll("[data-booking-category]").forEach((button) => {
+      const category = catalog.find((entry) => entry.key === button.dataset.bookingCategory);
+      const count = category ? picksIn(category).length : 0;
+      let badge = button.querySelector("[data-pick-count]");
+      if (!badge) { badge = document.createElement("small"); badge.className = "booking-pick-count"; badge.dataset.pickCount = "1"; button.append(badge); }
+      badge.textContent = count ? String(count) : "";
+      badge.hidden = !count;
+    });
+  };
+
+  // 加購：選了主項目的分類才會出現該分類的加購，時間一起算進總時長。
+  const drawAddons = () => {
+    const panel = root.querySelector("[data-booking-addon-step]");
+    if (!panel) return;
+    const sections = pickedCategories().map((category) => ({ category, items: addonItems(category) })).filter((entry) => entry.items.length);
+    panel.hidden = !sections.length;
+    panel.innerHTML = sections.length ? `<div class="booking-addon-head"><h3>加購項目</h3><p>依照你選的項目，還可以加購以下服務，時間會一起算進去。</p></div>${sections.map(({ category, items }) => `<div class="booking-addon-category">${sections.length > 1 ? `<h4>${esc(category.name)}</h4>` : ""}<div class="booking-addon-options">${items.map((item) => `<label class="booking-addon-option"><input type="checkbox" data-booking-addon-option data-addon-key="${esc(addonKey(category, item))}" value="${esc(item.name)}" ${addonKeys.has(addonKey(category, item)) ? "checked" : ""}><span><b>${esc(item.name)}</b><small>${esc(item.priceLabel || "")}${item.priceLabel ? "｜" : ""}${esc(item.durationLabel)}</small></span></label>`).join("")}</div></div>`).join("")}` : "";
+    panel.querySelectorAll("[data-booking-addon-option]").forEach((input) => {
+      input.onchange = () => {
+        if (input.checked) addonKeys.add(input.dataset.addonKey); else addonKeys.delete(input.dataset.addonKey);
+        recompute();
+        selectedTime = "";
+        drawDuration();
+        drawCare();
+      };
+    });
+  };
+
   const drawItems = () => {
     const target = root.querySelector("[data-booking-items]");
     const groups = selectedCategory.groups.filter((group) => group.kind !== "addon" && group.items.length);
-    target.innerHTML = groups.length ? groups.map((group) => `<section class="booking-item-group" data-booking-group="${esc(group.id)}"><h3>${esc(group.title)}</h3><div>${group.items.map((serviceItem) => `<button type="button" class="booking-item ${selectedItems.some((entry) => entry.id === serviceItem.id) ? "on" : ""}" data-booking-item="${esc(serviceItem.id)}" aria-pressed="${selectedItems.some((entry) => entry.id === serviceItem.id)}"><span><b>${esc(serviceItem.name)}</b><small>施作時間｜${esc(serviceItem.durationLabel)}</small>${serviceItem.priceLabel ? `<strong class="booking-live-price">${esc(serviceItem.priceLabel)}</strong>` : ""}</span></button>`).join("")}</div></section>`).join("") : `<div class="notice"><b>目前沒有可預約項目</b><p>請選擇其他服務分類。</p></div>`;
+    const isPicked = (serviceItem) => picks.some((pick) => pick.category === selectedCategory && pick.item.id === serviceItem.id);
+    target.innerHTML = groups.length ? groups.map((group) => `<section class="booking-item-group" data-booking-group="${esc(group.id)}"><h3>${esc(group.title)}</h3><div>${group.items.map((serviceItem) => `<button type="button" class="booking-item ${isPicked(serviceItem) ? "on" : ""}" data-booking-item="${esc(serviceItem.id)}" aria-pressed="${isPicked(serviceItem)}"><span><b>${esc(serviceItem.name)}</b><small>施作時間｜${esc(serviceItem.durationLabel)}</small>${serviceItem.priceLabel ? `<strong class="booking-live-price">${esc(serviceItem.priceLabel)}</strong>` : ""}</span></button>`).join("")}</div></section>`).join("") : `<div class="notice"><b>目前沒有可預約項目</b><p>請選擇其他服務分類。</p></div>`;
     root.querySelector("[data-booking-service-note]").textContent = "";
+    drawCategoryCounts();
+    drawAddons();
     drawDuration();
     target.querySelectorAll("[data-booking-item]").forEach((button) => {
       button.onclick = () => {
         const clicked = mainItems(selectedCategory).find((entry) => entry.id === button.dataset.bookingItem) || null;
         if (!clicked) return;
-        const adding = !selectedItems.some((entry) => entry.id === clicked.id);
+        const adding = !isPicked(clicked);
         if (adding && (selectedItem?.durationMinutes || 0) + Number(clicked.durationMinutes || 0) > MAX_BOOKING_MINUTES) {
           alert(`一次預約最多約 ${MAX_BOOKING_MINUTES / 60} 小時，其他項目請分開預約，或直接 LINE 詢問 77。`);
           return;
         }
-        selectedItems = adding ? [...selectedItems, clicked] : selectedItems.filter((entry) => entry.id !== clicked.id);
-        // 依服務清單的順序排列，名稱與注意事項才會固定。
-        const order = mainItems(selectedCategory).map((entry) => entry.id);
-        selectedItems.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-        selectedItem = combineItems(selectedItems);
+        picks = adding ? [...picks, { category: selectedCategory, item: clicked }] : picks.filter((pick) => !(pick.category === selectedCategory && pick.item.id === clicked.id));
+        // 依服務清單的順序排列（先分類、再項目），名稱與注意事項才會固定。
+        picks.sort((a, b) => catalog.indexOf(a.category) - catalog.indexOf(b.category) || mainItems(a.category).indexOf(a.item) - mainItems(b.category).indexOf(b.item));
+        // 分類裡沒有主項目了，該分類的加購也一起取消。
+        if (!picksIn(selectedCategory).length) addonItems(selectedCategory).forEach((item) => addonKeys.delete(addonKey(selectedCategory, item)));
+        recompute();
         selectedTime = "";
         drawItems();
         nextButton.disabled = !selectedItem;
@@ -369,15 +433,11 @@ async function mount(root) {
     drawCare();
   };
 
+  // 切換分類只換顯示的項目，已選的項目保留，可以跨分類放在同一筆預約。
   root.querySelectorAll("[data-booking-category]").forEach((button) => {
     button.onclick = () => {
       selectedCategory = catalog.find((category) => category.key === button.dataset.bookingCategory) || catalog[0];
-      selectedItems = [];
-      selectedItem = null;
-      selectedTime = "";
       root.querySelectorAll("[data-booking-category]").forEach((entry) => entry.classList.toggle("on", entry === button));
-      nextButton.disabled = true;
-      if (prefillNote) { prefillNote.hidden = true; prefillNote.textContent = ""; }
       window.dispatchEvent(new CustomEvent("77waxing:booking-category", { detail: selectedCategory }));
       drawItems();
     };
@@ -410,8 +470,8 @@ async function mount(root) {
     const visibleDates = availability.windowDates.includes(selectedDate) ? [selectedDate] : availability.windowDates.slice(0, 1);
     rail.innerHTML = visibleDates.map((date) => {
       const label = shortDate(date);
-      const slots = TIMES.map((time) => ({ time, state: slotState(availability.locksByDate, date, time, selectedItem.blockMinutes) })).filter((slot) => slot.state !== "hidden");
-      return `<article class="daycol ${date === selectedDate ? "on" : ""}"><button type="button" class="dayhead" data-visible-date="${date}"><small>${label.weekday}</small><b>${label.label}</b></button><div class="times">${slots.map((slot) => `<button type="button" class="slot ${slot.state === "held" ? "held" : ""} ${selectedDate === date && selectedTime === slot.time ? "pick" : ""}" data-slot-date="${date}" data-slot-time="${slot.time}" ${slot.state === "held" ? "disabled" : ""}><b>${slot.time}</b>${slot.state === "held" ? "<small>保留中</small>" : ""}</button>`).join("")}</div></article>`;
+      const slots = TIMES.map((time) => ({ time, state: slotState(availability.locksByDate, date, time, selectedItem.blockMinutes) })).filter((slot) => slot.state !== "hidden" && !sameDayTooSoon(date, slot.time));
+      return `<article class="daycol ${date === selectedDate ? "on" : ""}"><button type="button" class="dayhead" data-visible-date="${date}"><small>${label.weekday}</small><b>${label.label}</b></button><div class="times">${slots.map((slot) => `<button type="button" class="slot ${slot.state === "held" ? "held" : ""} ${selectedDate === date && selectedTime === slot.time ? "pick" : ""}" data-slot-date="${date}" data-slot-time="${slot.time}" ${slot.state === "held" ? "disabled" : ""}><b>${slot.time}</b>${slot.state === "held" ? "<small>保留中</small>" : ""}</button>`).join("") || `<p class="booking-no-slots muted">這一天已沒有可預約的時段，請選其他日期。</p>`}</div></article>`;
     }).join("");
     rail.querySelectorAll("[data-visible-date]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.visibleDate; selectedTime = ""; drawRail(); });
     rail.querySelectorAll("[data-slot-time]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.slotDate; selectedTime = button.dataset.slotTime; drawRail(); });
@@ -460,7 +520,7 @@ async function mount(root) {
         if (!validTransferLast5(extras.transferLast5)) { transferInput?.focus(); return alert("請填寫匯款帳號後五碼（5 位數字），付定金時用來核對。"); }
         if (gender === "female" && (!extras.customerPregnancy || !extras.customerPeriodOnDay)) { healthPanel?.scrollIntoView({ block: "center" }); return alert("請回答是否懷孕，以及預約當天是否可能在生理期。"); }
         const endTime = addMinutesToTime(selectedTime, selectedItem.durationMinutes);
-        const summary = { 服務分類: selectedCategory.name, 服務項目: selectedItem.name, 施作時間: selectedItem.durationLabel, 日期: selectedDate, 開始時間: selectedTime, 結束時間: `${endTime}（${selectedItem.durationLabel}）`, 姓名: name, 生理性別: gender === "female" ? "生理女" : "生理男", 生日: formatRocBirthday(birthday), 手機: `${phone.country.name} (${phone.country.dial}) ${phone.local}`, 來店: root.querySelector('[name="first"]').value === "yes" ? "第一次" : "回訪", 匯款帳號後五碼: extras.transferLast5 };
+        const summary = { 服務項目: serviceLabel(), 施作時間: selectedItem.durationLabel, 日期: selectedDate, 開始時間: selectedTime, 結束時間: `${endTime}（${selectedItem.durationLabel}）`, 姓名: name, 生理性別: gender === "female" ? "生理女" : "生理男", 生日: formatRocBirthday(birthday), 手機: `${phone.country.name} (${phone.country.dial}) ${phone.local}`, 來店: root.querySelector('[name="first"]').value === "yes" ? "第一次" : "回訪", 匯款帳號後五碼: extras.transferLast5 };
         if (gender === "female") {
           summary.是否懷孕 = PREGNANCY_TEXT[extras.customerPregnancy];
           summary.預約當天生理期 = PERIOD_TEXT[extras.customerPeriodOnDay];
@@ -470,7 +530,7 @@ async function mount(root) {
         root.querySelector('[data-care-confirmation]')?.remove();
         const reminder = document.createElement('div');
         reminder.dataset.careConfirmation='1';
-        reminder.innerHTML=beforeCareMarkup(selectedCategory,selectedItem,chosenAddons());
+        reminder.innerHTML=careMarkupFor(careSnapshot());
         root.querySelector('.summary').after(reminder);
       }
       show(Math.min(4, step + 1));
@@ -480,11 +540,11 @@ async function mount(root) {
 
   root.querySelector("[data-submit]").onclick = async (event) => {
     const button = event.currentTarget;
-    const bookedCategory = selectedCategory;
+    const bookedServiceName = serviceLabel();
+    const bookedCare = careSnapshot();
     const bookedItem = selectedItem;
     const bookedDate = selectedDate;
     const bookedTime = selectedTime;
-    const bookedAddons = chosenAddons();
     button.disabled = true;
     button.textContent = "送出中…";
     try {
@@ -519,11 +579,11 @@ async function mount(root) {
         const configuredDays = Number(settings.maxAdvanceDays || 60);
         const maxDays = Number.isFinite(configuredDays) && configuredDays > 0 ? configuredDays : 60;
         const blocked = new Set(Array.isArray(manual.blockedTimes) ? manual.blockedTimes.map(String) : []);
-        if (bookedDate < addDays(today, 1) || bookedDate > addDays(today, maxDays)
+        if (bookedDate < today || sameDayTooSoon(bookedDate, bookedTime) || bookedDate > addDays(today, maxDays)
           || bookedTime < (settings.bookingStartTime || "08:00") || bookedTime > (settings.bookingEndTime || "20:00")
           || lockTimes.some(time => blocked.has(time))) throw new Error("SLOT_CONFLICT");
         if (lockSnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
-        const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: `${bookedCategory.name}｜${bookedItem.name}`, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: [includePhoneMetadata ? note : compatibilityNote, includeExtras ? "" : extrasNote].filter(Boolean).join("\n").slice(0, 1000) || null, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: bookedServiceName, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: [includePhoneMetadata ? note : compatibilityNote, includeExtras ? "" : extrasNote].filter(Boolean).join("\n").slice(0, 1000) || null, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
         if (includePhoneMetadata) {
           bookingData.customerPhoneCountry = phone.country.name;
           bookingData.customerPhoneDialCode = phone.country.dial;
@@ -545,10 +605,10 @@ async function mount(root) {
       }
       window.dispatchEvent(new CustomEvent("77waxing:booking-created", { detail: { bookingId: bookingRef.id } }));
       const reminder = document.createElement('div');
-      reminder.innerHTML=beforeCareMarkup(bookedCategory,bookedItem,bookedAddons);
+      reminder.innerHTML=careMarkupFor(bookedCare);
       root.querySelector('.success .booking-delivery-note').after(reminder);
       const successDuration = root.querySelector("[data-success-duration]");
-      if (successDuration) { successDuration.textContent = `${bookedCategory.name}｜${bookedItem.name}｜施作約 ${bookedItem.durationMinutes} 分鐘`; successDuration.hidden = false; }
+      if (successDuration) { successDuration.textContent = `${bookedServiceName}｜施作約 ${bookedItem.durationMinutes} 分鐘`; successDuration.hidden = false; }
       root.querySelectorAll(".step").forEach((element) => element.classList.remove("on"));
       root.querySelector(".steps").style.display = "none";
       root.querySelector(".success").classList.add("on");
@@ -576,7 +636,7 @@ async function mount(root) {
   syncPrefillNote();
   if(selectedItem){
     root.querySelector('[data-booking-item].on')?.focus({preventScroll:true});
-    showServiceCare(selectedCategory,selectedItem,{beforeOnly:true});
+    showServiceCare(selectedCategory,picks[0].item,{beforeOnly:true});
   }
   drawCalendar();
   window.dispatchEvent(new CustomEvent("77waxing:booking-category", { detail: selectedCategory }));

@@ -20,8 +20,8 @@ import {
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
-import { bookingExtrasMarkup } from "./booking-extras.js?v=20261209-2";
-import { DEPOSIT_AMOUNT, depositDueAtMs } from "./deposit-rules.js?v=20261209-1";
+import { bookingExtrasMarkup } from "./booking-extras.js?v=20261209-3";
+import { DEPOSIT_AMOUNT, depositDueAtMs } from "./deposit-rules.js?v=20261209-2";
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";

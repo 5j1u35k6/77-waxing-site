@@ -37,7 +37,7 @@ function applyBookingSettings(){
   const start=settings.bookingStartTime||'08:00',end=settings.bookingEndTime||'20:00';
   const configuredMax=Number(settings.maxAdvanceDays||60);
   const max=Number.isFinite(configuredMax)&&configuredMax>0?configuredMax:60;
-  const minKey=bookingDateKey(1),maxKey=bookingDateKey(max);
+  const minKey=bookingDateKey(0),maxKey=bookingDateKey(max);
   const outside=date=>!date||date<minKey||date>maxKey;
   root.querySelectorAll('[data-slot-time]').forEach(el=>{
     const t=el.dataset.slotTime||'';

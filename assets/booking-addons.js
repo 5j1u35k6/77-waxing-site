@@ -4,19 +4,6 @@
   const currentCategoryKey=()=>booking()?.querySelector('[data-booking-category].on')?.dataset.bookingCategory||'';
   let lastBookingView='';
 
-  function currentConfig(){
-    const key=currentCategoryKey();
-    const catalog=Array.isArray(window.__77_SERVICE_CATALOG__)?window.__77_SERVICE_CATALOG__:[];
-    const category=catalog.find(entry=>entry.key===key);
-    if(!category)return {key,label:'服務',items:[]};
-    const items=(category.groups||[])
-      .filter(group=>group.kind==='addon')
-      .flatMap(group=>group.items||[])
-      .filter(item=>item.enabled!==false)
-      .map(item=>({name:item.name,price:item.priceLabel||'',id:item.id}));
-    return {key,label:category.name,items};
-  }
-
   function currentBookingView(){
     const root=booking();
     if(!root)return '';
@@ -40,31 +27,7 @@
     });
   }
 
-  function ensureAddonPanel(){
-    const root=booking();
-    const step=root?.querySelector('[data-step="3"]');
-    if(!step)return;
-    const config=currentConfig();
-    let panel=step.querySelector('[data-booking-addons]');
-    if(!panel){
-      panel=document.createElement('section');
-      panel.className='booking-addon-panel';
-      panel.dataset.bookingAddons='1';
-      const note=step.querySelector('label.full');
-      if(note)step.insertBefore(panel,note);else step.querySelector('.actions')?.before(panel);
-    }
-    const signature=`${config.key}|${config.items.map(item=>`${item.id}:${item.price}`).join(',')}`;
-    if(panel.dataset.signature===signature)return;
-    const previouslySelected=new Set([...panel.querySelectorAll('[data-booking-addon-option]:checked')].map(input=>input.value));
-    panel.dataset.signature=signature;
-    panel.dataset.category=config.key;
-    if(!config.items.length){
-      panel.innerHTML=`<div class="booking-addon-head"><h3>加購項目</h3><p>${esc(config.label)}目前沒有加購項目。</p></div>`;
-      return;
-    }
-    panel.innerHTML=`<div class="booking-addon-head"><h3>加購項目</h3><p>按照你揀嘅服務，77waxing 推薦仲可以加購以下項目㗎～</p></div><div class="booking-addon-options">${config.items.map(item=>`<label class="booking-addon-option"><input type="checkbox" data-booking-addon-option value="${esc(item.name)}" ${previouslySelected.has(item.name)?'checked':''}><span><b>${esc(item.name)}</b><small>${esc(item.price)}</small></span></label>`).join('')}</div>`;
-  }
-
+  // 加購項目在第一步由 booking-core.js 顯示（時間要算進總時長），這裡只負責確認頁摘要與備註。
   function selectedAddons(){
     const root=booking();
     return [...(root?.querySelectorAll('[data-booking-addon-option]:checked')||[])].map(input=>input.value);
@@ -95,7 +58,6 @@
 
   function syncAll(){
     stripStepOneAddons();
-    ensureAddonPanel();
     if(booking()?.querySelector('[data-step="4"].on'))syncSummary();
     syncStepScroll();
   }
