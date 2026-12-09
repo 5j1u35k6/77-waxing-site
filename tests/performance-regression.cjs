@@ -29,7 +29,7 @@ function context(code,values={}){const c=vm.createContext({console,Promise,Map,S
 
   let batches=0;const ok=fields=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify({fields})});
   let responses=[ok({status:{stringValue:'pending_confirmation'}}),{getResponseCode:()=>404,getContentText:()=>''}];
-  const mail=context(part('apps-script/Code.gs','function fetchDocs_(','function footerHtml_('),{FIRESTORE_BASE:'https://example.invalid',UrlFetchApp:{fetchAll:entries=>{batches++;assert.equal(entries.length,2);assert.equal(entries[0].headers.Authorization,'Bearer valid-token');return responses;}}});
+  const mail=context(part('apps-script/Code.gs','function fetchDocs_(','function serviceRange_('),{FIRESTORE_BASE:'https://example.invalid',UrlFetchApp:{fetchAll:entries=>{batches++;assert.equal(entries.length,2);assert.equal(entries[0].headers.Authorization,'Bearer valid-token');return responses;}}});
   const docs=mail.fetchDocs_([{path:'bookings/test'},{path:'settings/general',allowMissing:true}],'valid-token');assert.equal(docs[0].status,'pending_confirmation');assert.equal(docs[1],null);assert.equal(batches,1);
   responses=[{getResponseCode:()=>403,getContentText:()=> 'denied'},ok({})];assert.throws(()=>mail.fetchDocs_([{path:'bookings/test'},{path:'settings/general'}],'valid-token'),/firestore_403/);
 
@@ -43,6 +43,6 @@ function context(code,values={}){const c=vm.createContext({console,Promise,Map,S
   assert.match(booking,/Promise.all\(lockRefs.map\(lockRef => transaction.get\(lockRef\)\)\)/);
   assert.match(read('assets/customer-record-page.js'),/Promise.all\(\[listing,/);
   assert.doesNotMatch(read('assets/runtime-settings.js').slice(read('assets/runtime-settings.js').indexOf('async function ensureSignedIn')),/waitForExistingSignIn\(/);
-  console.log('PASS: concurrent catalog coalescing/retry and mutation isolation; parallel member reads without forced refresh, LINE/phone/birthday preserved; batched email authorization/missing settings; record scan and booking locks.');
+  console.log('PASS: concurrent catalog coalescing/retry and mutation isolation; parallel member reads without forced refresh, LINE/phone/birthday preserved; batched notify authorization/missing settings; record scan and booking locks.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 

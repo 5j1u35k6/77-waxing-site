@@ -5,7 +5,7 @@ import {randomUUID,createHash} from 'node:crypto';
 
 const {recordFields}=await import('data:text/javascript;base64,'+Buffer.from(fs.readFileSync(new URL('../assets/customer-record-fields.js',import.meta.url),'utf8')).toString('base64'));
 const values=recordFields('姓名：王小明\n手機：0987-123-456\n生日：民國 90 年 7 月 28 日\nEmail：test@example.com\n服務項目：熱蠟\n');
-assert.deepEqual(values,{name:'王小明',phone:'0987123456',birthday:'2001-07-28',email:'test@example.com',service:'熱蠟',note:''});
+assert.deepEqual(values,{name:'王小明',phone:'0987123456',birthday:'2001-07-28',service:'熱蠟',note:''});
 assert.equal(recordFields('生日：2001/02/29').birthday,'');
 assert.equal(recordFields('生日：2000/02/29').birthday,'2000-02-29');
 assert.equal(recordFields('不明文字 0987123456 王小明').name,'');

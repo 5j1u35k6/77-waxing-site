@@ -11,9 +11,6 @@ function fn(file,name){const text=read(file),start=text.indexOf('function '+name
   assert.equal(friendly(value,fallback),value,'never rewrite customer names or existing Chinese business messages');
  }
  const contexts=[
-  ['assets/account-linking.js','statusReadErrorText',['invalid_action','missing_data','missing_shop_data','firebase_auth_invalid','identity_server_error','identity_backend_invalid','proxy_http_503','unknown_private_code']],
-  ['assets/account-linking.js','bindingErrorText',['popup-closed-by-user','popup-blocked','google_already_linked','line_already_linked','primary_google_exists','firebase_auth_invalid','invalid_action','missing_data','identity_server_error','unknown_private_code']],
-  ['assets/google-auth-ui.js','errorText',['operation-not-allowed','unauthorized-domain','popup-closed-by-user','popup-blocked','account-exists-with-different-credential','firebase_auth_invalid','identity_backend_invalid','proxy_http_503','unknown_private_code']]
  ];
  for(const [file,name,codes] of contexts){
   const context=vm.createContext({});vm.runInContext(fn(file,name),context);

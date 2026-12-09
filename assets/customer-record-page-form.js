@@ -1,4 +1,4 @@
-import { recordOptions, recordTerms } from './customer-record-fields.js?v=20261026-audit1';
+import { recordOptions, recordTerms } from './customer-record-fields.js?v=20261209-line';
 import { mountBirthdayCalendar } from './customer-record-calendar.js?v=20261026-audit1';
 import { cleanRecord, scalarRecordFields } from './customer-record-data.js?v=20261208-1';
 

@@ -3,9 +3,9 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { collection, doc, getDoc, getDocs, getFirestore, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 
-const DEFAULT_APPS_SCRIPT_EMAIL_URL='https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec';
-const LEGACY_APPS_SCRIPT_EMAIL_URL='https://script.google.com/macros/s/AKfycby1y-oojBtmNsT8T1UPMydCTPkaZIjRss7QvxXkWi2duOs4mKI8p3tbIzvhi2xwd_Zb/exec';
-const DISPATCH_VERSION='20260912-1330';
+const DEFAULT_APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec';
+const LEGACY_APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycby1y-oojBtmNsT8T1UPMydCTPkaZIjRss7QvxXkWi2duOs4mKI8p3tbIzvhi2xwd_Zb/exec';
+const DISPATCH_VERSION='20261209-line';
 let started=false;
 let adminUnsub=null;
 let statusMap=new Map();
@@ -22,10 +22,12 @@ function appReady(){
   if(isAdminContext())return getApps().some(app=>app.name==='[DEFAULT]')?getApp():null;
   try{return getPublicFirebase().app}catch{return null}
 }
-async function emailUrl(db){
+// 通知服務（Apps Script，送 LINE 通知）網址。
+async function notifyUrl(db){
   const snap=await getDoc(doc(db,'settings','general')).catch(()=>null);
-  const configured=snap?.exists()?String(snap.data().appsScriptEmailUrl||'').trim():'';
-  if(!configured||configured===LEGACY_APPS_SCRIPT_EMAIL_URL)return DEFAULT_APPS_SCRIPT_EMAIL_URL;
+  const data=snap?.exists()?snap.data():{};
+  const configured=String(data.appsScriptUrl||'').trim();
+  if(!configured||configured===LEGACY_APPS_SCRIPT_URL)return DEFAULT_APPS_SCRIPT_URL;
   return configured;
 }
 async function dispatchBooking(user,db,bookingId){
@@ -34,13 +36,13 @@ async function dispatchBooking(user,db,bookingId){
   if(inFlight.has(flightKey))return false;
   inFlight.add(flightKey);
   try{
-    const [url,idToken]=await Promise.all([emailUrl(db),user.getIdToken()]);
+    const [url,idToken]=await Promise.all([notifyUrl(db),user.getIdToken()]);
     if(!url||currentUser?.uid!==user.uid)return false;
-    console.info('[77 email] dispatch',DISPATCH_VERSION,bookingId,url);
+    console.info('[77 notify] dispatch',DISPATCH_VERSION,bookingId,url);
     await fetch(url,{method:'POST',mode:'no-cors',cache:'no-store',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({bookingId,idToken})});
     return true;
   }catch(error){
-    console.error('Email dispatch failed',error);
+    console.error('Notify dispatch failed',error);
     return false;
   }finally{
     setTimeout(()=>inFlight.delete(flightKey),1200);
@@ -53,7 +55,7 @@ function queueCreatedBooking(user,db,bookingId){
   const queueKey=`${user.uid}:${id}`;
   if(queuedCreated.has(queueKey))return;
   queuedCreated.add(queueKey);
-  try{sessionStorage.setItem(`77-email-created-queued-${id}`,'1');}catch(_error){}
+  try{sessionStorage.setItem(`77-notify-created-queued-${id}`,'1');}catch(_error){}
   dispatchBooking(user,db,id);
   setTimeout(()=>{if(currentUser?.uid===user.uid)dispatchBooking(user,db,id);},4000);
 }
@@ -77,10 +79,10 @@ function watchPublicSuccess(user,db){
     try{
       const row=await latestOwnedBooking(user,db);
       if(!row||currentUser?.uid!==user.uid)return;
-      const key=`77-email-created-queued-${row.id}`;
+      const key=`77-notify-created-queued-${row.id}`;
       try{if(sessionStorage.getItem(key))return;}catch(_error){}
       queueCreatedBooking(user,db,row.id);
-    }catch(error){console.error('Booking email lookup failed',error);}finally{busy=false;}
+    }catch(error){console.error('Booking notify lookup failed',error);}finally{busy=false;}
   };
   publicObserver=new MutationObserver(()=>queueMicrotask(run));
   publicObserver.observe(document.querySelector('#app')||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});

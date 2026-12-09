@@ -1,4 +1,4 @@
-# 用 LINE 官方帳號取代預約 Email（設定步驟）
+# LINE 官方帳號通知（設定步驟）
 
 2026-12-08 起，預約表單已不再收集顧客 Email。顧客的預約通知改由 **LINE 官方帳號** 發送。
 下面的步驟要由店家在 LINE 後台完成；完成後把第 4 步的資料交給工程端，再接上程式。
@@ -37,7 +37,7 @@
 
 ## 4. 把設定放進 Apps Script（不經過聊天室）
 
-1. 打開目前寄送預約 Email 的 Google Apps Script 專案。
+1. 打開網站通知用的 Google Apps Script 專案。
 2. 左側「專案設定（齒輪）」→ 最下方「指令碼屬性」→「新增指令碼屬性」。
    - 屬性：`LINE_CHANNEL_ACCESS_TOKEN`，值：第 2 步的 token。
    - 屬性：`LINE_STORE_USER_ID`，值：店家自己的 LINE userId，用來接收「新預約待確認」通知。
@@ -51,7 +51,7 @@
   - 顧客會收到：已收到、待付定金、已確認、無法安排。
   - 店家會收到：新預約待確認。
   - 顧客的 LINE userId：LINE 登入的會員從 uid（`line_<userId>`）取得；與 Google 合併的會員從 `memberProfiles` 讀取。
-  - 推播失敗不影響 Email，也不影響預約。
+  - 推播失敗不影響預約。
   - 同一筆預約、同一狀態只會送一次。
 - LINE 登入網址加上 `bot_prompt=aggressive`。第 3 步連結官方帳號後，顧客登入時會看到「加入好友」。
 - 指令碼屬性超過 50 筆時，Apps Script 設定頁會變成唯讀。這時改用暫時的 `setupLineNotify()` 程式寫入屬性，寫完就刪掉那個檔案。
@@ -86,17 +86,17 @@ LINE 官方帳號的推播訊息有每月免費則數，超過需要升級方案
 台灣方案目前大致分為輕用量、中用量、高用量，實際則數與價格請以 LINE 官方公告為準。
 每筆預約大約會用 2～3 則（已收到、已確認，有需要時再加付款提醒）。
 
-## 這次已經完成的部分（2026-12-08）
+## 2026-12-09 起：全部只走 LINE
 
-- 預約表單已移除 Email 欄位，送出後的提示改成「會透過 LINE 官方帳號或電話聯絡」。
-- 後台「顧客資料」右上角有「清除顧客 Email」按鈕，按一次會刪除所有預約與顧客資料表中的 Email。
-  - 會員自己的登入信箱不受影響，因為那是會員帳號本身的資料。
-- `firebase/firestore.rules` 已把預約的 Email 改為選填，需要重新部署才會生效：
+- 網站（預約、77select 商店、兩邊後台）只能用 LINE 登入；Google／WhatsApp 登入與 Email 欄位都已移除。
+- Apps Script 已不再寄 Email：`Code.gs` 只負責接收網站通知請求，實際訊息由 `LineNotify.gs` 透過 LINE 官方帳號推播。
+  - 預約：送出預約時通知店家＋顧客；待付定金、預約已確認、前一天提醒只通知顧客。
+  - 77select 訂單：新訂單通知店家＋顧客；之後每次狀態更新只通知顧客。
+- `firebase/firestore.rules` 已移除所有 Email 欄位（預約、商店訂單、商店問答），必須在網站更新前先部署：
 
   ```bash
   firebase deploy --only firestore:rules
   ```
-
-  規則部署之前，網站會自動改用佔位信箱 `no-email@77waxing.invalid` 送出預約，Apps Script 不會寄信到這個地址。
-- `apps-script/Code.gs` 已更新：店家通知信不再顯示 Email，也會略過佔位信箱。
-  請照第 6 步的方式重新部署一次。
+- 後台「顧客資料」右上角的「清除顧客 Email」按鈕可以刪掉資料庫裡舊的 Email 資料。
+- 後台登入：用 LINE 登入後，若畫面顯示「還沒有後台權限」與一串 UID，請到 Firebase Console → Firestore →
+  `admins` 集合，新增一份文件，文件 ID 填那串 UID（內容可留空或加一個 `name` 欄位）。

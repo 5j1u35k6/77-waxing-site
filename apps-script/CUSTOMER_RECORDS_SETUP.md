@@ -2,7 +2,7 @@
 
 ## 部署
 
-1. 在既有 Apps Script 專案新增 `CustomerRecords.gs`。保留線上版本原有的 Email、LINE 及 IdentityLink 檔案。
+1. 在既有 Apps Script 專案新增 `CustomerRecords.gs`。保留線上版本原有的 Code、LINE 及 IdentityLink 檔案。
 2. 在現有 `doPost` 解析 payload 之後、其他 action 路由之前加入：
 
    ```js

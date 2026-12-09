@@ -53,7 +53,7 @@ function bookingTransaction(general = {}, manual = {}, locks = {}) {
   const writes = [], reads = [];
   const addDays = (date, count) => { const next = new Date(date + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + count); return next.toISOString().slice(0, 10); };
   const state = context(part('assets/booking-core.js', '      const writeBooking = async', '\n      const attempts = ') + ';this.writeBooking=writeBooking;', {
-    db: {}, user: { uid: 'fixture-member' }, name: '虛構測試', phone: { local: '0900000000', international: '+886900000000', country: { name: 'Taiwan', dial: '+886' } }, email: 'fixture@example.invalid', lineId: '', gender: 'male', birthday: '2000-01-02', note: '', compatibilityNote: '', firstVisit: true,
+    db: {}, user: { uid: 'fixture-member' }, name: '虛構測試', phone: { local: '0900000000', international: '+886900000000', country: { name: 'Taiwan', dial: '+886' } }, lineId: '', gender: 'male', birthday: '2000-01-02', note: '', compatibilityNote: '', firstVisit: true,
     bookedCategory: { name: '熱蠟' }, selectedCategory: { name: '熱蠟' }, bookedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 }, selectedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 },
     bookedDate: '2026-10-27', selectedDate: '2026-10-27', bookedTime: '20:00', selectedTime: '20:00', lockTimes: ['20:00', '20:30', '21:00'], lockIds: ['d_2000', 'd_2030', 'd_2100'], lockRefs: ['2000', '2030', '2100'].map(id => ({ collection: 'availabilityLocks', id })), bookingRef: { collection: 'bookings', id: 'fixture' },
     doc: (_db, collection, id) => ({ collection, id }), serverTimestamp: () => 1, taipeiToday: () => '2026-10-26', addDays,
@@ -82,7 +82,6 @@ test('Booking transaction rechecks closure, manual overlap, date and opening-tim
   assert.equal(valid.writes[0].data.customerBirthday, '2000-01-02'); assert.equal(valid.writes[0].data.customerPhoneInternational, '+886900000000');
   const compatible = bookingTransaction(); await compatible.state.writeBooking(false); assert.equal('customerPhoneInternational' in compatible.writes[0].data, false);
   assert.equal('customerEmail' in valid.writes[0].data, false, 'Bookings no longer collect Email');
-  const legacyRules = bookingTransaction(); await legacyRules.state.writeBooking(true, true); assert.equal(legacyRules.writes[0].data.customerEmail, 'no-email@77waxing.invalid');
 });
 
 test('Submission persists the clicked selection even if the UI changes during the transaction', async () => {
@@ -132,13 +131,13 @@ test('Member history recognizes current and legacy gender fields', () => {
 });
 
 test('Switching members clears the previous prefilled contact and hidden LINE subject', async () => {
-  const fields = Object.fromEntries(['name', 'email', 'phoneCountry', 'phone', 'gender', 'birthday', 'line'].map(name => [name, { name, value: '', dataset: name === 'line' ? { memberHidden: '1' } : {}, dispatchEvent() {} }]));
+  const fields = Object.fromEntries(['name', 'phoneCountry', 'phone', 'gender', 'birthday', 'line'].map(name => [name, { name, value: '', dataset: name === 'line' ? { memberHidden: '1' } : {}, dispatchEvent() {} }]));
   const root = { querySelector: selector => { const match = selector.match(/name="([^"]+)"/); return match ? fields[match[1]] : null; } };
   const document = { querySelector: selector => selector === '#booking' ? root : null, querySelectorAll: selector => selector.includes('data-member-prefilled') ? Object.values(fields).filter(field => field.dataset.memberPrefilled === '1') : [fields.line] };
   const callback = part('assets/member-auth.js', 'onAuthStateChanged(auth, async (user) => {', '  authReady = true;').replace('onAuthStateChanged(auth, async (user) => {', 'async function changedUser(user) {') + '\n}';
-  const state = context(part('assets/member-auth.js', 'function fillFieldOnce(', '\nasync function saveBookingProfile(') + callback, { document, Event: class {}, isMember: user => user ? !user.isAnonymous : true, closeMemberCenter() {}, currentUser: { uid: 'A', displayName: 'A' }, currentProfile: { displayName: 'A', phone: '0900000001', email: 'a@example.invalid', lineId: 'line-A' } });
+  const state = context(part('assets/member-auth.js', 'function fillFieldOnce(', '\nasync function saveBookingProfile(') + callback, { document, Event: class {}, isMember: user => user ? !user.isAnonymous : true, closeMemberCenter() {}, currentUser: { uid: 'A', displayName: 'A' }, currentProfile: { displayName: 'A', phone: '0900000001', lineId: 'line-A' } });
   state.applyProfileToBooking(); assert.equal(fields.phone.value, '0900000001'); assert.equal(fields.line.value, 'line-A');
-  await state.changedUser({ uid: 'B' }); state.currentUser = { uid: 'B' }; state.currentProfile = { displayName: 'B', phone: '0900000002', email: 'b@example.invalid', lineId: '' }; state.applyProfileToBooking();
+  await state.changedUser({ uid: 'B' }); state.currentUser = { uid: 'B' }; state.currentProfile = { displayName: 'B', phone: '0900000002', lineId: '' }; state.applyProfileToBooking();
   assert.equal(fields.phone.value, '0900000002'); assert.equal(fields.name.value, 'B'); assert.equal(fields.line.value, '');
 });
 
@@ -190,20 +189,6 @@ test('Catalog failure view is stable under DOM observation and its retry starts 
   });
   state.renderCatalogMessage('error'); state.renderCatalogMessage('error'); assert.equal(writes, 1);
   retry.click(); await tick(); assert.equal(retried, 1); assert.equal(state.catalogError, false);
-});
-
-test('Account-link status reads are coalesced and stale identity results are discarded', async () => {
-  let calls = 0; const pending = deferred(), auth = { currentUser: { uid: 'A', getIdToken: async () => 'fixture' } };
-  const state = context('let statusCache=null,statusForUid="",statusRequest=null;' + part('assets/account-linking.js', 'async function loadStatus(', '\nfunction inferLocalProviders('), { auth, proxyRequest: () => { calls++; return pending.promise; } });
-  const first = state.loadStatus(true), second = state.loadStatus(true); await tick(); assert.equal(calls, 1);
-  auth.currentUser = { uid: 'B' }; pending.resolve({ providers: { line: true, google: false } }); assert.equal(await first, null); assert.equal(await second, null);
-});
-
-test('Painting an unchanged account-link status creates no new text nodes', () => {
-  let writes = 0; const nodes = new Map(); const node = () => { let value = ''; return { dataset: {}, get textContent() { return value; }, set textContent(next) { value = next; writes++; } }; };
-  const section = { querySelector: selector => { if (!nodes.has(selector)) nodes.set(selector, node()); return nodes.get(selector); } };
-  const state = context(part('assets/account-linking.js', 'function paintStatus(', '\nfunction statusReadErrorText('), { ensureSection: () => section, busy: '' });
-  state.paintStatus({ line: true, google: false }); const firstWrites = writes; state.paintStatus({ line: true, google: false }); assert.equal(writes, firstWrites);
 });
 
 test('Addon names, prices and summary values remain escaped catalog text', () => {

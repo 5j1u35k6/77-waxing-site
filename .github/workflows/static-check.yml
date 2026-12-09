@@ -32,7 +32,7 @@ jobs:
           node tests/admin-service-distribution.cjs
           node tests/admin-auth-regression.cjs
           node tests/backend-bug-regression.cjs
-          node tests/email-auth-regression.cjs
+          node tests/notify-auth-regression.cjs
           node tests/customer-insights-notes.cjs
           node --experimental-vm-modules tests/customer-record-store.mjs
       - name: Check performance and transactional safety
@@ -44,7 +44,7 @@ jobs:
         run: |
           node tests/taiwan-copy.cjs
           node tests/interface-copy.cjs
-      - name: Check service care content and booking email regression
+      - name: Check service care content
         run: node tests/service-care.cjs
       - name: Check admin Firebase bootstrap
         shell: bash
@@ -69,7 +69,7 @@ jobs:
           grep -q 'getPublicFirebase' assets/booking-core.js
           grep -q 'getPublicFirebase' assets/runtime-settings.js
           grep -q 'getPublicFirebase' assets/booking-slot-status.js
-          grep -q 'isAdminContext' assets/email-dispatch.js
+          grep -q 'isAdminContext' assets/notify-dispatch.js
           ! grep -q 'initializeApp(firebaseConfig);' assets/booking-core.js
       - name: Check service catalog ordering integration
         shell: bash

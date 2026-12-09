@@ -4,7 +4,7 @@ import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged } 
 import { doc, getDoc, getFirestore } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js?v=20261026-audit1';
 import { mountRecordForm } from './customer-record-page-form.js?v=20261208-1';
-import { recordFields } from './customer-record-fields.js?v=20261026-audit1';
+import { recordFields } from './customer-record-fields.js?v=20261209-line';
 import { saveCustomerRecord, loadCustomerRecord } from './customer-record-store.js?v=20261026-audit1';
 import { DEFAULT_RECORD_ENDPOINT, recordRequest } from './customer-record-upload-api.js?v=20261026-audit1';
 
@@ -94,7 +94,7 @@ async function boot(){
       document.querySelector('[data-source-progress]').hidden=false;
       sourceStatus('正在讀取上傳檔案，準備辨識…');
       const settings=await settingsReady,data=settings.exists()?settings.data():{};
-      const configured=String(data.customerRecordUploadUrl||data.appsScriptEmailUrl||'').trim();
+      const configured=String(data.customerRecordUploadUrl||data.appsScriptUrl||'').trim();
       endpoint=!configured||configured==='https://script.google.com/macros/s/AKfycby1y-oojBtmNsT8T1UPMydCTPkaZIjRss7QvxXkWi2duOs4mKI8p3tbIzvhi2xwd_Zb/exec'?DEFAULT_RECORD_ENDPOINT:configured;
       document.querySelector('[data-source-panel]').hidden=false;document.querySelector('[data-source-summary]').hidden=false;
       document.querySelector('[data-source-retry]').onclick=()=>{if(lastFailedFile)scanSource(lastFailedFile);};

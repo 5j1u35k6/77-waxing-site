@@ -14,7 +14,6 @@ function routeIdentityLinkPost_(payload) {
   try {
     if (action === 'identity_status') return json_(identityStatus_(payload));
     if (action === 'identity_resolve') return json_(identityResolve_(payload));
-    if (action === 'identity_bind_google') return json_(identityBindGoogle_(payload));
     if (action === 'line_link_prepare') return json_(lineLinkPreparePost_(payload));
     return null;
   } catch (err) {
@@ -70,45 +69,6 @@ function identityResolve_(payload) {
     customToken:firebaseCustomToken_(canonicalUid, {
       provider:'linked',
       linkedProvider:provider,
-    }),
-    version:IDENTITY_LINK_VERSION,
-  };
-}
-
-function identityBindGoogle_(payload) {
-  const primary = firebaseLookupUser_(String(payload.primaryIdToken || '').trim());
-  const secondary = firebaseLookupUser_(String(payload.secondaryIdToken || '').trim());
-  const subject = firebaseProviderSubject_(secondary, 'google');
-  if (!subject) throw new Error('google_identity_missing');
-
-  const primaryGoogleSubject = firebaseProviderSubject_(primary, 'google');
-  if (primaryGoogleSubject && primaryGoogleSubject !== subject) {
-    throw new Error('primary_google_exists');
-  }
-
-  const existing = getIdentityLink_('google', subject);
-  if (existing && String(existing.canonicalUid || '') !== primary.uid) {
-    const existingCanonical = String(existing.canonicalUid || '').trim();
-    const existingSource = String(existing.sourceUid || '').trim();
-    const existingMode = String(existing.bindingMode || '').trim();
-    const mayReassignNative = existingMode === 'native'
-      && existingCanonical === secondary.uid
-      && (!existingSource || existingSource === secondary.uid);
-    if (!mayReassignNative) throw new Error('google_already_linked');
-  }
-
-  const migration = migrateMemberOwnership_(secondary.uid, primary.uid);
-  upsertIdentityLink_('google', subject, primary.uid, secondary.uid, 'linked');
-  ensureNativeIdentityLinks_(primary);
-
-  return {
-    ok:true,
-    canonicalUid:primary.uid,
-    providers:{ google:true },
-    migration,
-    customToken:firebaseCustomToken_(primary.uid, {
-      provider:'linked',
-      linkedProvider:'google',
     }),
     version:IDENTITY_LINK_VERSION,
   };
@@ -213,7 +173,6 @@ function firebaseLookupUser_(idToken) {
   if (!raw || !raw.localId) throw new Error('firebase_user_missing');
   return {
     uid:String(raw.localId || '').trim(),
-    email:String(raw.email || '').trim(),
     displayName:String(raw.displayName || '').trim(),
     providerUserInfo:Array.isArray(raw.providerUserInfo) ? raw.providerUserInfo : [],
   };
@@ -256,8 +215,8 @@ function migrateMemberOwnership_(sourceUid, targetUid) {
   const targetProfile = identityAdminGetDoc_('memberProfiles', target) || {};
   if (sourceProfile) {
     const mergeable = [
-      'displayName', 'email', 'phone', 'phoneCountry', 'gender',
-      'birthday', 'avatarUrl', 'googleEmail', 'googleAvatarUrl',
+      'displayName', 'phone', 'phoneCountry', 'gender',
+      'birthday', 'avatarUrl', 'googleAvatarUrl',
       'lineId', 'lineUserId', 'lineName', 'linePicture', 'provider',
       'phoneDialCode', 'phoneInternational', 'createdAt', 'lastBookingAt'
     ];

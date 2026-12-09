@@ -4,7 +4,6 @@ import {
   getAuth,
   onAuthStateChanged,
   setPersistence,
-  signInWithEmailAndPassword,
   signOut,
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import {
@@ -20,6 +19,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
+import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
@@ -69,7 +69,12 @@ function replacePreviewBanner(root, text, kind = "info") {
 }
 
 function adminLoginMarkup() {
-  return `<div class="admin-login-card"><span class="tag">ADMIN LOGIN</span><h2>77 管理後台</h2><p class="muted">請使用管理員帳號登入。</p><form data-admin-login><label>管理員 Email<input type="email" name="email" autocomplete="username" required></label><label>密碼<input type="password" name="password" autocomplete="current-password" required></label><button class="btn dark" type="submit">登入</button><p class="form-message" data-admin-message></p></form></div>`;
+  return `<div class="admin-login-card"><span class="tag">ADMIN LOGIN</span><h2>77 管理後台</h2><p class="muted">請使用管理員的 LINE 帳號登入。</p><div data-admin-login><button class="btn dark admin-line-login" type="button" data-admin-line-login>使用 LINE 登入</button><p class="form-message" data-admin-message></p></div></div>`;
+}
+
+// 登入成功但不在 admins 名單：顯示這個 LINE 帳號的 UID，讓店主到 Firebase 的 admins 集合新增。
+function notAdminMessage(uid) {
+  return `這個 LINE 帳號還沒有後台權限。請在 Firebase Console 的 Firestore「admins」集合新增文件 ID：${uid}`;
 }
 
 function adminShellMarkup() {
@@ -198,32 +203,20 @@ async function showAdminDashboard(root) {
   });
 }
 
-function renderAdminLogin(root) {
+function renderAdminLogin(root, notice = "") {
   root.innerHTML = adminLoginMarkup();
-  const form = root.querySelector("[data-admin-login]");
+  const button = root.querySelector("[data-admin-line-login]");
   const message = root.querySelector("[data-admin-message]");
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    const submit = form.querySelector('button[type="submit"]');
-    submit.disabled = true;
-    message.textContent = "登入中…";
+  message.textContent = notice;
+  button.onclick = async () => {
+    button.disabled = true;
+    message.textContent = "正在前往 LINE 登入…";
     try {
-      await authPersistenceReady;
-      const email = form.elements.email.value.trim();
-      const password = form.elements.password.value;
-      const credential = await signInWithEmailAndPassword(auth, email, password);
-      if (!(await verifyAdmin(credential.user))) {
-        await signOut(auth);
-        throw new Error("NOT_ADMIN");
-      }
-      history.replaceState(null, "", `${location.pathname}#dashboard`);
-      delete root.dataset.firebaseMounted;
-      await mountAdmin(root);
+      await startAdminLineLogin();
     } catch (error) {
       console.error(error);
-      message.textContent = "登入失敗或此帳號沒有後台權限。";
-    } finally {
-      submit.disabled = false;
+      message.textContent = "LINE 登入暫時無法使用，請稍後再試。";
+      button.disabled = false;
     }
   };
 }
@@ -247,14 +240,22 @@ async function mountAdmin(root) {
 
   await authPersistenceReady;
   await auth.authStateReady();
+  const lineResult = await consumeAdminLineCallback(auth);
+  if(lineResult){delete root.dataset.firebaseMounted;history.replaceState(null,"",`${location.pathname}#dashboard`);}
   if(generation!==adminGeneration)return;
   const currentUser = auth.currentUser;
   const allowed=currentUser && await verifyAdmin(currentUser);
   if(generation!==adminGeneration||auth.currentUser?.uid!==currentUser?.uid)return;
   if (allowed) {
+    root.dataset.firebaseMounted = currentUser.uid;
     await showAdminDashboard(root);
+  } else if (currentUser && !currentUser.isAnonymous) {
+    const uid = currentUser.uid;
+    await signOut(auth);
+    root.dataset.firebaseMounted = "signed-out";
+    renderAdminLogin(root, notAdminMessage(uid));
   } else {
-    renderAdminLogin(root);
+    renderAdminLogin(root, lineResult?.error ? "LINE 登入未完成，請再試一次。" : "");
   }
 }
 

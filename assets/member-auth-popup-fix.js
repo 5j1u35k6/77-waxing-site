@@ -25,7 +25,7 @@ const LINE_CHANNEL_ID = "2011606795";
 const LINE_CALLBACK_URL = "https://5j1u35k6.github.io/77-waxing-site/line-auth/";
 const LINE_AUTHORIZE_URL = "https://access.line.me/oauth2/v2.1/authorize";
 const OAUTH_STORAGE_TTL_MS = 15 * 60 * 1000;
-const VERSION = "20261209-line-prefetch";
+const VERSION = "20261209-line-only";
 
 function statusElement() {
   return document.querySelector("#member-auth-wrap [data-member-auth-status]");
@@ -339,13 +339,7 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   event.stopImmediatePropagation();
 
-  if (kind === "line") {
-    beginLineLogin();
-    return;
-  }
-  if (kind === "whatsapp") {
-    setStatus("目前未開放 WhatsApp 登入，請使用 LINE 登入。", "error");
-  }
+  if (kind === "line") beginLineLogin();
 }, true);
 
 await consumeLineCallback();
