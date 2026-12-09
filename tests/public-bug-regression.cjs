@@ -23,7 +23,7 @@ test('Booking mounts once while catalog is pending and retries only when request
   const code = part('assets/booking-core.js', 'async function mount(root) {', '  const earliestDate =') + '\n}';
   let calls = 0, writes = 0; const pending = deferred(), retry = {};
   const node = { isConnected: true, dataset: {}, querySelector: () => retry, set innerHTML(value) { writes++; } };
-  const state = context(code, { firebaseConfigured: true, dynamicCatalog: () => { calls++; return pending.promise; }, bookingMarkup: () => 'fixture' });
+  const state = context(code, { firebaseConfigured: true, dynamicCatalog: () => { calls++; return pending.promise; }, splitFullHalf: catalog => catalog, bookingMarkup: () => 'fixture' });
   const first = state.mount(node), duplicate = state.mount(node);
   assert.equal(calls, 1); pending.resolve([]); await Promise.all([first, duplicate]); assert.equal(writes, 1);
   const disconnected = { isConnected: false, dataset: {}, set innerHTML(value) { throw Error('Detached booking rewritten'); } };
@@ -35,7 +35,7 @@ test('Booking mounts once while catalog is pending and retries only when request
 
 test('Latest availability request wins and old slots cannot be selected while reading', async () => {
   const reads = new Map(), sync = { textContent: '', classList: { add() {}, remove() {} } }; let cleared = 0;
-  const state = context('let selectedItem={},availability={},availabilityRequest=0,anchorDate="2026-11-01";'
+  const state = context('let selectedItem={},availability={},availabilityRequest=0,anchorDate="2026-11-01",prefetchedLocks=null;'
     + part('assets/booking-core.js', '  async function refreshAvailability()', '\n  root.querySelector("[data-month-prev]")')
     + ';this.setAnchor=value=>{anchorDate=value};this.getAvailability=()=>availability;', {
     root: { isConnected: true, querySelector: selector => selector === '[data-dayrail]' ? { replaceChildren() { cleared++; } } : sync },

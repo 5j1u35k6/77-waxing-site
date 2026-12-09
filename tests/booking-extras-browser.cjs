@@ -35,20 +35,29 @@ const server=http.createServer((req,res)=>{
     await page.goto(origin+'/booking/');
     const items=page.locator('[data-step="1"] [data-booking-item]');
     assert.equal(await page.locator('[data-booking-duration]').isHidden(),true,'no total before any service is picked');
+    assert.ok(JSON.parse(await page.evaluate(()=>localStorage.getItem('77waxing-booking-catalog-v1'))).length,'catalog cached for the next visit');
     // 只選小部位：不能加購；加選主部位後才出現加購。
     await page.locator('[data-booking-item="women-detail"]').click();await page.locator('.care-close').click();
     assert.equal(await page.locator('[data-addon-small-note]').isVisible(),true);assert.equal(await page.locator('[data-booking-addon-option]').count(),0,'small areas alone cannot add on');
     await page.locator('[data-booking-item="women-underarm"]').click();await page.locator('.care-close').click();
     assert.equal(await page.locator('[data-booking-addon-option]').count(),0);
-    await page.locator('[data-booking-item="women-leg"]').click();await page.locator('.care-close').click();
+    await page.locator('[data-booking-item="women-leg--full"]').click();await page.locator('.care-close').click();
     assert.equal(await page.locator('[data-booking-addon-option]').count(),3,'a main area unlocks the add-ons');assert.equal(await page.locator('[data-addon-small-note]').count(),0);
     await page.locator('[data-booking-addon-option]').first().check();
-    await page.locator('[data-booking-item="women-leg"]').click();
+    await page.locator('[data-booking-item="women-leg--full"]').click();
     assert.equal(await page.locator('[data-booking-addon-option]').count(),0,'removing the main area drops the add-ons');
     await page.locator('[data-booking-item="women-detail"]').click();await page.locator('[data-booking-item="women-underarm"]').click();
     assert.equal(await page.locator('[data-booking-duration]').isHidden(),true);
-    await items.nth(0).click();await page.locator('.care-close').click();
-    await items.nth(1).click();await page.locator('.care-close').click();
+    // 「全腿 / 半腿」拆成兩個擇一的選項：選半腿會取消全腿。
+    assert.equal(await page.locator('[data-booking-item="women-leg--full"] b').textContent(),'全腿');
+    assert.equal(await page.locator('[data-booking-item="women-leg--half"] b').textContent(),'半腿');
+    await page.locator('[data-booking-item="women-leg--full"]').click();await page.locator('.care-close').click();
+    await page.locator('[data-booking-item="women-leg--half"]').click();await page.locator('.care-close').click();
+    assert.equal(await page.locator('[data-booking-item="women-leg--full"]').getAttribute('aria-pressed'),'false','全腿 and 半腿 are exclusive');
+    assert.equal(await page.locator('[data-booking-item="women-leg--half"]').getAttribute('aria-pressed'),'true');
+    await page.locator('[data-booking-item="women-leg--half"]').click();
+    await page.locator('[data-booking-item="women-leg--full"]').click();await page.locator('.care-close').click();
+    await page.locator('[data-booking-item="women-arm--full"]').click();await page.locator('.care-close').click();
     const durations=await page.evaluate(()=>window.__77_SERVICE_CATALOG__[0].groups.filter(g=>g.kind!=='addon').flatMap(g=>g.items).slice(0,2).map(i=>i.durationMinutes));
     assert.equal(await page.locator('[data-booking-duration]').textContent(),'已選 2 個項目｜施作約 '+(durations[0]+durations[1])+' 分鐘');
     // 換到另一個分類：剛剛選的保留，再加選一項。
@@ -100,7 +109,7 @@ const server=http.createServer((req,res)=>{
     await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
     const booking=await page.evaluate(()=>window.testWrites.find(row=>row.ref.collection==='bookings').data);
     assert.equal(booking.preferredDate,'2026-12-10');assert.equal(booking.preferredTime,'10:30');assert.equal(booking.durationMinutes,total);
-    assert.match(booking.serviceName,/^女性熱蠟｜.+ \+ .+、肌膚管理｜/);assert.match(booking.note,/\[加購項目\] 頭刮肩頸加強/);
+    assert.match(booking.serviceName,/^女性熱蠟｜全腿 \+ 全手、肌膚管理｜/);assert.match(booking.note,/\[加購項目\] 頭刮肩頸加強/);
     assert.equal(booking.transferLast5,'12345');assert.equal(booking.customerPregnancy,'no');assert.equal(booking.customerPeriodOnDay,'maybe');assert.equal(booking.customerLastPeriodDate,'2026-11-20');
     assert.match(await page.locator('[data-success-duration]').textContent(),/施作約 \d+ 分鐘/);
     await page.setViewportSize({width:390,height:844});await page.goto(origin+'/booking/');await items.nth(0).click();await page.locator('.care-close').click();

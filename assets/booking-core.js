@@ -134,8 +134,56 @@ async function ensureSignedIn() {
   return window.__77_PUBLIC_ANON_AUTH_PROMISE__;
 }
 
-async function dynamicCatalog() {
+// 上次的服務清單存在手機裡，下次打開預約頁先直接顯示，背景再跟資料庫同步（店家 2026-12-09 反映載入太久）。
+const CATALOG_CACHE_KEY = "77waxing-booking-catalog-v1";
+function readCachedCatalog() {
+  try {
+    const value = JSON.parse(localStorage.getItem(CATALOG_CACHE_KEY) || "null");
+    return Array.isArray(value) && value.length ? value : null;
+  } catch { return null; }
+}
+async function fetchCatalogSource() {
   const source = publicCatalog(await loadCatalog());
+  try { localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(source)); } catch {}
+  return source;
+}
+
+// 「全腿 / 半腿」這種項目拆成兩個只能擇一的選項；分開建立的「全腿」「半腿」也互斥（店家 2026-12-09）。
+const FULL_HALF_PATTERN = /^全\s*(.+?)\s*\/\s*半\s*\1$/;
+function splitFullHalf(catalog) {
+  return catalog.map((category) => ({
+    ...category,
+    groups: category.groups.map((group) => group.kind === "addon" ? group : ({
+      ...group,
+      items: group.items.flatMap((entry) => {
+        const match = String(entry.name || "").match(FULL_HALF_PATTERN);
+        if (!match) {
+          const single = String(entry.name || "").match(/^[全半]\s*(\S.*)$/);
+          return [single ? { ...entry, exclusiveGroup: `${category.key}:${single[1]}` } : entry];
+        }
+        const prices = String(entry.priceLabel || "").split("/").map((part) => part.trim());
+        const price = (index) => prices.length === 2 ? (index === 1 && !prices[1].startsWith("$") && prices[0].startsWith("$") ? `$${prices[1]}` : prices[index]) : entry.priceLabel;
+        const exclusiveGroup = `${category.key}:${match[1]}`;
+        return [
+          { ...entry, id: `${entry.id}--full`, name: `全${match[1]}`, priceLabel: price(0), sourceName: entry.name, exclusiveGroup },
+          { ...entry, id: `${entry.id}--half`, name: `半${match[1]}`, priceLabel: price(1), sourceName: entry.name, exclusiveGroup },
+        ];
+      }),
+    })),
+  }));
+}
+
+async function dynamicCatalog({ onFresh } = {}) {
+  const cached = readCachedCatalog();
+  const fresh = fetchCatalogSource();
+  if (cached) {
+    fresh.then((source) => { if (JSON.stringify(source) !== JSON.stringify(cached)) onFresh?.(buildCatalog(source)); }).catch((error) => console.error(error));
+    return buildCatalog(cached);
+  }
+  return buildCatalog(await fresh);
+}
+
+function buildCatalog(source) {
   const catalog = source.map((category) => ({
     ...category,
     groups: category.groups.map((group) => ({
@@ -231,7 +279,13 @@ async function mount(root) {
   root.dataset.bookingV3Mounting = "1";
   let catalog;
   try {
-    catalog = await dynamicCatalog();
+    // 背景拿到較新的服務清單時，還沒選任何項目就重新顯示；已經在選了就不打斷，下次打開再用新的。
+    const onFresh = () => {
+      if (!root.isConnected || root.dataset.bookingV3Mounted !== "1" || root.querySelector("[data-booking-item].on")) return;
+      delete root.dataset.bookingV3Mounted;
+      mount(root);
+    };
+    catalog = splitFullHalf(await dynamicCatalog({ onFresh }));
   } catch (error) {
     console.error(error);
     if (root.isConnected) {
@@ -260,7 +314,7 @@ async function mount(root) {
   let step = 1;
   let selectedCategory = catalog.find((category) => category.key === requestedCategoryKey) || catalog[0];
   // picks：已選的主項目 { category, item }，切換分類時保留；addonKeys：已勾選的加購。
-  let picks = mainItems(selectedCategory).filter((entry) => entry.name === requestedItemName).slice(0, 1).map((item) => ({ category: selectedCategory, item }));
+  let picks = mainItems(selectedCategory).filter((entry) => entry.name === requestedItemName || entry.sourceName === requestedItemName).slice(0, 1).map((item) => ({ category: selectedCategory, item }));
   const addonKeys = new Set();
   const addonKey = (category, item) => `${category.key}::${item.id}`;
   const pickedCategories = () => catalog.filter((category) => picks.some((pick) => pick.category === category));
@@ -420,11 +474,13 @@ async function mount(root) {
         const clicked = mainItems(selectedCategory).find((entry) => entry.id === button.dataset.bookingItem) || null;
         if (!clicked) return;
         const adding = !isPicked(clicked);
-        if (adding && (selectedItem?.durationMinutes || 0) + Number(clicked.durationMinutes || 0) > MAX_BOOKING_MINUTES) {
+        // 全腿／半腿只能擇一：選了其中一個，另一個自動取消。
+        const others = adding && clicked.exclusiveGroup ? picks.filter((pick) => pick.item.exclusiveGroup !== clicked.exclusiveGroup) : picks;
+        if (adding && (others.reduce((sum, pick) => sum + Number(pick.item.durationMinutes || 0), 0) + Number(clicked.durationMinutes || 0)) > MAX_BOOKING_MINUTES) {
           alert(`一次預約最多約 ${MAX_BOOKING_MINUTES / 60} 小時，其他項目請分開預約，或直接 LINE 詢問 77。`);
           return;
         }
-        picks = adding ? [...picks, { category: selectedCategory, item: clicked }] : picks.filter((pick) => !(pick.category === selectedCategory && pick.item.id === clicked.id));
+        picks = adding ? [...others, { category: selectedCategory, item: clicked }] : picks.filter((pick) => !(pick.category === selectedCategory && pick.item.id === clicked.id));
         // 依服務清單的順序排列（先分類、再項目），名稱與注意事項才會固定。
         picks.sort((a, b) => catalog.indexOf(a.category) - catalog.indexOf(b.category) || mainItems(a.category).indexOf(a.item) - mainItems(b.category).indexOf(b.item));
         // 分類裡沒有主項目了，該分類的加購也一起取消。
@@ -494,6 +550,10 @@ async function mount(root) {
   window.addEventListener("pageshow", redrawIfShowingSlots);
   window.addEventListener("focus", redrawIfShowingSlots);
 
+  // 第一步選項目時，先在背景抓今天起一週的時段，按下一步就不用再等（1 分鐘內有效）。
+  let prefetchedLocks = { date: anchorDate, at: Date.now(), promise: loadLocks(anchorDate) };
+  prefetchedLocks.promise.catch(() => { prefetchedLocks = null; });
+
   async function refreshAvailability() {
     if (!selectedItem) return;
     const request = ++availabilityRequest;
@@ -503,7 +563,9 @@ async function mount(root) {
     sync.classList.add("loading");
     root.querySelector('[data-dayrail]').replaceChildren();
     try {
-      const next = await loadLocks(requestedDate);
+      const warm = prefetchedLocks && prefetchedLocks.date === requestedDate && Date.now() - prefetchedLocks.at < 60 * 1000 ? prefetchedLocks.promise : null;
+      prefetchedLocks = null;
+      const next = await (warm || loadLocks(requestedDate));
       if (request !== availabilityRequest || !root.isConnected) return;
       availability = next;
       drawCalendar();
