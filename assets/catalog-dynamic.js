@@ -1,4 +1,4 @@
-import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-store.js?v=20261209-dur0";
+import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
 import { bindServiceCareCards } from './service-care-ui.js?v=20261209-1';
 
 const B = "/77-waxing-site";
