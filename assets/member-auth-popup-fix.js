@@ -253,10 +253,10 @@ async function consumeLineCallback() {
   }
 }
 
-// iOS 只有在「使用者點擊當下」直接跳轉，才會交給 LINE App（Universal Link）。
-// 以前是點擊後先等 line_prepare（1–3 秒）再跳轉，iOS 會把 LINE 登入留在瀏覽器網頁版，
+// iOS 只有在「使用者點選當下」直接跳轉，才會交給 LINE App（Universal Link）。
+// 以前是點選後先等 line_prepare（1–3 秒）再跳轉，iOS 會把 LINE 登入留在瀏覽器網頁版，
 // 部分手機在那裡按「使用LINE應用程式登入」會出現「無法正常執行」。
-// 因此登入視窗一打開就先在背景準備好，點擊時立刻跳轉。
+// 因此登入視窗一打開就先在背景準備好，點選時立刻跳轉。
 const LINE_PREPARED_TTL_MS = 8 * 60 * 1000;
 let preparedLine = null;
 let preparingLine = null;
