@@ -49,7 +49,7 @@ const helperCode = source('assets/admin-booking-locks.js');
 function helper(s) { return context(helperCode, s); }
 function editor(s) {
   const locks = helper(s);
-  return context(source('assets/admin-booking-editor.js'), { ...s, readBookingLocks: locks.readBookingLocks,
+  return context(source('assets/booking-extras.js') + source('assets/admin-booking-editor.js'), { ...s, readBookingLocks: locks.readBookingLocks,
     getApps: () => [{}], getApp: () => ({}), getFirestore: () => ({}), publicCatalog: value => value,
     loadCatalog: async () => [] });
 }
@@ -62,7 +62,7 @@ function editor(s) {
     const locks = helper(s);
     if (mode === 'delete') await locks.deleteBookingWithOwnedLocks({}, 'A');
     else {
-      const c = context(source('assets/admin-firebase.js'), { ...s, readBookingLocks: locks.readBookingLocks });
+      const c = context(source('assets/booking-extras.js') + source('assets/admin-firebase.js'), { ...s, readBookingLocks: locks.readBookingLocks });
       await c.applyBookingAction('A', mode);
     }
     assert.equal(s.rows.get(reassigned).bookingId, 'B', mode + ' preserved the other booking');
@@ -71,7 +71,7 @@ function editor(s) {
   const conflict = bookingStore({ [reassigned]: { bookingId: 'B' } });
   conflict.rows.get('bookings/A').status = 'pending_confirmation';
   const lockReader = helper(conflict);
-  const actions = context(source('assets/admin-firebase.js'), { ...conflict, readBookingLocks: lockReader.readBookingLocks });
+  const actions = context(source('assets/booking-extras.js') + source('assets/admin-firebase.js'), { ...conflict, readBookingLocks: lockReader.readBookingLocks });
   await assert.rejects(actions.applyBookingAction('A', 'deposit'), /BOOKING_LOCK_CONFLICT/);
   assert.equal(conflict.writes.length, 0, 'a stale confirmation cannot steal another booking lock');
   conflict.rows.get('bookings/A').status = 'cancelled';
@@ -113,12 +113,18 @@ function editor(s) {
   // Rendering untrusted customer fields must retain text without injecting HTML.
   const rows = element(), metrics = element(), logout = element();
   const adminRoot = { innerHTML: '', querySelector: selector => ({ '[data-admin-rows]': rows, '[data-metrics]': metrics, '[data-admin-logout]': logout }[selector]), querySelectorAll: () => [] };
-  const render = context(source('assets/admin-firebase.js'));
+  const render = context(source('assets/booking-extras.js') + source('assets/admin-firebase.js'));
   const attack = '<img src=x onerror="alert(1)">';
   render.renderAdminRows(adminRoot, [{ id: 'A" onfocus="alert(1)', preferredDate: attack, preferredTime: attack,
     customerName: attack, customerPhone: attack, serviceName: attack, status: attack }]);
   assert.doesNotMatch(rows.innerHTML, /<img|class="status-<|data-id="A" onfocus=/);
   assert.match(rows.innerHTML, /&lt;img/);
+  render.renderAdminRows(adminRoot, [{ id: 'B', customerName: 'x', customerGender: 'female', transferLast5: attack, customerPregnancy: 'yes', customerPeriodOnDay: 'maybe', customerLastPeriodDate: '2026-11-20', status: 'pending_confirmation' }]);
+  assert.doesNotMatch(rows.innerHTML, /<img/);
+  assert.match(rows.innerHTML, /懷孕：懷孕中/); assert.match(rows.innerHTML, /當天生理期：可能會/); assert.match(rows.innerHTML, /上次生理期 2026-11-20/);
+  render.renderAdminRows(adminRoot, [{ id: 'C', customerName: 'y', customerGender: 'male', note: '[匯款後五碼] 54321\n[懷孕] 沒有懷孕', status: 'pending_confirmation' }]);
+  assert.match(rows.innerHTML, /後五碼 54321/, 'Bookings saved before the rules update keep the digits in the note');
+  assert.match(rows.innerHTML, /懷孕：沒有懷孕/);
   const cancelStore = bookingStore({ [reassigned]: { bookingId: 'B' } });
   cancelStore.rows.get('bookings/A').customerName = attack;
   const cancelHost = element(), cancelButton = element(), cancelMessage = element(), other = { ...element(), value: '' };
@@ -137,7 +143,7 @@ function editor(s) {
   assert.equal(cancelStore.rows.get('bookings/A').rejectionReasonCode, 'conflict');
   // The previous ascending limit(300) hid the newest booking after 300 entries.
   const all = Array.from({ length: 301 }, (_, index) => ({ id: 'b' + index, data: () => ({ preferredDate: '2026-10-30', preferredTime: '20:00', customerName: '顧客' + index, status: 'confirmed' }) }));
-  const list = context(source('assets/admin-firebase.js'), {
+  const list = context(source('assets/booking-extras.js') + source('assets/admin-firebase.js'), {
     collection: () => ({}), orderBy: (field, order) => ({ field, order }), limit: count => ({ count }),
     query: (...parts) => parts, onSnapshot: (parts, callback) => { const size = parts.find(p => p.count)?.count || all.length; callback({ docs: all.slice(0, size) }); return () => {}; },
   });

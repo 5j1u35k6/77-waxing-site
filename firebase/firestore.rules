@@ -100,11 +100,13 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/availabilityLocks/$(lockId));
     }
 
-    function validLockAfter(bookingId, lockId) {
-      return lockAfter(lockId).data.bookingId == bookingId
-        && lockAfter(lockId).data.date == request.resource.data.preferredDate
-        && lockAfter(lockId).data.time in request.resource.data.lockTimes
-        && lockAfter(lockId).data.state == 'held';
+    // 每個時段鎖要對應 lockIds／lockTimes 的同一個位置；getAfter 只讀一次以節省 rules 的運算次數上限。
+    function validLockAfter(bookingId, index) {
+      let lock = lockAfter(request.resource.data.lockIds[index]).data;
+      return lock.bookingId == bookingId
+        && lock.date == request.resource.data.preferredDate
+        && lock.time == request.resource.data.lockTimes[index]
+        && lock.state == 'held';
     }
 
     function validRoundedLockCount(durationMinutes, lockCount) {
@@ -119,13 +121,27 @@ service cloud.firestore {
 
     function validAllBookingLocks(bookingId) {
       let count = request.resource.data.lockIds.size();
-      return validLockAfter(bookingId, request.resource.data.lockIds[0])
-        && (count < 2 || validLockAfter(bookingId, request.resource.data.lockIds[1]))
-        && (count < 3 || validLockAfter(bookingId, request.resource.data.lockIds[2]))
-        && (count < 4 || validLockAfter(bookingId, request.resource.data.lockIds[3]))
-        && (count < 5 || validLockAfter(bookingId, request.resource.data.lockIds[4]))
-        && (count < 6 || validLockAfter(bookingId, request.resource.data.lockIds[5]))
-        && (count < 7 || validLockAfter(bookingId, request.resource.data.lockIds[6]));
+      return validLockAfter(bookingId, 0)
+        && (count < 2 || validLockAfter(bookingId, 1))
+        && (count < 3 || validLockAfter(bookingId, 2))
+        && (count < 4 || validLockAfter(bookingId, 3))
+        && (count < 5 || validLockAfter(bookingId, 4))
+        && (count < 6 || validLockAfter(bookingId, 5))
+        && (count < 7 || validLockAfter(bookingId, 6));
+    }
+
+    function optionalDate(value) {
+      return value == null || (value is string && value.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    // 網站表單要求後五碼，女生要回答懷孕與預約當天生理期；rules 只檢查格式，
+    // 讓之後改成選填時不用再發布 rules。男生不寫生理期相關欄位。
+    function validBookingExtras(data) {
+      return (data.get('transferLast5', null) == null || (data.transferLast5 is string && data.transferLast5.matches('^[0-9]{5}$')))
+        && data.get('customerPregnancy', null) in [null, 'no', 'yes', 'unsure']
+        && data.get('customerPeriodOnDay', null) in [null, 'no', 'maybe', 'unsure']
+        && optionalDate(data.get('customerLastPeriodDate', null))
+        && (data.customerGender == 'female' || !data.keys().hasAny(['customerPregnancy', 'customerPeriodOnDay', 'customerLastPeriodDate']));
     }
 
     function validPublicBookingCreate(bookingId) {
@@ -140,6 +156,10 @@ service cloud.firestore {
           'customerLineId',
           'customerGender',
           'customerBirthday',
+          'customerPregnancy',
+          'customerPeriodOnDay',
+          'customerLastPeriodDate',
+          'transferLast5',
           'serviceName',
           'preferredDate',
           'preferredTime',
@@ -174,6 +194,7 @@ service cloud.firestore {
         && request.resource.data.customerGender in ['female', 'male']
         && request.resource.data.customerBirthday is string
         && request.resource.data.customerBirthday.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && validBookingExtras(request.resource.data)
         && request.resource.data.serviceName is string
         && request.resource.data.serviceName.size() > 0
         && request.resource.data.serviceName.size() <= 120
