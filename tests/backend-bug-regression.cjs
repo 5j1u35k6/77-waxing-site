@@ -94,6 +94,17 @@ test('deposit request sends the amount QR code as a LINE image',()=>{
   c.handleBookingPost_({bookingId:'b2',idToken:'test'});
   assert.equal(pushes[0].messages.length,1,'confirmed message has no QR');
 });
+test('a changed deposit amount resends the payment message once',()=>{
+  const {c,pushes}=runtime();
+  c.fetchDocs_=()=>[{...booking,status:'pending_payment',depositRequired:true,depositAmount:1000},{}];
+  c.handleBookingPost_({bookingId:'b3',idToken:'test'});
+  c.fetchDocs_=()=>[{...booking,status:'pending_payment',depositRequired:true,depositAmount:1500},{}];
+  c.handleBookingPost_({bookingId:'b3',idToken:'test'});
+  c.handleBookingPost_({bookingId:'b3',idToken:'test'});
+  assert.equal(pushes.length,2);
+  assert.match(pushes[1].text,/NT\$1500/);
+  assert.match(pushes[1].messages[1].originalContentUrl,/qr\/1500\.png$/);
+});
 test('overdue unpaid deposits are cancelled once, locks released and the customer told on LINE',()=>{
   const {c,pushes}=runtime(); const patches=[], deleted=[];
   const doc=(id,fields)=>({name:'projects/p/databases/(default)/documents/bookings/'+id,updateTime:'2026-12-09T00:00:00Z',fields});

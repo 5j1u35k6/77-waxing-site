@@ -57,7 +57,7 @@ function handleBookingPost_(payload) {
   const settings = settingsDoc || {};
   if (!booking) return json_({ ok:false, error:'booking_not_found', version:SCRIPT_VERSION });
 
-  const key = dispatchKey_(bookingId, booking.status);
+  const key = dispatchKey_(bookingId, booking.status, booking.depositAmount);
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty(key) === '1') return json_({ ok:true, duplicate:true, version:SCRIPT_VERSION });
 
@@ -90,9 +90,13 @@ function handleShopOrderPost_(payload) {
   return json_({ ok:true, sent, kind:'shop_order', status:order.status, version:SCRIPT_VERSION });
 }
 
-function dispatchKey_(bookingId, status) {
+function dispatchKey_(bookingId, status, depositAmount) {
   if (status === 'pending_confirmation') return `sent:${bookingId}:created`;
-  if (status === 'pending_payment') return `sent:${bookingId}:pending_payment`;
+  // 金額改了要重送付款通知；預設 1000 沿用舊的 key，已送過的不會再送。
+  if (status === 'pending_payment') {
+    const amount = Number(depositAmount);
+    return amount && amount !== 1000 ? `sent:${bookingId}:pending_payment:${amount}` : `sent:${bookingId}:pending_payment`;
+  }
   if (status === 'confirmed') return `sent:${bookingId}:confirmed`;
   if (status === 'cancelled') return `sent:${bookingId}:cancelled`;
   return `sent:${bookingId}:${status || 'unknown'}`;

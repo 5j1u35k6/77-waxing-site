@@ -102,6 +102,13 @@ function editor(s) {
     await editor(s).saveBookingEdit({}, 'A', before, { ...selection, depositMode });
     assert.equal(s.rows.get('bookings/A').status, 'confirmed', 'resolved payment must leave pending_payment');
   }
+  {
+    const s = bookingStore(); Object.assign(s.rows.get('bookings/A'), { status: 'pending_payment', depositRequired: true, depositAmount: 1000, paymentStatus: 'pending' });
+    const before = structuredClone(s.rows.get('bookings/A'));
+    await editor(s).saveBookingEdit({}, 'A', before, { ...selection, depositMode: 'keep', amountRaw: '1500' });
+    assert.equal(s.rows.get('bookings/A').depositAmount, 1500, 'changing only the amount with 維持目前 must save it');
+    assert.equal(s.rows.get('bookings/A').status, 'pending_payment');
+  }
   const options = e.serviceOptions('舊分類｜已下架項目', 90, [{ name: '正式新增分類', groups: [
     { kind: 'main', items: [{ name: '正式新增項目', durationMinutes: 45 }] },
     { kind: 'addon', items: [{ name: '只限加購', durationMinutes: 30 }] },
