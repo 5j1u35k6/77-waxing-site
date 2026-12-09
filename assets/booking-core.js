@@ -44,8 +44,8 @@ const lockId = (date, time) => `${date}_${time.replace(":", "")}`;
 const blockMinutesFor = (durationMinutes) => Math.max(30, Math.ceil(Number(durationMinutes || 90) / 30) * 30);
 // 一筆預約最多 12 小時（Firestore rules 同樣限制 720 分鐘）；店家 2026-12-09 指示不另外設上限。
 const MAX_BOOKING_MINUTES = 720;
-// 當天預約：開始時間至少要在現在的 1 小時後。
-const SAME_DAY_LEAD_MINUTES = 60;
+// 當天預約：開始時間至少要在現在的 30 分鐘後，更早的時段反灰不能選（店家 2026-12-09）。
+const SAME_DAY_LEAD_MINUTES = 30;
 const taipeiNowMinutes = () => {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
@@ -214,6 +214,10 @@ function combineItems(items, addons = []) {
   };
 }
 
+// 小部位（小鬍子、小腹線、鬍子、腋下）不能單獨加購；同分類要選了主部位才會出現加購（店家 2026-12-09）。
+const SMALL_AREA_PATTERN = /小鬍子|小腹線|鬍子|腋下/;
+const isSmallArea = (item) => SMALL_AREA_PATTERN.test(String(item?.name || ""));
+
 function addonItems(category) {
   return category.groups.filter((group) => group.kind === "addon").flatMap((group) => group.items).filter((entry) => entry.enabled !== false);
 }
@@ -261,7 +265,8 @@ async function mount(root) {
   const addonKey = (category, item) => `${category.key}::${item.id}`;
   const pickedCategories = () => catalog.filter((category) => picks.some((pick) => pick.category === category));
   const picksIn = (category) => picks.filter((pick) => pick.category === category).map((pick) => pick.item);
-  const addonsIn = (category) => addonItems(category).filter((item) => addonKeys.has(addonKey(category, item)));
+  const canAddOn = (category) => picksIn(category).some((item) => !isSmallArea(item));
+  const addonsIn = (category) => canAddOn(category) ? addonItems(category).filter((item) => addonKeys.has(addonKey(category, item))) : [];
   const chosenAddonItems = () => pickedCategories().flatMap(addonsIn);
   const chosenAddons = () => chosenAddonItems().map((item) => item.name);
   const serviceLabel = () => pickedCategories().map((category) => `${category.name}｜${picksIn(category).map((item) => item.name).join(" + ")}`).join("、");
@@ -384,9 +389,12 @@ async function mount(root) {
   const drawAddons = () => {
     const panel = root.querySelector("[data-booking-addon-step]");
     if (!panel) return;
-    const sections = pickedCategories().map((category) => ({ category, items: addonItems(category) })).filter((entry) => entry.items.length);
-    panel.hidden = !sections.length;
-    panel.innerHTML = sections.length ? `<div class="booking-addon-head"><h3>加購項目</h3><p>依照你選的項目，還可以加購以下服務，時間會一起算進去。</p></div>${sections.map(({ category, items }) => `<div class="booking-addon-category">${sections.length > 1 ? `<h4>${esc(category.name)}</h4>` : ""}<div class="booking-addon-options">${items.map((item) => `<label class="booking-addon-option"><input type="checkbox" data-booking-addon-option data-addon-key="${esc(addonKey(category, item))}" value="${esc(item.name)}" ${addonKeys.has(addonKey(category, item)) ? "checked" : ""}><span><b>${esc(item.name)}</b><small>${esc(item.priceLabel || "")}${item.priceLabel ? "｜" : ""}${esc(item.durationLabel)}</small></span></label>`).join("")}</div></div>`).join("")}` : "";
+    const withAddons = pickedCategories().filter((category) => addonItems(category).length);
+    const sections = withAddons.filter(canAddOn).map((category) => ({ category, items: addonItems(category) }));
+    const smallOnly = withAddons.filter((category) => !canAddOn(category));
+    panel.hidden = !sections.length && !smallOnly.length;
+    const smallNote = smallOnly.length ? `<p class="booking-addon-small-note muted" data-addon-small-note>${smallOnly.map((category) => esc(category.name)).join("、")}：只選小部位（小鬍子、小腹線、腋下）時不能加購，加選主部位（腿、手、背、私密處）後才可以。</p>` : "";
+    panel.innerHTML = sections.length || smallOnly.length ? `<div class="booking-addon-head"><h3>加購項目</h3>${sections.length ? "<p>依照你選的項目，還可以加購以下服務，時間會一起算進去。</p>" : ""}</div>${smallNote}${sections.map(({ category, items }) => `<div class="booking-addon-category">${sections.length > 1 ? `<h4>${esc(category.name)}</h4>` : ""}<div class="booking-addon-options">${items.map((item) => `<label class="booking-addon-option"><input type="checkbox" data-booking-addon-option data-addon-key="${esc(addonKey(category, item))}" value="${esc(item.name)}" ${addonKeys.has(addonKey(category, item)) ? "checked" : ""}><span><b>${esc(item.name)}</b><small>${esc(item.priceLabel || "")}${item.priceLabel ? "｜" : ""}${esc(item.durationLabel)}</small></span></label>`).join("")}</div></div>`).join("")}` : "";
     panel.querySelectorAll("[data-booking-addon-option]").forEach((input) => {
       input.onchange = () => {
         if (input.checked) addonKeys.add(input.dataset.addonKey); else addonKeys.delete(input.dataset.addonKey);
@@ -420,7 +428,7 @@ async function mount(root) {
         // 依服務清單的順序排列（先分類、再項目），名稱與注意事項才會固定。
         picks.sort((a, b) => catalog.indexOf(a.category) - catalog.indexOf(b.category) || mainItems(a.category).indexOf(a.item) - mainItems(b.category).indexOf(b.item));
         // 分類裡沒有主項目了，該分類的加購也一起取消。
-        if (!picksIn(selectedCategory).length) addonItems(selectedCategory).forEach((item) => addonKeys.delete(addonKey(selectedCategory, item)));
+        if (!canAddOn(selectedCategory)) addonItems(selectedCategory).forEach((item) => addonKeys.delete(addonKey(selectedCategory, item)));
         recompute();
         selectedTime = "";
         drawItems();
@@ -470,8 +478,8 @@ async function mount(root) {
     const visibleDates = availability.windowDates.includes(selectedDate) ? [selectedDate] : availability.windowDates.slice(0, 1);
     rail.innerHTML = visibleDates.map((date) => {
       const label = shortDate(date);
-      const slots = TIMES.map((time) => ({ time, state: slotState(availability.locksByDate, date, time, selectedItem.blockMinutes) })).filter((slot) => slot.state !== "hidden" && !sameDayTooSoon(date, slot.time));
-      return `<article class="daycol ${date === selectedDate ? "on" : ""}"><button type="button" class="dayhead" data-visible-date="${date}"><small>${label.weekday}</small><b>${label.label}</b></button><div class="times">${slots.map((slot) => `<button type="button" class="slot ${slot.state === "held" ? "held" : ""} ${selectedDate === date && selectedTime === slot.time ? "pick" : ""}" data-slot-date="${date}" data-slot-time="${slot.time}" ${slot.state === "held" ? "disabled" : ""}><b>${slot.time}</b>${slot.state === "held" ? "<small>保留中</small>" : ""}</button>`).join("") || `<p class="booking-no-slots muted">這一天已沒有可預約的時段，請選其他日期。</p>`}</div></article>`;
+      const slots = TIMES.map((time) => ({ time, state: slotState(availability.locksByDate, date, time, selectedItem.blockMinutes) })).filter((slot) => slot.state !== "hidden").map((slot) => sameDayTooSoon(date, slot.time) ? { ...slot, state: "past" } : slot);
+      return `<article class="daycol ${date === selectedDate ? "on" : ""}"><button type="button" class="dayhead" data-visible-date="${date}"><small>${label.weekday}</small><b>${label.label}</b></button><div class="times">${slots.map((slot) => `<button type="button" class="slot ${slot.state === "held" ? "held" : ""} ${slot.state === "past" ? "past" : ""} ${selectedDate === date && selectedTime === slot.time ? "pick" : ""}" data-slot-date="${date}" data-slot-time="${slot.time}" ${slot.state === "held" || slot.state === "past" ? "disabled" : ""}><b>${slot.time}</b>${slot.state === "held" ? "<small>保留中</small>" : ""}</button>`).join("")}${slots.some((slot) => slot.state !== "past") ? "" : `<p class="booking-no-slots muted">這一天已沒有可預約的時段，請選其他日期。</p>`}</div></article>`;
     }).join("");
     rail.querySelectorAll("[data-visible-date]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.visibleDate; selectedTime = ""; drawRail(); });
     rail.querySelectorAll("[data-slot-time]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.slotDate; selectedTime = button.dataset.slotTime; drawRail(); });
