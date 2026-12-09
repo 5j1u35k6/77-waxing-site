@@ -1,6 +1,6 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { doc, getDoc, getFirestore, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261026-audit1";
+import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0";
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));

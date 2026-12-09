@@ -182,9 +182,15 @@ export const DEFAULT_CATALOG = [
   },
 ];
 
+// 0 = 不另加時間（加購用）；空值或無效值才用預設 90 分鐘。
+export function normalizeDurationMinutes(value) {
+  if (value === null || value === undefined || value === "") return 90;
+  const minutes = Number(value);
+  return Number.isFinite(minutes) && minutes >= 0 ? Math.min(180, Math.round(minutes)) : 90;
+}
 const serviceText = value => String(value || '').replace(/\u64a5筋/g, '鬆筋');
 function normalizeItem(item, index) {
-  const durationMinutes = Math.max(1, Math.min(180, Number(item?.durationMinutes || 90)));
+  const durationMinutes = normalizeDurationMinutes(item?.durationMinutes);
   return {
     id: String(item?.id || makeCatalogId(`item${index}`)),
     name: serviceText(item?.name || `未命名項目 ${index + 1}`).trim(),
