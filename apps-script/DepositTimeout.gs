@@ -104,7 +104,9 @@ function depositPaymentText_(b, s) {
   if (Number(b.depositDueAtMs) > 0) lines.push(`請在 ${depositDueText_(b.depositDueAtMs)} 前完成匯款，逾時預約會自動取消。`);
   const bank = String(s && s.depositBankInfo || '').trim() || DEPOSIT_DEFAULT_BANK_TEXT;
   lines.push(`匯款資訊：${bank}`);
-  lines.push(`掃 QR Code 付款（金額已帶入）：${WEBSITE_URL}deposit/?amount=${amount}`);
+  // 有現成 QR 圖片時另外傳圖，文字就不重複放連結。
+  if (!depositQrImageUrl_(amount)) lines.push(`掃 QR Code 付款（金額已帶入）：${WEBSITE_URL}deposit/?amount=${amount}`);
+  else lines.push('付款 QR Code 在下一則圖片，用銀行 App 掃描即可。');
   lines.push(b.transferLast5 ? `我們會用你留的帳號後五碼 ${b.transferLast5} 核對；如果換帳號匯款，請回覆新的後五碼。` : '匯款後請回覆帳號後五碼，方便我們核對。');
   lines.push('之後取消或改期，定金都可以退。');
   return lines.join('\n');
