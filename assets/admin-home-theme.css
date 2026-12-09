@@ -1,0 +1,73 @@
+/* 77waxing 管理後台：套用 2026-12-08 新版首頁（沉浸式預覽）的風格。
+   奶油底、咖啡色字、奶茶色面板、木色英文標籤（Jost 加字距）、Noto Sans TC 中等字重標題、膠囊按鈕。
+   只改外觀，不動任何後台功能。這支檔案要最後載入。 */
+body.admin-page,body.record-page-body{
+  --bg:#f6efe4;--bg2:#ecdfcc;--ink:#43342a;--soft:#5f4e41;--line:#e0d2bf;--wood:#9c7650;--olive:#6b5444;--card:#fffaf2;
+  background:var(--bg)!important;background-image:none!important;color:var(--ink);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.04em
+}
+body.admin-page h1,body.admin-page h2,body.admin-page h3,body.admin-page h4,
+body.record-page-body h1,body.record-page-body h2,body.record-page-body h3{font-family:"Noto Sans TC","PingFang TC",sans-serif;font-weight:500;letter-spacing:.1em;color:var(--ink)}
+body.admin-page .tag,body.record-page-body .tag{font:400 12px/1.3 Jost,"Noto Sans TC",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wood)}
+body.admin-page .muted{color:var(--soft);opacity:.85}
+body.admin-page a:focus-visible,body.admin-page button:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
+
+/* 版面 */
+body.admin-page .admin{background:var(--bg)}
+body.admin-page .dash{padding:34px clamp(20px,3vw,40px) 56px}
+
+/* 側欄：跟首頁頁首一樣的奶油底、t 標誌、Jost 字標 */
+body.admin-page .sidebar{background:var(--card)!important;color:var(--ink);border-right:1px solid var(--line)}
+body.admin-page .sidebar h2{display:flex;align-items:center;gap:0;margin:2px 4px 30px;font:400 16px/1 Jost,"Noto Sans TC",sans-serif!important;letter-spacing:.18em!important;color:var(--ink)}
+body.admin-page .sidebar h2:before{content:"";flex:none;margin-right:10px;width:24px;height:33px;background:var(--ink);-webkit-mask:url(home/mark.png) center/contain no-repeat;mask:url(home/mark.png) center/contain no-repeat}
+body.admin-page .sidebar h2 b{color:var(--ink);font-weight:400}
+body.admin-page .sidebar a{color:var(--soft);font-size:14px;letter-spacing:.08em;border-radius:999px;padding:10px 16px}
+body.admin-page .sidebar a:hover{background:var(--bg);color:var(--ink);transform:none}
+body.admin-page .sidebar a.on,body.admin-page .sidebar a.on:first-of-type{background:var(--ink)!important;color:var(--bg)!important}
+body.admin-page .sidebar a:first-of-type:not(.on){background:transparent}
+body.admin-page .sidebar .admin-site-link{border-top:1px solid var(--line);border-radius:0;color:var(--soft)}
+body.admin-page .sidebar .admin-site-link:hover{background:transparent;color:var(--ink)}
+body.admin-page .sidebar .admin-logout{border:1px solid var(--ink);color:var(--ink);background:transparent;font-weight:400;letter-spacing:.08em}
+body.admin-page .sidebar .admin-logout:hover{background:var(--ink);color:var(--bg)}
+
+/* 頁首標題 */
+body.admin-page .admin-topline h2{font-size:clamp(24px,2.6vw,30px);line-height:1.5;margin:6px 0 0}
+body.admin-page .admin-view-head h3,body.admin-page .admin-concept-heading h3{font:500 clamp(20px,2.2vw,24px)/1.6 "Noto Sans TC",sans-serif;letter-spacing:.1em}
+body.admin-page .firebase-live{color:var(--soft);font-size:13px;letter-spacing:.08em}
+
+/* 卡片：首頁的 card（奶油白、細線框、16px 圓角、不加陰影） */
+body.admin-page .panel,body.admin-page .metric,body.admin-page .admin-v2-workspace,
+body.admin-page .service-admin-list section,body.admin-page .pricing-admin-list section,body.admin-page .week-day,
+body.admin-page .admin-login-card{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:none!important}
+body.admin-page .metric{color:var(--soft);font-size:14px;letter-spacing:.08em}
+body.admin-page .metric b{font:300 clamp(30px,3vw,40px)/1.2 Jost,"Noto Sans TC",sans-serif;color:var(--ink);letter-spacing:.04em;margin-top:6px}
+
+/* 表格 */
+body.admin-page .panel th,body.admin-page .customer-table-wrap th{color:var(--wood);font-weight:500;font-size:13px;letter-spacing:.1em;border-bottom:1px solid var(--line)}
+body.admin-page .panel td,body.admin-page .customer-table-wrap td{border-bottom:1px solid var(--line)}
+
+/* 按鈕：深咖啡實心膠囊／細框膠囊 */
+body.admin-page .btn{border-color:var(--ink);color:var(--ink);font-weight:400;letter-spacing:.08em}
+body.admin-page .btn.dark,body.admin-page .book{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+body.admin-page .btn.dark:hover{background:var(--olive)!important}
+body.admin-page .adminacts button{font-weight:500;letter-spacing:.04em;box-shadow:none}
+
+/* 表單 */
+body.admin-page input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),body.admin-page select,body.admin-page textarea{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-family:inherit}
+body.admin-page input:focus,body.admin-page select:focus,body.admin-page textarea:focus{outline:2px solid var(--wood);outline-offset:0;border-color:transparent}
+body.admin-page input[type=checkbox],body.admin-page input[type=radio]{accent-color:var(--ink)}
+body.admin-page label{color:var(--soft)}
+
+/* 行事曆 */
+body.admin-page .week-day>header{background:var(--bg2)}
+body.admin-page .week-day.today>header,body.admin-page .month-day.today>header{background:var(--ink);color:var(--bg)}
+body.admin-page .month-day{background:var(--card)}
+body.admin-page .day-date strong{font:300 52px/1 Jost,"Noto Sans TC",sans-serif}
+
+@media(max-width:850px){
+  body.admin-page .sidebar{background:var(--card)!important;border-right:0;border-bottom:1px solid var(--line)}
+  body.admin-page .sidebar h2{margin:0 10px 0 0}
+  body.admin-page .sidebar a{padding:8px 13px;font-size:13px}
+}
+/* 開關用的隱藏 checkbox 不要撐寬頁面 */
+body.admin-page .setting-switch input,body.admin-page .service-toggle-row input{width:1px;height:1px}
