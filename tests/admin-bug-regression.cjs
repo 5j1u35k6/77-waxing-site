@@ -111,20 +111,20 @@ function editor(s) {
     assert.equal(s.rows.get('bookings/A').status, 'pending_payment');
   }
   {
-    // 往後增加一小時：建立兩個新時段鎖，並延長預約的時段與結束時間。
+    // 延長一小時（點後面兩格）：建立兩個新時段鎖，並延長預約的時段與結束時間。
     const all = { ...selection, keepTimes: booking().lockTimes, keepIds: booking().lockIds, durationMinutes: 90 };
     const s = bookingStore();
-    await editor(s).saveBookingEdit({}, 'A', booking(), { ...all, extendHours: 1 });
+    await editor(s).saveBookingEdit({}, 'A', booking(), { ...all, extraTimes: ['22:00', '22:30'] });
     const row = s.rows.get('bookings/A');
     assert.deepEqual(row.lockTimes, ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30']);
     assert.equal(row.slotEnd, '23:00');
     assert.equal(row.bufferMinutes, 90);
     assert.deepEqual(s.rows.get('availabilityLocks/2026-10-30_2230'), { bookingId: 'A', date: '2026-10-30', time: '22:30', state: 'confirmed', createdAt: 123, updatedAt: 123 });
     const taken = bookingStore({ 'availabilityLocks/2026-10-30_2200': { bookingId: 'B', state: 'held' } });
-    await assert.rejects(editor(taken).saveBookingEdit({}, 'A', booking(), { ...all, extendHours: 1 }), /BOOKING_SLOT_TAKEN/);
+    await assert.rejects(editor(taken).saveBookingEdit({}, 'A', booking(), { ...all, extraTimes: ['22:00', '22:30'] }), /BOOKING_SLOT_TAKEN/);
     assert.equal(taken.writes.length, 0);
-    await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...selection, extendHours: 1 }), /BOOKING_EXTEND_WITH_RELEASE/);
-    await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...all, extendHours: 3 }), /BOOKING_EXTEND_INVALID/, 'cannot cross midnight');
+    await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...selection, extraTimes: ['22:00'] }), /BOOKING_EXTEND_WITH_RELEASE/);
+    await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...all, extraTimes: ['22:30'] }), /BOOKING_EXTEND_INVALID/, 'extension must follow the last slot');
   }
   const options = e.serviceOptions('舊分類｜已下架項目', 90, [{ name: '正式新增分類', groups: [
     { kind: 'main', items: [{ name: '正式新增項目', durationMinutes: 45 }] },
