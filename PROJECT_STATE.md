@@ -45,7 +45,7 @@
 - 預約時間必須顯示「開始–服務結束」，例如 `11:00–12:30`。
 - 每筆預約必須保留永久「刪除」；永久刪除同步刪除該 booking 的 availability locks。取消與永久刪除是不同操作。
 - 打開後台一律從「總覽」開始（`admin/index.html` 進場時清除網址 hash）。
-- 預約管理的顧客姓名可點擊，顯示：姓名／電話／性別／LINE 綁定、過去預約紀錄、備註。後台各處都不顯示顧客 Email；「顧客資料」右上角「清除顧客 Email」會刪除 bookings.customerEmail 與 customers 的 email／form.email。
+- 預約管理的顧客姓名可點擊，顯示：姓名／電話／性別／LINE 綁定、過去預約紀錄、備註。後台各處都不顯示顧客 Email（舊 Email 資料已於 2026-12-09 清除）。
 - 預約行事曆：月檢視每格顯示前 3 位顧客（時間＋姓名），點整格或姓名進入該日「日」檢視；日／週檢視的顧客姓名可點擊，開啟 CUSTOMER HISTORY。
 - CUSTOMER HISTORY 依序為：基本資料 → 預約歷史 → 備註（顯示最新備註，可展開編輯歷史）→ 資料表。
 - 服務管理的「套用網站價目」會把首頁價目（`assets/site-price-data.js`，與 `index.html` 的 `const P` 同步）套進 `services/catalog-main`：同名項目保留原 id／施作時間／啟用狀態，網站沒有的分類保留在最後。首頁價目改動時兩處要一起改。

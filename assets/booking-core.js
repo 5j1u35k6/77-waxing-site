@@ -462,7 +462,7 @@ async function mount(root) {
       const lockRefs = lockIds.map((id) => doc(db, "availabilityLocks", id));
       const phoneMetadataNote = `[手機國際資訊] ${phone.country.name} ${phone.country.dial}｜${phone.international}`;
       const compatibilityNote = [note, phoneMetadataNote].filter(Boolean).join("\n").slice(0, 1000) || null;
-      const writeBooking = async (includePhoneMetadata, legacyRulesPlaceholder = false) => runTransaction(db, async (transaction) => {
+      const writeBooking = async (includePhoneMetadata) => runTransaction(db, async (transaction) => {
         const [generalSnapshot, manualSnapshot, lockSnapshots] = await Promise.all([
           transaction.get(doc(db, "settings", "general")),
           transaction.get(doc(db, "settings", `availability_${bookedDate}`)),
@@ -480,8 +480,6 @@ async function mount(root) {
           || lockTimes.some(time => blocked.has(time))) throw new Error("SLOT_CONFLICT");
         if (lockSnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
         const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: `${bookedCategory.name}｜${bookedItem.name}`, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: includePhoneMetadata ? (note || null) : compatibilityNote, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
-        // 暫時相容：Firestore 規則部署前，舊規則仍要求這個欄位；規則部署後請刪掉這段與下面 attempts 的第二組。
-        if (legacyRulesPlaceholder) bookingData.customerEmail = "no-email@77waxing.invalid";
         if (includePhoneMetadata) {
           bookingData.customerPhoneCountry = phone.country.name;
           bookingData.customerPhoneDialCode = phone.country.dial;
@@ -490,10 +488,10 @@ async function mount(root) {
         transaction.set(bookingRef, bookingData);
         lockRefs.forEach((lockRef, index) => transaction.set(lockRef, { bookingId: bookingRef.id, date: bookedDate, time: lockTimes[index], state: "held", createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
       });
-      const attempts = [[true, false], [false, false], [true, true], [false, true]];
+      const attempts = [true, false];
       for (let index = 0; index < attempts.length; index += 1) {
         try {
-          await writeBooking(...attempts[index]);
+          await writeBooking(attempts[index]);
           break;
         } catch (writeError) {
           if (writeError?.code !== "permission-denied" || index === attempts.length - 1) throw writeError;

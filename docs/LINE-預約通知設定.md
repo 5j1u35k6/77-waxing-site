@@ -97,6 +97,5 @@ LINE 官方帳號的推播訊息有每月免費則數，超過需要升級方案
   ```bash
   firebase deploy --only firestore:rules
   ```
-- 後台「顧客資料」右上角的「清除顧客 Email」按鈕可以刪掉資料庫裡舊的 Email 資料。
 - 後台登入：用 LINE 登入後，若畫面顯示「還沒有後台權限」與一串 UID，請到 Firebase Console → Firestore →
   `admins` 集合，新增一份文件，文件 ID 填那串 UID（內容可留空或加一個 `name` 欄位）。
