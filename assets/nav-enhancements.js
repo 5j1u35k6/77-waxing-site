@@ -8,7 +8,7 @@
   const source=document.currentScript?.src||location.href;
   const memberUrl=new URL('./member-auth.js?v=20261208-1',source).href;
   const googleUrl=new URL('./google-auth-ui.js?v=20261026-audit1',source).href;
-  const popupFixUrl=new URL('./member-auth-popup-fix.js?v=20261208-2',source).href;
+  const popupFixUrl=new URL('./member-auth-popup-fix.js?v=20261209-1',source).href;
   const accountLinkUrl=new URL('./account-linking.js?v=20261208-2',source).href;
   import(memberUrl)
     .then(()=>import(googleUrl))

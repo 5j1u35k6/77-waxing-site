@@ -25,7 +25,7 @@ const LINE_CHANNEL_ID = "2011606795";
 const LINE_CALLBACK_URL = "https://5j1u35k6.github.io/77-waxing-site/line-auth/";
 const LINE_AUTHORIZE_URL = "https://access.line.me/oauth2/v2.1/authorize";
 const OAUTH_STORAGE_TTL_MS = 15 * 60 * 1000;
-const VERSION = "20260915-line-custom6-linked";
+const VERSION = "20261209-line-prefetch";
 
 function statusElement() {
   return document.querySelector("#member-auth-wrap [data-member-auth-status]");
@@ -253,27 +253,15 @@ async function consumeLineCallback() {
   }
 }
 
-async function beginLineLogin() {
-  const target = getPendingTarget() || location.href;
-  setPendingTarget(target);
+// iOS 只有在「使用者點選當下」直接跳轉，才會交給 LINE App（Universal Link）。
+// 以前是點選後先等 line_prepare（1–3 秒）再跳轉，iOS 會把 LINE 登入留在瀏覽器網頁版，
+// 部分手機在那裡按「使用LINE應用程式登入」會出現「無法正常執行」。
+// 因此登入視窗一打開就先在背景準備好，點選時立刻跳轉。
+const LINE_PREPARED_TTL_MS = 8 * 60 * 1000;
+let preparedLine = null;
+let preparingLine = null;
 
-  const state = randomUrlSafe(32);
-  const nonce = randomUrlSafe(32);
-  setExpectedState(state);
-  rememberDebug("prepare_started");
-  setStatus("正在前往 LINE 官方登入…");
-
-  try {
-    await proxyRequest({ action: "line_prepare", state, nonce, target });
-    rememberDebug("prepare_complete");
-  } catch (error) {
-    console.error("LINE prepare failed", error);
-    clearExpectedState();
-    const code = String(error?.code || error?.message || "prepare_failed");
-    showLoginError(`目前無法開啟 LINE 登入，請稍後再試。`, code);
-    return;
-  }
-
+function buildLineAuthorizeUrl(state, nonce) {
   const authorizeUrl = new URL(LINE_AUTHORIZE_URL);
   authorizeUrl.searchParams.set("response_type", "code");
   authorizeUrl.searchParams.set("client_id", LINE_CHANNEL_ID);
@@ -282,8 +270,67 @@ async function beginLineLogin() {
   authorizeUrl.searchParams.set("scope", "openid profile");
   authorizeUrl.searchParams.set("nonce", nonce);
   authorizeUrl.searchParams.set("bot_prompt", "aggressive");
-  location.assign(authorizeUrl.href);
+  return authorizeUrl.href;
 }
+
+function prepareLineLogin() {
+  const target = getPendingTarget() || location.href;
+  if (preparedLine && preparedLine.target === target && Date.now() - preparedLine.at < LINE_PREPARED_TTL_MS) {
+    return Promise.resolve(preparedLine);
+  }
+  if (preparingLine && preparingLine.target === target) return preparingLine.promise;
+  const state = randomUrlSafe(32);
+  const nonce = randomUrlSafe(32);
+  const at = Date.now();
+  const promise = proxyRequest({ action: "line_prepare", state, nonce, target })
+    .then(() => {
+      preparedLine = { state, target, at, url: buildLineAuthorizeUrl(state, nonce) };
+      rememberDebug("prepare_complete");
+      return preparedLine;
+    })
+    .finally(() => { if (preparingLine?.promise === promise) preparingLine = null; });
+  preparingLine = { target, promise };
+  return promise;
+}
+
+function goToLine(prepared) {
+  preparedLine = null;
+  setPendingTarget(prepared.target);
+  setExpectedState(prepared.state);
+  location.assign(prepared.url);
+}
+
+function prefetchLineLogin() {
+  if (auth.currentUser && !auth.currentUser.isAnonymous) return;
+  prepareLineLogin().catch((error) => {
+    console.warn("LINE prefetch failed", error);
+  });
+}
+
+async function beginLineLogin() {
+  const target = getPendingTarget() || location.href;
+  if (preparedLine && preparedLine.target === target && Date.now() - preparedLine.at < LINE_PREPARED_TTL_MS) {
+    rememberDebug("prepared_redirect");
+    goToLine(preparedLine);
+    return;
+  }
+
+  rememberDebug("prepare_started");
+  setStatus("正在前往 LINE 官方登入…");
+  try {
+    goToLine(await prepareLineLogin());
+  } catch (error) {
+    console.error("LINE prepare failed", error);
+    clearExpectedState();
+    const code = String(error?.code || error?.message || "prepare_failed");
+    showLoginError(`目前無法開啟 LINE 登入，請稍後再試。`, code);
+  }
+}
+
+new MutationObserver(() => {
+  if (document.documentElement.classList.contains("member-auth-open")) prefetchLineLogin();
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+if (document.documentElement.classList.contains("member-auth-open")) prefetchLineLogin();
 
 document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-member-provider]");
