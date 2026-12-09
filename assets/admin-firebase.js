@@ -21,7 +21,7 @@ import { firebaseConfig, firebaseConfigured } from "./firebase-config.js?v=20261
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
 import { bookingExtrasMarkup } from "./booking-extras.js?v=20261209-3";
-import { DEPOSIT_AMOUNT, depositDueAtMs } from "./deposit-rules.js?v=20261209-2";
+import { DEPOSIT_AMOUNT, depositDueAtMs, validDepositAmount } from "./deposit-rules.js?v=20261209-3";
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
@@ -114,7 +114,10 @@ async function applyBookingAction(bookingId, action) {
       updates.depositRequired = true;
       // 依定金規則算付款期限，逾時由 Apps Script 自動取消。
       const requestedAtMs = Date.now();
-      updates.depositAmount = booking.depositAmount ?? DEPOSIT_AMOUNT;
+      // 金額優先用這筆預約在「編輯」裡填的，其次是網站設定的預設定金，最後是 1000。
+      const settingsSnapshot = await transaction.get(doc(db, "settings", "general"));
+      const defaultAmount = settingsSnapshot.exists() && validDepositAmount(settingsSnapshot.data().depositAmount) ? Number(settingsSnapshot.data().depositAmount) : DEPOSIT_AMOUNT;
+      updates.depositAmount = validDepositAmount(booking.depositAmount) ? Number(booking.depositAmount) : defaultAmount;
       updates.depositRequestedAtMs = requestedAtMs;
       updates.depositDueAtMs = depositDueAtMs({ requestedAtMs, createdAtMs: booking.createdAt?.toMillis?.(), preferredDate: booking.preferredDate, preferredTime: booking.preferredTime });
       confirmLocks = true;

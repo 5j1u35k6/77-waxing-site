@@ -4,7 +4,7 @@ import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261026-audit1";
 import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261209-1';
-import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261209-2";
+import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261209-3";
 import { PERIOD_TEXT, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
 
 const REPO_BASE = "/77-waxing-site";

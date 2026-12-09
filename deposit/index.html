@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F9F6F0">
+  <title>77waxing｜定金付款</title>
+  <link rel="icon" type="image/svg+xml" href="/77-waxing-site/assets/favicon-77waxing.svg">
+  <style>
+    html,body{margin:0;min-height:100%;background:#f6efe4;color:#43342a;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Segoe UI",sans-serif}
+    body{display:grid;place-items:center;min-height:100vh;padding:24px 16px;box-sizing:border-box}
+    main{width:min(420px,100%);background:#fffaf2;border:1px solid #43342a1f;border-radius:20px;padding:26px 22px;box-sizing:border-box;text-align:center}
+    .tag{font-size:11px;letter-spacing:.18em;color:#9c7650}
+    h1{font-size:22px;margin:8px 0 4px;font-weight:600}
+    .amount{font-size:32px;font-weight:700;margin:6px 0 2px}
+    .note{font-size:13px;color:#6b5a4c;line-height:1.7;margin:4px 0}
+    .qr{margin:18px auto 10px;width:min(260px,80vw);aspect-ratio:1;background:#fff;border-radius:14px;padding:10px;box-sizing:border-box;border:1px solid #43342a14}
+    .qr img{width:100%;height:100%;image-rendering:pixelated}
+    .bank{margin:16px 0 0;padding:14px;border-radius:14px;background:#f3eadc;text-align:left;font-size:14px;line-height:1.9}
+    .bank b{font-size:17px;letter-spacing:.04em}
+    .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+    button,a.btn{appearance:none;border:1px solid #43342a;background:#43342a;color:#fffaf2;border-radius:999px;padding:10px 18px;font-size:14px;cursor:pointer;text-decoration:none}
+    button.ghost{background:transparent;color:#43342a}
+    ol{text-align:left;font-size:13px;color:#6b5a4c;line-height:1.8;padding-left:1.3em;margin:16px 0 0}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <main>
+    <span class="tag">77WAXING · DEPOSIT</span>
+    <h1>定金付款</h1>
+    <p class="amount" data-amount></p>
+    <p class="note">到店時多退少補；之後取消或改期，定金都可以退。</p>
+    <div class="qr"><img data-qr alt="定金轉帳 QR Code"></div>
+    <div class="row"><a class="btn" data-download download="77waxing-定金-QRCode.gif">下載 QR Code</a><button class="ghost" type="button" data-copy>複製帳號</button></div>
+    <p class="note" data-copied hidden>已複製帳號</p>
+    <div class="bank"><div>銀行：<b data-bank-name></b></div><div>帳號：<b data-bank-account></b></div></div>
+    <ol>
+      <li>打開銀行 App 的「掃碼轉帳」或「台灣 Pay」，掃描上面的 QR Code。用同一支手機時，先下載 QR Code，再從相簿讀取。</li>
+      <li>確認銀行、帳號和金額後轉帳。有些銀行不會自動帶入金額，請手動輸入。</li>
+      <li>轉帳後回到 LINE 告訴我們帳號後五碼，方便核對。</li>
+    </ol>
+  </main>
+  <script src="../assets/vendor/qrcode-generator.js?v=20261026-audit1"></script>
+  <script type="module">
+    import { DEPOSIT_AMOUNT, DEPOSIT_BANK, twqrTransferPayload, validDepositAmount } from "../assets/deposit-rules.js?v=20261209-3";
+    const requested = new URLSearchParams(location.search).get("amount");
+    const amount = validDepositAmount(requested) ? Number(requested) : DEPOSIT_AMOUNT;
+    document.querySelector("[data-amount]").textContent = `NT$${amount.toLocaleString("en-US")}`;
+    document.querySelector("[data-bank-name]").textContent = `${DEPOSIT_BANK.name}（${DEPOSIT_BANK.code}）`;
+    document.querySelector("[data-bank-account]").textContent = DEPOSIT_BANK.account;
+    const code = window.qrcode(0, "M");
+    code.addData(twqrTransferPayload(amount));
+    code.make();
+    const src = code.createDataURL(8, 2);
+    document.querySelector("[data-qr]").src = src;
+    document.querySelector("[data-download]").href = src;
+    document.querySelector("[data-copy]").onclick = async () => {
+      try { await navigator.clipboard.writeText(DEPOSIT_BANK.account.replace(/\s/g, "")); document.querySelector("[data-copied]").hidden = false; }
+      catch { prompt("帳號", DEPOSIT_BANK.account); }
+    };
+  </script>
+</body>
+</html>
