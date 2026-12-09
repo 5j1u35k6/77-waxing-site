@@ -4,6 +4,7 @@ import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261026-audit1";
 import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261209-1';
+import { PERIOD_TEXT, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, validTransferLast5 } from "./booking-extras.js?v=20261209-1";
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
@@ -40,6 +41,8 @@ const lockId = (date, time) => `${date}_${time.replace(":", "")}`;
 // A booking occupies [start, end): a 90 minute booking starting at 18:30
 // locks 18:30, 19:00 and 19:30, but never the 20:00 slot.
 const blockMinutesFor = (durationMinutes) => Math.max(30, Math.ceil(Number(durationMinutes || 90) / 30) * 30);
+// 一筆預約最多 180 分鐘（Firestore rules 的運算次數上限只容得下 6 個半小時時段）。
+const MAX_BOOKING_MINUTES = 180;
 
 
 const PHONE_COUNTRIES = [
@@ -172,11 +175,11 @@ function slotState(locksByDate, date, time, blockMinutes) {
 function bookingMarkup(catalog) {
   if (!catalog.length) return `<div class="notice"><b>目前沒有開放中的服務</b><p>請稍後再回來檢視，或直接聯絡 77waxing。</p></div>`;
   return `<div class="steps"><span class="on">1 服務</span><span>2 日期時段</span><span>3 資料</span><span>4 確認</span></div>
-    <section class="step on" data-step="1"><h2>選擇服務項目</h2><p class="muted booking-multi-hint">可以選多個項目，施作時間會自動加總；再點一次即可取消。</p><p class="muted booking-prefill-note" data-booking-prefill-note hidden></p><div class="booking-service-picker"><aside class="booking-service-categories" aria-label="服務分類">${catalog.map((category, index) => `<button type="button" data-booking-category="${esc(category.key)}" class="${index === 0 ? "on" : ""}">${esc(category.name)}</button>`).join("")}</aside><div class="booking-service-items" data-booking-items></div></div><div class="booking-service-note muted" data-booking-service-note></div><div class="actions"><button class="btn dark" type="button" data-next disabled>下一步</button></div></section>
+    <section class="step on" data-step="1"><h2>選擇服務項目</h2><p class="muted booking-multi-hint">可以選多個項目，施作時間會自動加總；再點一次即可取消。</p><p class="muted booking-prefill-note" data-booking-prefill-note hidden></p><div class="booking-service-picker"><aside class="booking-service-categories" aria-label="服務分類">${catalog.map((category, index) => `<button type="button" data-booking-category="${esc(category.key)}" class="${index === 0 ? "on" : ""}">${esc(category.name)}</button>`).join("")}</aside><div class="booking-service-items" data-booking-items></div></div><div class="booking-service-note muted" data-booking-service-note></div><p class="booking-duration-total" data-booking-duration hidden></p><div class="actions"><button class="btn dark" type="button" data-next disabled>下一步</button></div></section>
     <section class="step" data-step="2"><h2>選擇日期與時段</h2><p class="muted">先在月曆上選日期，下方會列出那一天所有可預約的時段。</p><div class="flight-calendar"><div class="calbar"><button type="button" data-month-prev>←</button><b data-month-label></b><button type="button" data-month-next>→</button></div><div class="calweek">${"日一二三四五六".split("").map((weekday) => `<span>${weekday}</span>`).join("")}</div><div class="calgrid" data-calgrid></div></div><div class="slotlegend"><span><i class="free"></i>可選</span><span><i class="hold"></i>其他顧客預約中</span><span><i class="pick"></i>你的選擇</span></div><div class="booking-sync" data-booking-sync>正在確認可預約時段…</div><div class="dayrail" data-dayrail></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>下一步</button></div></section>
-    <section class="step" data-step="3"><h2>留下聯絡方式</h2><p class="muted">不用建立會員帳號，填寫資料後即可送出預約需求。</p><div class="fields booking-contact-fields"><label class="booking-contact-field booking-field-name">姓名<input name="name" autocomplete="name"></label><label class="booking-contact-field booking-field-gender">生理性別<select name="gender" required><option value="">請選擇</option><option value="female">生理女</option><option value="male">生理男</option></select></label><label class="booking-contact-field booking-field-phone phone-label">手機<div class="phone-composite"><select name="phoneCountry" aria-label="國際冠碼">${phoneCountryOptions()}</select><input name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]*" aria-describedby="phone-rule"></div><small class="phone-rule" id="phone-rule" data-phone-rule></small></label><label class="booking-contact-field booking-field-birthday">生日<input name="birthday" type="date" autocomplete="bday"><small data-roc-birthday>選擇日期後將以民國年顯示</small></label><label class="booking-contact-field booking-field-line">LINE ID<input name="line"></label><label class="booking-contact-field booking-field-first">第一次來店？<select name="first"><option value="yes">是</option><option value="no">曾經來過</option></select></label></div><label class="full">備註<textarea name="note" rows="3"></textarea></label><p><label><input style="width:auto" type="checkbox" name="ok"> 同意 77美學工作室為處理本次預約使用我填寫的聯絡資料。</label></p><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>確認內容</button></div></section>
+    <section class="step" data-step="3"><h2>留下聯絡方式</h2><p class="muted">不用建立會員帳號，填寫資料後即可送出預約需求。</p><div class="fields booking-contact-fields"><label class="booking-contact-field booking-field-name">姓名<input name="name" autocomplete="name"></label><label class="booking-contact-field booking-field-gender">生理性別<select name="gender" required><option value="">請選擇</option><option value="female">生理女</option><option value="male">生理男</option></select></label><label class="booking-contact-field booking-field-phone phone-label">手機<div class="phone-composite"><select name="phoneCountry" aria-label="國際冠碼">${phoneCountryOptions()}</select><input name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]*" aria-describedby="phone-rule"></div><small class="phone-rule" id="phone-rule" data-phone-rule></small></label><label class="booking-contact-field booking-field-birthday">生日<input name="birthday" type="date" autocomplete="bday"><small data-roc-birthday>選擇日期後將以民國年顯示</small></label><label class="booking-contact-field booking-field-line">LINE ID<input name="line"></label><label class="booking-contact-field booking-field-first">第一次來店？<select name="first"><option value="yes">是</option><option value="no">曾經來過</option></select></label><label class="booking-contact-field booking-field-transfer">匯款帳號後五碼<input name="transferLast5" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{5}" placeholder="例：12345"><small>付定金時用來核對是你的匯款</small></label></div><section class="booking-health-panel" data-female-health hidden><div class="booking-addon-head"><h3>女生施作前確認</h3><p>熱蠟施作前需要先了解，只提供 77 施作時參考。</p></div><div class="booking-health-fields"><label>目前是否懷孕<select name="pregnancy"><option value="">請選擇</option>${Object.entries(PREGNANCY_TEXT).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label>預約當天是否可能在生理期<select name="periodOnDay"><option value="">請選擇</option>${Object.entries(PERIOD_TEXT).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label>最近一次生理期開始日（選填）<input name="lastPeriod" type="date"></label></div></section><label class="full">備註<textarea name="note" rows="3"></textarea></label><p><label><input style="width:auto" type="checkbox" name="ok"> 同意 77美學工作室為處理本次預約使用我填寫的聯絡資料。</label></p><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>確認內容</button></div></section>
     <section class="step" data-step="4"><h2>確認預約需求</h2><div class="summary"></div><div class="notice"><b>送出後先保留</b><p>成功送出後，對應時段會先變成「保留中」，等待 77 後台確認。</p></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-submit>送出預約需求</button></div></section>
-    <section class="success"><h2>預約需求已建立</h2><p>預約需求已送出，該時段已暫時保留，等待 77 確認。</p><p class="booking-delivery-note">77waxing 確認後會透過 LINE 官方帳號或電話與你聯絡；若想先詢問，也歡迎直接傳 LINE 給我們。</p><div class="btns" style="justify-content:center"><a class="btn" href="${B}/booking/">回到預約頁面</a></div></section>`;
+    <section class="success"><h2>預約需求已建立</h2><p>預約需求已送出，該時段已暫時保留，等待 77 確認。</p><p class="booking-duration-total" data-success-duration hidden></p><p class="booking-delivery-note">77waxing 確認後會透過 LINE 官方帳號或電話與你聯絡；若想先詢問，也歡迎直接傳 LINE 給我們。</p><div class="btns" style="justify-content:center"><a class="btn" href="${B}/booking/">回到預約頁面</a></div></section>`;
 }
 
 function currentBookingRoot() {
@@ -299,6 +302,21 @@ async function mount(root) {
   birthdayInput?.addEventListener("change", syncBirthday);
   syncBirthday();
 
+  const genderSelect = root.querySelector('[name="gender"]');
+  const healthPanel = root.querySelector("[data-female-health]");
+  const syncHealthPanel = () => { if (healthPanel) healthPanel.hidden = genderSelect?.value !== "female"; };
+  genderSelect?.addEventListener("change", syncHealthPanel);
+  syncHealthPanel();
+  const transferInput = root.querySelector('[name="transferLast5"]');
+  transferInput?.addEventListener("input", () => { const digits = transferInput.value.replace(/\D/g, "").slice(0, 5); if (transferInput.value !== digits) transferInput.value = digits; });
+  const readExtras = () => bookingExtraFields({
+    gender: root.querySelector('[name="gender"]').value,
+    pregnancy: root.querySelector('[name="pregnancy"]')?.value || "",
+    periodOnDay: root.querySelector('[name="periodOnDay"]')?.value || "",
+    lastPeriod: root.querySelector('[name="lastPeriod"]')?.value || "",
+    transferLast5: transferInput?.value.trim() || "",
+  });
+
   const syncPrefillNote = () => {
     if (!prefillNote) return;
     if (selectedItem && requestedCategoryKey && requestedItemName) {
@@ -310,16 +328,30 @@ async function mount(root) {
     }
   };
 
+  // 選完項目後顯示預估施作時間（各項目時間加總）。
+  const durationText = () => selectedItem ? `已選 ${selectedItems.length} 個項目｜施作約 ${selectedItem.durationMinutes} 分鐘` : "";
+  const drawDuration = () => {
+    const line = root.querySelector("[data-booking-duration]");
+    if (!line) return;
+    line.textContent = durationText();
+    line.hidden = !selectedItem;
+  };
+
   const drawItems = () => {
     const target = root.querySelector("[data-booking-items]");
     const groups = selectedCategory.groups.filter((group) => group.kind !== "addon" && group.items.length);
     target.innerHTML = groups.length ? groups.map((group) => `<section class="booking-item-group" data-booking-group="${esc(group.id)}"><h3>${esc(group.title)}</h3><div>${group.items.map((serviceItem) => `<button type="button" class="booking-item ${selectedItems.some((entry) => entry.id === serviceItem.id) ? "on" : ""}" data-booking-item="${esc(serviceItem.id)}" aria-pressed="${selectedItems.some((entry) => entry.id === serviceItem.id)}"><span><b>${esc(serviceItem.name)}</b><small>施作時間｜${esc(serviceItem.durationLabel)}</small>${serviceItem.priceLabel ? `<strong class="booking-live-price">${esc(serviceItem.priceLabel)}</strong>` : ""}</span></button>`).join("")}</div></section>`).join("") : `<div class="notice"><b>目前沒有可預約項目</b><p>請選擇其他服務分類。</p></div>`;
     root.querySelector("[data-booking-service-note]").textContent = "";
+    drawDuration();
     target.querySelectorAll("[data-booking-item]").forEach((button) => {
       button.onclick = () => {
         const clicked = mainItems(selectedCategory).find((entry) => entry.id === button.dataset.bookingItem) || null;
         if (!clicked) return;
         const adding = !selectedItems.some((entry) => entry.id === clicked.id);
+        if (adding && (selectedItem?.durationMinutes || 0) + Number(clicked.durationMinutes || 0) > MAX_BOOKING_MINUTES) {
+          alert(`一次預約最多約 ${MAX_BOOKING_MINUTES / 60} 小時，其他項目請分開預約，或直接 LINE 詢問 77。`);
+          return;
+        }
         selectedItems = adding ? [...selectedItems, clicked] : selectedItems.filter((entry) => entry.id !== clicked.id);
         // 依服務清單的順序排列，名稱與注意事項才會固定。
         const order = mainItems(selectedCategory).map((entry) => entry.id);
@@ -423,8 +455,16 @@ async function mount(root) {
         const accepted = root.querySelector('[name="ok"]').checked;
         if (!name || !phone.local || !birthday || !gender || !accepted) return alert("請填寫姓名、生理性別、生日、手機並勾選同意。");
         if (!phone.valid) { syncPhoneField(); phoneInput?.focus(); return alert(phoneRuleText(phone.country)); }
+        const extras = readExtras();
+        if (!validTransferLast5(extras.transferLast5)) { transferInput?.focus(); return alert("請填寫匯款帳號後五碼（5 位數字），付定金時用來核對。"); }
+        if (gender === "female" && (!extras.customerPregnancy || !extras.customerPeriodOnDay)) { healthPanel?.scrollIntoView({ block: "center" }); return alert("請回答是否懷孕，以及預約當天是否可能在生理期。"); }
         const endTime = addMinutesToTime(selectedTime, selectedItem.durationMinutes);
-        const summary = { 服務分類: selectedCategory.name, 服務項目: selectedItem.name, 施作時間: selectedItem.durationLabel, 日期: selectedDate, 開始時間: selectedTime, 結束時間: `${endTime}（${selectedItem.durationLabel}）`, 姓名: name, 生理性別: gender === "female" ? "生理女" : "生理男", 生日: formatRocBirthday(birthday), 手機: `${phone.country.name} (${phone.country.dial}) ${phone.local}`, 來店: root.querySelector('[name="first"]').value === "yes" ? "第一次" : "回訪" };
+        const summary = { 服務分類: selectedCategory.name, 服務項目: selectedItem.name, 施作時間: selectedItem.durationLabel, 日期: selectedDate, 開始時間: selectedTime, 結束時間: `${endTime}（${selectedItem.durationLabel}）`, 姓名: name, 生理性別: gender === "female" ? "生理女" : "生理男", 生日: formatRocBirthday(birthday), 手機: `${phone.country.name} (${phone.country.dial}) ${phone.local}`, 來店: root.querySelector('[name="first"]').value === "yes" ? "第一次" : "回訪", 匯款帳號後五碼: extras.transferLast5 };
+        if (gender === "female") {
+          summary.是否懷孕 = PREGNANCY_TEXT[extras.customerPregnancy];
+          summary.預約當天生理期 = PERIOD_TEXT[extras.customerPeriodOnDay];
+          if (extras.customerLastPeriodDate) summary.最近一次生理期 = extras.customerLastPeriodDate;
+        }
         root.querySelector(".summary").innerHTML = Object.entries(summary).map(([key, value]) => `<div><small>${esc(key)}</small><b>${esc(value)}</b></div>`).join("");
         root.querySelector('[data-care-confirmation]')?.remove();
         const reminder = document.createElement('div');
@@ -456,13 +496,16 @@ async function mount(root) {
       const birthday = birthdayInput?.value || "";
       const note = root.querySelector('[name="note"]').value.trim();
       const firstVisit = root.querySelector('[name="first"]').value === "yes";
+      const bookingExtras = readExtras();
+      const extrasNote = bookingExtrasNote(bookingExtras);
       const lockTimes = blockTimes(bookedTime, bookedItem.blockMinutes);
       const lockIds = lockTimes.map((time) => lockId(bookedDate, time));
       const bookingRef = doc(collection(db, "bookings"));
       const lockRefs = lockIds.map((id) => doc(db, "availabilityLocks", id));
       const phoneMetadataNote = `[手機國際資訊] ${phone.country.name} ${phone.country.dial}｜${phone.international}`;
       const compatibilityNote = [note, phoneMetadataNote].filter(Boolean).join("\n").slice(0, 1000) || null;
-      const writeBooking = async (includePhoneMetadata) => runTransaction(db, async (transaction) => {
+      // includeExtras=false：線上 rules 還沒更新時，把後五碼與生理期資料改寫進備註。
+      const writeBooking = async (includePhoneMetadata, includeExtras = includePhoneMetadata) => runTransaction(db, async (transaction) => {
         const [generalSnapshot, manualSnapshot, lockSnapshots] = await Promise.all([
           transaction.get(doc(db, "settings", "general")),
           transaction.get(doc(db, "settings", `availability_${bookedDate}`)),
@@ -479,19 +522,20 @@ async function mount(root) {
           || bookedTime < (settings.bookingStartTime || "08:00") || bookedTime > (settings.bookingEndTime || "20:00")
           || lockTimes.some(time => blocked.has(time))) throw new Error("SLOT_CONFLICT");
         if (lockSnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
-        const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: `${bookedCategory.name}｜${bookedItem.name}`, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: includePhoneMetadata ? (note || null) : compatibilityNote, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: `${bookedCategory.name}｜${bookedItem.name}`, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: [includePhoneMetadata ? note : compatibilityNote, includeExtras ? "" : extrasNote].filter(Boolean).join("\n").slice(0, 1000) || null, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
         if (includePhoneMetadata) {
           bookingData.customerPhoneCountry = phone.country.name;
           bookingData.customerPhoneDialCode = phone.country.dial;
           bookingData.customerPhoneInternational = phone.international;
         }
+        if (includeExtras) Object.assign(bookingData, bookingExtras);
         transaction.set(bookingRef, bookingData);
         lockRefs.forEach((lockRef, index) => transaction.set(lockRef, { bookingId: bookingRef.id, date: bookedDate, time: lockTimes[index], state: "held", createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
       });
-      const attempts = [true, false];
+      const attempts = [[true, true], [true, false], [false, false]];
       for (let index = 0; index < attempts.length; index += 1) {
         try {
-          await writeBooking(attempts[index]);
+          await writeBooking(...attempts[index]);
           break;
         } catch (writeError) {
           if (writeError?.code !== "permission-denied" || index === attempts.length - 1) throw writeError;
@@ -502,6 +546,8 @@ async function mount(root) {
       const reminder = document.createElement('div');
       reminder.innerHTML=beforeCareMarkup(bookedCategory,bookedItem,bookedAddons);
       root.querySelector('.success .booking-delivery-note').after(reminder);
+      const successDuration = root.querySelector("[data-success-duration]");
+      if (successDuration) { successDuration.textContent = `${bookedCategory.name}｜${bookedItem.name}｜施作約 ${bookedItem.durationMinutes} 分鐘`; successDuration.hidden = false; }
       root.querySelectorAll(".step").forEach((element) => element.classList.remove("on"));
       root.querySelector(".steps").style.display = "none";
       root.querySelector(".success").classList.add("on");
