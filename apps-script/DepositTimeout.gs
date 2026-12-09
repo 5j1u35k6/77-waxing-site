@@ -80,14 +80,17 @@ function depositDueText_(ms) {
   return Utilities.formatDate(new Date(Number(ms)), 'Asia/Taipei', 'M/d HH:mm');
 }
 
+// 定金帳號（與 assets/deposit-rules.js 的 DEPOSIT_BANK 一致）。
+const DEPOSIT_DEFAULT_BANK_TEXT = '中華郵政（700）帳號 0021179 0725657';
+
 // LINE「待付定金」訊息的付款段落。
 function depositPaymentText_(b, s) {
   const amount = Number(b.depositAmount || DEPOSIT_DEFAULT_AMOUNT);
   const lines = [`定金：NT$${amount}（到店時多退少補）`];
   if (Number(b.depositDueAtMs) > 0) lines.push(`請在 ${depositDueText_(b.depositDueAtMs)} 前完成匯款，逾時預約會自動取消。`);
-  const bank = String(s && s.depositBankInfo || '').trim();
-  if (bank) lines.push(`匯款資訊：${bank}`);
-  if (s && s.depositQrUrl) lines.push(`付款 QR Code：${s.depositQrUrl}`);
+  const bank = String(s && s.depositBankInfo || '').trim() || DEPOSIT_DEFAULT_BANK_TEXT;
+  lines.push(`匯款資訊：${bank}`);
+  lines.push(`掃 QR Code 付款（金額已帶入）：${WEBSITE_URL}deposit/?amount=${amount}`);
   lines.push(b.transferLast5 ? `我們會用你留的帳號後五碼 ${b.transferLast5} 核對；如果換帳號匯款，請回覆新的後五碼。` : '匯款後請回覆帳號後五碼，方便我們核對。');
   lines.push('之後取消或改期，定金都可以退。');
   return lines.join('\n');

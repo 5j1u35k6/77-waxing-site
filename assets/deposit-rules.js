@@ -54,3 +54,19 @@ export const DEPOSIT_RULES = [
   "期限內沒有收到定金，預約會自動取消、時段釋出。",
   "取消或改期，定金都可以退。",
 ];
+
+// 定金匯款帳號（店家 2026-12-09 提供）。後台「定金匯款資訊」沒填時用這個。
+export const DEPOSIT_BANK = { code: "700", name: "中華郵政", account: "0021179 0725657" };
+export const DEPOSIT_BANK_TEXT = `${DEPOSIT_BANK.name}（${DEPOSIT_BANK.code}）帳號 ${DEPOSIT_BANK.account}`;
+
+export const validDepositAmount = (value) => Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 100000;
+
+// 台灣 Pay／TWQR 轉帳 QR Code：多數銀行 App 掃描後會自動帶入銀行代碼、帳號與金額。
+// D1 金額要乘以 100；D6 帳號補零到 16 碼；D10=901 為新台幣。部分銀行不讀金額，顧客要自己輸入。
+export function twqrTransferPayload(amount, bank = DEPOSIT_BANK) {
+  const account = String(bank.account).replace(/\D/g, "").padStart(16, "0");
+  const params = [];
+  if (validDepositAmount(amount)) params.push(`D1=${Number(amount) * 100}`);
+  params.push(`D5=${bank.code}`, `D6=${account}`, "D10=901");
+  return `TWQRP://${bank.code}NTTransfer/158/02/V1?${params.join("&")}`;
+}

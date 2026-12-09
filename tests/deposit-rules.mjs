@@ -29,3 +29,10 @@ assert.equal(depositDueAtMs({ requestedAtMs: morning, createdAtMs: tpe('2026-12-
 // 不超過預約開始時間
 assert.equal(depositDueAtMs({ requestedAtMs: morning, createdAtMs: tpe('2026-12-09', '20:00'), preferredDate: '2026-12-10', preferredTime: '11:00' }), tpe('2026-12-10', '11:00'));
 console.log('PASS: deposit deadline rules (1 h after 22:00 for next day, otherwise 6 h, capped at appointment start).');
+import { twqrTransferPayload, DEPOSIT_BANK_TEXT, validDepositAmount } from '../assets/deposit-rules.js';
+assert.equal(twqrTransferPayload(1000), 'TWQRP://700NTTransfer/158/02/V1?D1=100000&D5=700&D6=0000211790725657&D10=901');
+assert.equal(twqrTransferPayload(1500), 'TWQRP://700NTTransfer/158/02/V1?D1=150000&D5=700&D6=0000211790725657&D10=901');
+assert.equal(twqrTransferPayload('abc'), 'TWQRP://700NTTransfer/158/02/V1?D5=700&D6=0000211790725657&D10=901');
+assert.equal(DEPOSIT_BANK_TEXT, '中華郵政（700）帳號 0021179 0725657');
+assert.equal(validDepositAmount(0), false); assert.equal(validDepositAmount(2.5), false); assert.equal(validDepositAmount(800), true);
+console.log('PASS: TWQR transfer payload for the post office deposit account.');
