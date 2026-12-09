@@ -473,6 +473,8 @@ async function mount(root) {
   const drawRail = () => {
     const rail = root.querySelector("[data-dayrail]");
     if (!selectedItem) return;
+    // 頁面開著一段時間後，已經過了的時段不能還留著被選。
+    if (selectedTime && sameDayTooSoon(selectedDate, selectedTime)) selectedTime = "";
     // 只顯示月曆上選好的那一天的所有時段。
     rail.classList.add("single-day");
     const visibleDates = availability.windowDates.includes(selectedDate) ? [selectedDate] : availability.windowDates.slice(0, 1);
@@ -484,6 +486,13 @@ async function mount(root) {
     rail.querySelectorAll("[data-visible-date]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.visibleDate; selectedTime = ""; drawRail(); });
     rail.querySelectorAll("[data-slot-time]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.slotDate; selectedTime = button.dataset.slotTime; drawRail(); });
   };
+
+  // 手機分頁放著不關再回來時，時段反灰要跟著現在時間更新（店家 2026-12-09 回報）。
+  const redrawIfShowingSlots = () => { if (step === 2 && selectedItem && document.visibilityState !== "hidden") drawRail(); };
+  setInterval(redrawIfShowingSlots, 60 * 1000);
+  document.addEventListener("visibilitychange", redrawIfShowingSlots);
+  window.addEventListener("pageshow", redrawIfShowingSlots);
+  window.addEventListener("focus", redrawIfShowingSlots);
 
   async function refreshAvailability() {
     if (!selectedItem) return;
@@ -515,6 +524,7 @@ async function mount(root) {
   root.querySelectorAll("[data-next]").forEach((button) => {
     button.onclick = () => {
       if (step === 1 && !selectedItem) return;
+      if (step === 2 && selectedTime && sameDayTooSoon(selectedDate, selectedTime)) { drawRail(); return alert("這個時段已經過了，請重新選擇。"); }
       if (step === 2 && (!selectedDate || !selectedTime)) return alert("請選擇日期與時段。");
       if (step === 3) {
         const name = root.querySelector('[name="name"]').value.trim();
@@ -553,6 +563,7 @@ async function mount(root) {
     const bookedItem = selectedItem;
     const bookedDate = selectedDate;
     const bookedTime = selectedTime;
+    if (sameDayTooSoon(bookedDate, bookedTime)) { selectedTime = ""; drawRail(); return alert("這個時段已經過了，請回上一步重新選擇時段。"); }
     button.disabled = true;
     button.textContent = "送出中…";
     try {

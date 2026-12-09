@@ -69,6 +69,15 @@ const server=http.createServer((req,res)=>{
     const early=page.locator('[data-slot-time="10:00"]');
     assert.equal(await early.count(),1,'same-day slots too soon are still shown');assert.equal(await early.isDisabled(),true,'…but greyed out');assert.match(await early.getAttribute('class'),/\bpast\b/);
     assert.equal(await page.locator('[data-slot-time="08:00"]').isDisabled(),true);
+    // 頁面放著不動 40 分鐘後回來：時段要依現在時間重新反灰，選過的也要清掉。
+    await page.locator('[data-slot-time="10:30"]').first().click();
+    await context.clock.setFixedTime(new Date('2026-12-10T10:20:00+08:00'));
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    assert.equal(await page.locator('[data-slot-time="10:30"]').first().isDisabled(),true,'stale page re-greys slots that are now too soon');
+    assert.equal(await page.locator('.slot.pick').count(),0,'a pick that became too soon is cleared');
+    assert.equal(await page.locator('[data-slot-time="11:00"]').first().isDisabled(),false);
+    await context.clock.setFixedTime(new Date('2026-12-10T09:40:00+08:00'));
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await page.locator('[data-slot-time="10:30"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
     for(const [name,value] of [['name','功能測試'],['phone','0900000000'],['birthday','2001-07-28']])await page.locator('[name="'+name+'"]').fill(value);
     await page.locator('[name="ok"]').check();
