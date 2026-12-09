@@ -43,6 +43,8 @@ async function saveBookingEdit(firestore,id,original,{keepTimes,keepIds,serviceN
     if(depositMode==='no'){update.depositRequired=false;update.depositAmount=null;update.paymentStatus='not_requested';if(fresh.status==='pending_payment')update.status='confirmed';}
     else if(depositMode==='yes'){update.depositRequired=true;update.depositAmount=amountRaw?Number(amountRaw):null;if(fresh.paymentStatus!=='paid')update.paymentStatus='not_requested';}
     else if(depositMode==='paid'){update.depositRequired=true;update.depositAmount=amountRaw?Number(amountRaw):fresh.depositAmount??null;update.paymentStatus='paid';if(fresh.status==='pending_payment')update.status='confirmed';}
+    // 「維持目前」時，只改金額也要存下來（付款通知會依新金額重送 QR Code）。
+    else if(amountRaw&&Number(amountRaw)!==Number(fresh.depositAmount)){update.depositAmount=Number(amountRaw);}
     tx.update(bookingRef,update);
   });
 }

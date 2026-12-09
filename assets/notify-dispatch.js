@@ -5,7 +5,7 @@ import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 
 const DEFAULT_APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec';
 const LEGACY_APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycby1y-oojBtmNsT8T1UPMydCTPkaZIjRss7QvxXkWi2duOs4mKI8p3tbIzvhi2xwd_Zb/exec';
-const DISPATCH_VERSION='20261209-once';
+const DISPATCH_VERSION='20261209-amount';
 let started=false;
 let adminUnsub=null;
 let statusMap=new Map();
@@ -109,12 +109,14 @@ function watchAdmin(user,db){
     const next=new Map();
     snap.docs.forEach(d=>{
       const data=d.data();
-      next.set(d.id,String(data.status||''));
+      const after=String(data.status||'');
+      // 待付定金時金額改了，也要重送付款通知（新的 QR Code）。
+      const state=after==='pending_payment'?`${after}:${data.depositAmount??''}`:after;
+      next.set(d.id,state);
       if(first)return;
       const before=statusMap.get(d.id);
-      const after=String(data.status||'');
-      if(before===after)return;
-      if(['pending_payment','confirmed','cancelled'].includes(after))dispatchStatusOnce(user,db,d.id,after);
+      if(before===state)return;
+      if(['pending_payment','confirmed','cancelled'].includes(after))dispatchStatusOnce(user,db,d.id,state);
     });
     statusMap=next;
     first=false;
