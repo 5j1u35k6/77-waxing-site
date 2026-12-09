@@ -28,8 +28,8 @@ const server=http.createServer((req,res)=>{
   const browser=await chromium.launch({headless:true,...(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{})});
   try{
     const context=await browser.newContext({viewport:{width:1440,height:1000}}),errors=[],alerts=[];
-    // 固定在台北 12/10 09:20：當天 10:20 以前的時段不能約（至少提前 1 小時）。
-    await context.clock.setFixedTime(new Date('2026-12-10T09:20:00+08:00'));
+    // 固定在台北 12/10 09:40：當天 10:10 以前的時段反灰（至少提前 30 分鐘）。
+    await context.clock.setFixedTime(new Date('2026-12-10T09:40:00+08:00'));
     await context.route('https://www.gstatic.com/firebasejs/**',route=>route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:route.request().url().includes('firebase-auth')?'export const signInAnonymously=async()=>({user:{uid:"mock-member"}});':`export const collection=(_db,name)=>({collection:name});export const doc=(arg,id)=>({id:id||'mock-booking',collection:arg.collection});export const getDocsFromServer=async()=>({docs:[],forEach:()=>{}});export const query=(...args)=>args;export const where=(...args)=>args;export const serverTimestamp=()=>({seconds:123});export const runTransaction=async(_db,fn)=>fn({get:async()=>({exists:()=>false}),set:(ref,data)=>{window.testWrites??=[];window.testWrites.push({ref,data});}});`}));
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{alerts.push(d.message());d.dismiss();});
     await page.goto(origin+'/booking/');
@@ -66,7 +66,9 @@ const server=http.createServer((req,res)=>{
     if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step1.png',fullPage:true});
     await page.locator('[data-step="1"] [data-next]').click();
     await page.locator('[data-slot-time="10:30"]').first().waitFor();
-    assert.equal(await page.locator('[data-slot-time="10:00"]').count(),0,'same-day slots within one hour are hidden');
+    const early=page.locator('[data-slot-time="10:00"]');
+    assert.equal(await early.count(),1,'same-day slots too soon are still shown');assert.equal(await early.isDisabled(),true,'…but greyed out');assert.match(await early.getAttribute('class'),/\bpast\b/);
+    assert.equal(await page.locator('[data-slot-time="08:00"]').isDisabled(),true);
     await page.locator('[data-slot-time="10:30"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
     for(const [name,value] of [['name','功能測試'],['phone','0900000000'],['birthday','2001-07-28']])await page.locator('[name="'+name+'"]').fill(value);
     await page.locator('[name="ok"]').check();
