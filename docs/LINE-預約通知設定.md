@@ -56,9 +56,16 @@
 - LINE 登入網址加上 `bot_prompt=aggressive`。第 3 步連結官方帳號後，顧客登入時會看到「加入好友」。
 - 指令碼屬性超過 50 筆時，Apps Script 設定頁會變成唯讀。這時改用暫時的 `setupLineNotify()` 程式寫入屬性，寫完就刪掉那個檔案。
 
+## 5-1. 預約前一天提醒（2026-12-09 新增）
+
+- `apps-script/LineReminder.gs`：每天台北時間 10 點，找出「明天」狀態為「已確認」的預約，用 LINE 提醒顧客（日期、時間、項目、地點、注意事項連結）。只傳給顧客，不傳給店家；同一筆預約只提醒一次。
+- 第一次使用：把 `LineReminder.gs` 貼進 Apps Script 後，在編輯器上方選 `setupLineReminderTrigger` →「執行」一次（第一次會要求授權）。之後就會每天自動跑，不用再按。
+- 想先看明天會提醒誰、不真的送出：執行 `testTomorrowLineReminders`，在「執行記錄」查看。
+- 需要 LINE 登入用的服務帳號設定（與 `LineAuth.gs` 共用），才能讀取預約資料。
+
 ## 6. 重新部署 Apps Script
 
-1. 在 Apps Script 新增檔案 `LineNotify.gs`，貼上 repo 裡 `apps-script/LineNotify.gs` 的內容；`Code.gs`、`LineAuth.gs` 也換成最新版本。
+1. 在 Apps Script 新增檔案 `LineNotify.gs`、`LineReminder.gs`，貼上 repo 裡同名檔案的內容；`Code.gs`、`LineAuth.gs` 也換成最新版本。
 2. Apps Script 右上「部署」→「管理部署作業」→ 選目前的網頁應用程式 → 鉛筆圖示 → 版本選「新版本」→「部署」。
 3. 網址不會改變，網站不用改設定。
 
