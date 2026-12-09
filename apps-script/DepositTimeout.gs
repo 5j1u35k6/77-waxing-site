@@ -83,6 +83,20 @@ function depositDueText_(ms) {
 // 定金帳號（與 assets/deposit-rules.js 的 DEPOSIT_BANK 一致）。
 const DEPOSIT_DEFAULT_BANK_TEXT = '中華郵政（700）帳號 0021179 0725657';
 
+// 預先放在網站上的 QR Code 圖片（tools/deposit-qr.py 產生 500～5000 元，每 100 元一張）。
+function depositQrImageUrl_(amount) {
+  const n = Number(amount);
+  if (!Number.isInteger(n) || n < 500 || n > 5000 || n % 100 !== 0) return '';
+  return `${WEBSITE_URL}deposit/qr/${n}.png`;
+}
+
+// LINE「待付定金」訊息附帶的 QR Code 圖片訊息；金額沒有現成圖片時只傳文字連結。
+function depositQrImageMessages_(b) {
+  if (String(b && b.status || '') !== 'pending_payment' || b.depositRequired === false) return [];
+  const url = depositQrImageUrl_(b.depositAmount || DEPOSIT_DEFAULT_AMOUNT);
+  return url ? [{ type:'image', originalContentUrl:url, previewImageUrl:url }] : [];
+}
+
 // LINE「待付定金」訊息的付款段落。
 function depositPaymentText_(b, s) {
   const amount = Number(b.depositAmount || DEPOSIT_DEFAULT_AMOUNT);

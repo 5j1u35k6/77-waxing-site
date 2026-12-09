@@ -13,7 +13,7 @@ function runtime() {
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
     LockService:{getScriptLock:()=>({tryLock(){if(locked)return false;locked=true;return true},releaseLock(){locked=false}})},
     Utilities:{getUuid:()=>Math.random().toString(36),formatDate:(d)=>new Date(d.getTime()+8*3600000).toISOString().slice(5,16).replace('T',' ')},
-    UrlFetchApp:{fetch:(url,options)=>{const body=JSON.parse(options.payload);pushes.push({to:body.to,text:body.messages[0].text});return {getResponseCode:()=>c.__pushCode||200,getContentText:()=>''};}}
+    UrlFetchApp:{fetch:(url,options)=>{const body=JSON.parse(options.payload);pushes.push({to:body.to,text:body.messages[0].text,messages:body.messages});return {getResponseCode:()=>c.__pushCode||200,getContentText:()=>''};}}
   });
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/Code.gs'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/LineNotify.gs'),'utf8'),c);
@@ -79,6 +79,20 @@ test('a deposit LINE message is pushed once even when requests overlap or repeat
   for(let i=0;i<3;i++) c.handleBookingPost_({bookingId:'b1',idToken:'test'});
   assert.equal(pushes.length,1);
   assert.equal(props.get(key),'1');
+});
+test('deposit request sends the amount QR code as a LINE image',()=>{
+  const {c,pushes}=runtime();
+  c.fetchDocs_=()=>[{...booking,status:'pending_payment',depositRequired:true,depositAmount:1500},{}];
+  c.handleBookingPost_({bookingId:'b2',idToken:'test'});
+  const msgs=pushes[0].messages;
+  assert.equal(msgs[1].type,'image');
+  assert.equal(msgs[1].originalContentUrl,'https://5j1u35k6.github.io/77-waxing-site/deposit/qr/1500.png');
+  assert.ok(fs.existsSync(path.join(root,'deposit/qr/1500.png')));
+  assert.equal(c.depositQrImageUrl_(1234),'');
+  assert.ok(fs.existsSync(path.join(root,'deposit/qr/1000.png')));
+  pushes.length=0; c.fetchDocs_=()=>[{...booking,status:'confirmed',depositRequired:true,depositAmount:1000,paymentStatus:'paid'},{}];
+  c.handleBookingPost_({bookingId:'b2',idToken:'test'});
+  assert.equal(pushes[0].messages.length,1,'confirmed message has no QR');
 });
 test('overdue unpaid deposits are cancelled once, locks released and the customer told on LINE',()=>{
   const {c,pushes}=runtime(); const patches=[], deleted=[];

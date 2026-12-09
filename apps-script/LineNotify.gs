@@ -20,7 +20,7 @@ function lineNotifyBooking_(b, s, dispatchKey) {
     const text = lineCustomerText_(b, s);
     const customerUserId = text ? lineCustomerUserId_(b) : '';
     if (text && customerUserId) {
-      if (lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token)) sent = true;
+      if (lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token, depositQrImageMessages_(b))) sent = true;
     }
   } catch (error) {
     console.error(JSON.stringify({ event:'line_notify_error', status:b && b.status, message:String(error && error.message || error) }));
@@ -78,7 +78,7 @@ function lineStoreText_(b) {
 }
 
 // 去重：同一筆預約／訂單、同一狀態、同一對象只送一次。
-function lineNotice_(dispatchKey, audience, to, text, token) {
+function lineNotice_(dispatchKey, audience, to, text, token, extraMessages) {
   const props = PropertiesService.getScriptProperties();
   const key = dispatchKey ? `${dispatchKey}:recipient:${audience}` : '';
   // 後台多個分頁、狀態事件與 Firestore 監聽可能同時送來同一筆通知；
@@ -88,7 +88,7 @@ function lineNotice_(dispatchKey, audience, to, text, token) {
     method:'post',
     contentType:'application/json',
     headers:{ Authorization:'Bearer ' + token },
-    payload:JSON.stringify({ to, messages:[{ type:'text', text:String(text).slice(0, 4900) }] }),
+    payload:JSON.stringify({ to, messages:[{ type:'text', text:String(text).slice(0, 4900) }].concat(extraMessages || []).slice(0, 5) }),
     muteHttpExceptions:true,
   });
   const code = response.getResponseCode();
