@@ -60,9 +60,7 @@ function lineCustomerText_(b, s) {
     return `${name} 您好，已收到你的預約需求！\n\n${lineBookingLines_(b)}\n\n77waxing 確認後會再傳 LINE 通知你。若需要調整，直接在這裡回覆訊息就可以了。\n\n${care}`;
   }
   if (status === 'pending_payment') {
-    const amount = b.depositAmount ? `NT$${b.depositAmount}` : 'NT$—';
-    const qr = s && s.depositQrUrl ? `\n付款 QR Code：${s.depositQrUrl}` : '';
-    return `${name} 您好，你的預約可以安排，請完成定金付款。\n\n${lineBookingLines_(b)}\n\n定金：${amount}${qr}\n\n${care}`;
+    return `${name} 您好，你的預約可以安排，請完成定金付款。\n\n${lineBookingLines_(b)}\n\n${depositPaymentText_(b, s)}\n\n${care}`;
   }
   if (status === 'confirmed') {
     const deposit = b.paymentStatus === 'paid' ? '已收到你的定金。' : b.depositRequired === false ? '這次不需要付定金。' : '如有付款相關問題，請直接回覆訊息。';
@@ -75,7 +73,8 @@ function lineCustomerText_(b, s) {
 }
 
 function lineStoreText_(b) {
-  return `新預約待確認\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/`;
+  const health = [b.customerPregnancy ? `懷孕：${({ no:'沒有懷孕', yes:'懷孕中', unsure:'不確定' })[b.customerPregnancy] || b.customerPregnancy}` : '', b.customerPeriodOnDay ? `當天生理期：${({ no:'不會', maybe:'可能會', unsure:'不確定' })[b.customerPeriodOnDay] || b.customerPeriodOnDay}` : ''].filter(Boolean).join('｜');
+  return `新預約待確認\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n匯款後五碼：${b.transferLast5 || '—'}${health ? `\n${health}` : ''}\n${lineBookingLines_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/`;
 }
 
 // 去重：同一筆預約／訂單、同一狀態、同一對象只送一次。

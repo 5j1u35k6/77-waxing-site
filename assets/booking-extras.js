@@ -1,6 +1,8 @@
 // 預約的額外資料：女生的懷孕／生理期狀況與匯款帳號後五碼。
 // 前台送出、後台顯示共用同一份文字，避免兩邊用詞不同。
 
+import { formatTaipei } from "./deposit-rules.js?v=20261209-1";
+
 export const PREGNANCY_TEXT = { no: "沒有懷孕", yes: "懷孕中", unsure: "不確定" };
 export const PERIOD_TEXT = { no: "不會", maybe: "可能會", unsure: "不確定" };
 
@@ -49,5 +51,6 @@ export function bookingExtrasMarkup(row) {
   if (extras.pregnancy) chips.push(`<span class="booking-extra-chip ${extras.pregnancy === PREGNANCY_TEXT.no ? "" : "warn"}">懷孕：${esc(extras.pregnancy)}</span>`);
   if (extras.periodOnDay) chips.push(`<span class="booking-extra-chip ${extras.periodOnDay === PERIOD_TEXT.no ? "" : "warn"}">當天生理期：${esc(extras.periodOnDay)}</span>`);
   if (extras.lastPeriod) chips.push(`<span class="booking-extra-chip">上次生理期 ${esc(extras.lastPeriod)}</span>`);
+  if (row.status === "pending_payment" && Number.isFinite(row.depositDueAtMs)) chips.push(`<span class="booking-extra-chip warn">定金期限 ${esc(formatTaipei(row.depositDueAtMs))}</span>`);
   return `<div class="booking-extras">${chips.join("")}</div>`;
 }

@@ -1,6 +1,6 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2026-12-09-line-only';
+const SCRIPT_VERSION = '2026-12-09-deposit-rules';
 const WEBSITE_URL = 'https://5j1u35k6.github.io/77-waxing-site/';
 const SHOP_URL = 'https://5j1u35k6.github.io/77select/';
 
@@ -209,6 +209,7 @@ function rejectionText_(b) {
   const code = b.rejectionReasonCode || 'other';
   if (code === 'conflict') return '目前該時段已有安排，這次無法接受此預約。';
   if (code === 'reschedule') return '目前需要調整預約時間，請重新選擇其他可預約時段。';
+  if (code === 'deposit_timeout') return '因為付款期限內沒有收到定金，這筆預約已自動取消，時段也已釋出。如果還想預約，歡迎重新選擇時段。';
   if (code === 'safety_or_fit') return '很抱歉，本次預約目前無法受理。如有需要，請直接與77waxing聯繫。';
   return b.rejectionPublicReason || '很抱歉，本次預約目前無法受理。';
 }

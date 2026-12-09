@@ -99,3 +99,12 @@ LINE 官方帳號的推播訊息有每月免費則數，超過需要升級方案
   ```
 - 後台登入：用 LINE 登入後，若畫面顯示「還沒有後台權限」與一串 UID，請到 Firebase Console → Firestore →
   `admins` 集合，新增一份文件，文件 ID 填那串 UID（內容可留空或加一個 `name` 欄位）。
+
+---
+
+## 定金期限與逾時自動取消（2026-12-09）
+
+1. 把 `apps-script/` 裡的 `Code.gs`、`LineNotify.gs`、新檔 `DepositTimeout.gs` 貼進 Apps Script 專案（新檔用「+ → 指令碼」建立同名檔案），存檔後「部署 → 管理部署作業 → 編輯 → 新版本」。
+2. 在編輯器上方選 `setupDepositTimeoutTrigger`，按「執行」一次。之後每 10 分鐘檢查一次逾期未付定金的預約。
+3. 想先看會取消哪些預約、不真的取消：執行 `testOverdueDeposits`，在「執行記錄」查看。
+4. 到後台「網站設定 → LINE 通知與定金」填「定金匯款資訊」（銀行、帳號、戶名），會放進 LINE 付款通知。
