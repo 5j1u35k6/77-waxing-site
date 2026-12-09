@@ -35,6 +35,18 @@ const server=http.createServer((req,res)=>{
     await page.goto(origin+'/booking/');
     const items=page.locator('[data-step="1"] [data-booking-item]');
     assert.equal(await page.locator('[data-booking-duration]').isHidden(),true,'no total before any service is picked');
+    // 只選小部位：不能加購；加選主部位後才出現加購。
+    await page.locator('[data-booking-item="women-detail"]').click();await page.locator('.care-close').click();
+    assert.equal(await page.locator('[data-addon-small-note]').isVisible(),true);assert.equal(await page.locator('[data-booking-addon-option]').count(),0,'small areas alone cannot add on');
+    await page.locator('[data-booking-item="women-underarm"]').click();await page.locator('.care-close').click();
+    assert.equal(await page.locator('[data-booking-addon-option]').count(),0);
+    await page.locator('[data-booking-item="women-leg"]').click();await page.locator('.care-close').click();
+    assert.equal(await page.locator('[data-booking-addon-option]').count(),3,'a main area unlocks the add-ons');assert.equal(await page.locator('[data-addon-small-note]').count(),0);
+    await page.locator('[data-booking-addon-option]').first().check();
+    await page.locator('[data-booking-item="women-leg"]').click();
+    assert.equal(await page.locator('[data-booking-addon-option]').count(),0,'removing the main area drops the add-ons');
+    await page.locator('[data-booking-item="women-detail"]').click();await page.locator('[data-booking-item="women-underarm"]').click();
+    assert.equal(await page.locator('[data-booking-duration]').isHidden(),true);
     await items.nth(0).click();await page.locator('.care-close').click();
     await items.nth(1).click();await page.locator('.care-close').click();
     const durations=await page.evaluate(()=>window.__77_SERVICE_CATALOG__[0].groups.filter(g=>g.kind!=='addon').flatMap(g=>g.items).slice(0,2).map(i=>i.durationMinutes));
