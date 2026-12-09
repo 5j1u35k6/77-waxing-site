@@ -37,6 +37,7 @@
 - 預約送出優先寫入國家、冠碼與完整國際格式；若線上 Firestore rules 尚未同步而回傳 `permission-denied`，前端必須自動改用舊 schema 重試並把國際手機資訊附記到 note，不能讓整筆預約失敗。
 - 第一步選項目時，下方即時顯示「已選 N 個項目｜施作約 X 分鐘」（各項目時間加總，加購不計）；成功頁也顯示。一筆預約最多 180 分鐘：Firestore rules 每次請求有 1000 次運算上限，6 個半小時鎖已接近上限，超過要改資料結構。
 - 聯絡資料必填「匯款帳號後五碼」（5 位數字，欄位 `transferLast5`）；生理女另外必答「是否懷孕」(`customerPregnancy`: no/yes/unsure) 與「預約當天是否可能在生理期」(`customerPeriodOnDay`: no/maybe/unsure)，選填「最近一次生理期開始日」(`customerLastPeriodDate`)。共用文字在 `assets/booking-extras.js`。線上 rules 尚未更新時，前端改把這些資料寫進備註（`[匯款後五碼] 12345` 等），後台一樣讀得到。
+- 定金規則（店家 2026-12-09）：NT$1000 多退少補；首次來店或店家按「確認＋收定金」才需要。按下時後台寫入 `depositAmount`（預設 1000）、`depositRequestedAtMs`、`depositDueAtMs`：晚上 10 點後才預約隔天的 1 小時，其他 6 小時，不超過預約開始時間（`assets/deposit-rules.js`）。LINE 付款通知寫明金額、期限、匯款資訊（`settings/general.depositBankInfo`）與退款規則。`apps-script/DepositTimeout.gs` 每 10 分鐘把逾期仍「待付款」的預約自動取消（`rejectionReasonCode: deposit_timeout`）、釋出時段並 LINE 通知顧客。取消或改期定金都可退。預約確認頁列出定金規則。
 - 後台預約管理的「服務」欄下方顯示後五碼與懷孕／生理期小標籤（非「沒有／不會」時標紅）；編輯預約可修改後五碼。
 - 預約表單沒有 Email 欄位，預約資料不寫 `customerEmail`；Firestore rules 也不接受 Email 欄位。
 

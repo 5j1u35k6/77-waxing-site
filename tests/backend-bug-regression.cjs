@@ -12,11 +12,12 @@ function runtime() {
   const c = vm.createContext({console:{log(){},info(){},warn(){},error(){}},Date,Math,JSON,Set,
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
     LockService:{getScriptLock:()=>({tryLock(){if(locked)return false;locked=true;return true},releaseLock(){locked=false}})},
-    Utilities:{getUuid:()=>Math.random().toString(36)},
+    Utilities:{getUuid:()=>Math.random().toString(36),formatDate:(d)=>new Date(d.getTime()+8*3600000).toISOString().slice(5,16).replace('T',' ')},
     UrlFetchApp:{fetch:(url,options)=>{const body=JSON.parse(options.payload);pushes.push({to:body.to,text:body.messages[0].text});return {getResponseCode:()=>c.__pushCode||200,getContentText:()=>''};}}
   });
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/Code.gs'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/LineNotify.gs'),'utf8'),c);
+  vm.runInContext(fs.readFileSync(path.join(root,'apps-script/DepositTimeout.gs'),'utf8'),c);
   c.json_ = x=>x; c.identityAdminGetDoc_=()=>null;
   return {c,props,pushes};
 }
@@ -54,6 +55,29 @@ test('new booking notifies store and customer on LINE; later steps notify only t
     c.handleBookingPost_({bookingId:'b1',idToken:'test'});
     assert.deepEqual(pushes.map(p=>p.to),[CUSTOMER],status);
   }
+});
+test('deposit request states amount, deadline, bank info and refund rule',()=>{
+  const due=Date.UTC(2026,11,9,15,15);
+  const text=runtime().c.lineCustomerText_({...booking,status:'pending_payment',depositRequired:true,depositAmount:1000,depositDueAtMs:due,transferLast5:'12345'},{depositBankInfo:'測試銀行 000-1234'});
+  for(const pattern of [/NT\$1000（到店時多退少補）/,/12-09 23:15 前完成匯款/,/自動取消/,/測試銀行 000-1234/,/12345/,/都可以退/]) assert.match(text,pattern);
+});
+test('overdue unpaid deposits are cancelled once, locks released and the customer told on LINE',()=>{
+  const {c,pushes}=runtime(); const patches=[], deleted=[];
+  const doc=(id,fields)=>({name:'projects/p/databases/(default)/documents/bookings/'+id,updateTime:'2026-12-09T00:00:00Z',fields});
+  const enc=v=>typeof v==='number'?{integerValue:String(v)}:Array.isArray(v)?{arrayValue:{values:v.map(enc)}}:{stringValue:String(v)};
+  const fields=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,enc(v)]));
+  vm.runInContext(fs.readFileSync(path.join(root,'apps-script/IdentityLink.gs'),'utf8'),c);
+  const base={...booking,status:'pending_payment',lockIds:['L1','L2']};
+  c.identityAdminQueryDocs_=()=>[doc('late',fields({...base,depositDueAtMs:Date.now()-60000})),doc('early',fields({...base,depositDueAtMs:Date.now()+60000})),doc('none',fields(base))];
+  c.identityAdminFetch_=(url,options)=>{patches.push({url,body:JSON.parse(options.payload)});return {getResponseCode:()=>200};};
+  c.identityAdminGetDoc_=(_c,id)=>id==='L1'?{bookingId:'late'}:{bookingId:'someone-else'};
+  c.identityAdminDeleteDoc_=(_c,id)=>deleted.push(id);
+  assert.equal(c.testOverdueDeposits().cancelled,0); assert.equal(patches.length,0,'dry run changes nothing');
+  assert.equal(c.cancelOverdueDeposits().cancelled,1);
+  assert.equal(patches.length,1); assert.match(patches[0].url,/bookings\/late\?.*currentDocument\.updateTime=/);
+  assert.equal(patches[0].body.fields.status.stringValue,'cancelled'); assert.equal(patches[0].body.fields.rejectionReasonCode.stringValue,'deposit_timeout');
+  assert.deepEqual(deleted,['L1'],'only locks still owned by the booking are released');
+  assert.equal(pushes.length,1); assert.equal(pushes[0].to,CUSTOMER); assert.match(pushes[0].text,/沒有收到定金/);
 });
 test('confirmed paid deposit message does not claim no deposit',()=>{
   const text=runtime().c.lineCustomerText_({...booking,status:'confirmed',depositRequired:true,paymentStatus:'paid',depositAmount:500},{});

@@ -1,0 +1,94 @@
+// 定金付款期限與逾時自動取消（店家 2026-12-09 指示）。
+// 規則與 assets/deposit-rules.js 相同；改規則時兩邊要一起改。
+// - 定金 NT$1000，多退少補。
+// - 店家按「確認＋收定金」時，後台寫入 depositDueAtMs（晚上 10 點後才預約隔天：1 小時；其他：6 小時；不超過預約開始時間）。
+// - 每 10 分鐘檢查一次：狀態仍是「待付款」且超過期限，就自動取消、釋出時段，並用 LINE 通知顧客。
+// 第一次使用：在 Apps Script 編輯器手動執行一次 setupDepositTimeoutTrigger()。
+const DEPOSIT_DEFAULT_AMOUNT = 1000;
+const DEPOSIT_CHECK_MINUTES = 10;
+
+function cancelOverdueDeposits() {
+  return depositTimeoutRun_(false);
+}
+
+// 只列出會被取消的預約，不會真的取消。
+function testOverdueDeposits() {
+  return depositTimeoutRun_(true);
+}
+
+function setupDepositTimeoutTrigger() {
+  ScriptApp.getProjectTriggers()
+    .filter(trigger => trigger.getHandlerFunction() === 'cancelOverdueDeposits')
+    .forEach(trigger => ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger('cancelOverdueDeposits').timeBased().everyMinutes(DEPOSIT_CHECK_MINUTES).create();
+  console.log(`已設定：每 ${DEPOSIT_CHECK_MINUTES} 分鐘檢查一次逾期未付定金的預約`);
+}
+
+function depositTimeoutRun_(dryRun) {
+  const now = Date.now();
+  const docs = identityAdminQueryDocs_('bookings', 'status', 'pending_payment');
+  let cancelled = 0;
+  docs.forEach(raw => {
+    const id = String(raw.name || '').split('/').pop();
+    const b = Object.assign({ id }, identityDecodeMap_(raw.fields || {}));
+    const due = Number(b.depositDueAtMs);
+    if (!isFinite(due) || due <= 0 || now < due || b.paymentStatus === 'paid') return;
+    if (dryRun) { console.log(`[測試] 會取消：${b.customerName || '未命名'} ${b.preferredDate || ''} ${b.preferredTime || ''}（期限 ${depositDueText_(due)}）`); return; }
+    try {
+      depositCancelBooking_(raw, b, now);
+      cancelled++;
+    } catch (error) {
+      console.warn(JSON.stringify({ event:'deposit_timeout_skip', bookingId:id, message:String(error && error.message || error) }));
+    }
+  });
+  console.log(JSON.stringify({ event:'deposit_timeout_result', checked:docs.length, cancelled, dryRun:Boolean(dryRun) }));
+  return { checked:docs.length, cancelled };
+}
+
+// 用文件的 updateTime 當前提：店家剛好在這時候標記已付款或修改，就不會覆蓋。
+function depositCancelBooking_(raw, b, now) {
+  const stamp = new Date(now).toISOString();
+  const fields = {
+    status:{ stringValue:'cancelled' },
+    rejectionReasonCode:{ stringValue:'deposit_timeout' },
+    rejectionPublicReason:{ stringValue:'付款期限內沒有收到定金，系統自動取消。' },
+    cancelledBy:{ stringValue:'system' },
+    cancelledAt:{ timestampValue:stamp },
+    updatedAt:{ timestampValue:stamp },
+  };
+  const masks = Object.keys(fields).map(key => `updateMask.fieldPaths=${encodeURIComponent(key)}`).join('&');
+  const relative = String(raw.name).split('/documents/')[1];
+  const url = `${FIRESTORE_ADMIN_BASE}/${relative.split('/').map(encodeURIComponent).join('/')}?${masks}&currentDocument.updateTime=${encodeURIComponent(raw.updateTime)}`;
+  const response = identityAdminFetch_(url, { method:'patch', contentType:'application/json', payload:JSON.stringify({ fields }) });
+  const code = response.getResponseCode();
+  if (code < 200 || code >= 300) throw new Error(`booking_changed_or_patch_failed_${code}`);
+
+  // 只刪除仍屬於這筆預約的時段鎖。
+  (Array.isArray(b.lockIds) ? b.lockIds : []).forEach(lockId => {
+    const lock = identityAdminGetDoc_('availabilityLocks', lockId);
+    if (lock && lock.bookingId === b.id) identityAdminDeleteDoc_('availabilityLocks', lockId);
+  });
+
+  const booking = Object.assign({}, b, { status:'cancelled', rejectionReasonCode:'deposit_timeout' });
+  const key = dispatchKey_(b.id, 'cancelled');
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty(key) !== '1' && lineNotifyBooking_(booking, {}, key)) props.setProperty(key, '1');
+  console.log(JSON.stringify({ event:'deposit_timeout_cancelled', bookingId:b.id }));
+}
+
+function depositDueText_(ms) {
+  return Utilities.formatDate(new Date(Number(ms)), 'Asia/Taipei', 'M/d HH:mm');
+}
+
+// LINE「待付定金」訊息的付款段落。
+function depositPaymentText_(b, s) {
+  const amount = Number(b.depositAmount || DEPOSIT_DEFAULT_AMOUNT);
+  const lines = [`定金：NT$${amount}（到店時多退少補）`];
+  if (Number(b.depositDueAtMs) > 0) lines.push(`請在 ${depositDueText_(b.depositDueAtMs)} 前完成匯款，逾時預約會自動取消。`);
+  const bank = String(s && s.depositBankInfo || '').trim();
+  if (bank) lines.push(`匯款資訊：${bank}`);
+  if (s && s.depositQrUrl) lines.push(`付款 QR Code：${s.depositQrUrl}`);
+  lines.push(b.transferLast5 ? `我們會用你留的帳號後五碼 ${b.transferLast5} 核對；如果換帳號匯款，請回覆新的後五碼。` : '匯款後請回覆帳號後五碼，方便我們核對。');
+  lines.push('之後取消或改期，定金都可以退。');
+  return lines.join('\n');
+}

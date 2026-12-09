@@ -1,0 +1,55 @@
+// 定金規則（店家 2026-12-09 指示）：
+// - 定金 NT$1000，多退少補；首次來店或店家按「確認＋收定金」才需要。
+// - 從店家送出付款通知起算：晚上 10 點（台北）以後才預約「隔天」的，1 小時內要匯款；其他 6 小時內。
+// - 期限不會超過預約開始時間。逾時未付款，系統自動取消（apps-script/DepositTimeout.gs）。
+// - 取消或改期都可以退定金。
+// apps-script/DepositTimeout.gs 用同樣的規則顯示期限；改這裡時兩邊要一起改。
+
+export const DEPOSIT_AMOUNT = 1000;
+export const LATE_BOOKING_HOUR = 22;
+export const LATE_DEADLINE_HOURS = 1;
+export const NORMAL_DEADLINE_HOURS = 6;
+
+const HOUR = 3_600_000;
+const TAIPEI_OFFSET = 8 * HOUR; // 台灣沒有日光節約時間
+
+const pad = (value) => String(value).padStart(2, "0");
+const taipeiParts = (ms) => {
+  const date = new Date(ms + TAIPEI_OFFSET);
+  return { date: `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`, hour: date.getUTCHours(), minute: date.getUTCMinutes() };
+};
+const nextDate = (value) => { const [y, m, d] = value.split("-").map(Number); return taipeiParts(Date.UTC(y, m - 1, d + 1) - TAIPEI_OFFSET).date; };
+
+export function appointmentStartMs(preferredDate, preferredTime) {
+  const date = String(preferredDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const time = String(preferredTime || "").match(/^(\d{2}):(\d{2})/);
+  if (!date || !time) return null;
+  return Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3]), Number(time[1]), Number(time[2])) - TAIPEI_OFFSET;
+}
+
+// 預約是晚上 10 點後才送出、而且約的是隔天，就只有 1 小時。
+export function depositDeadlineHours(createdAtMs, preferredDate) {
+  if (!Number.isFinite(createdAtMs)) return NORMAL_DEADLINE_HOURS;
+  const created = taipeiParts(createdAtMs);
+  return created.hour >= LATE_BOOKING_HOUR && nextDate(created.date) === preferredDate ? LATE_DEADLINE_HOURS : NORMAL_DEADLINE_HOURS;
+}
+
+export function depositDueAtMs({ requestedAtMs, createdAtMs, preferredDate, preferredTime }) {
+  const due = requestedAtMs + depositDeadlineHours(createdAtMs, preferredDate) * HOUR;
+  const start = appointmentStartMs(preferredDate, preferredTime);
+  return start && start > requestedAtMs ? Math.min(due, start) : due;
+}
+
+export function formatTaipei(ms) {
+  if (!Number.isFinite(ms)) return "";
+  const parts = taipeiParts(ms);
+  return `${Number(parts.date.slice(5, 7))}/${Number(parts.date.slice(8, 10))} ${pad(parts.hour)}:${pad(parts.minute)}`;
+}
+
+// 預約頁顯示的規則文字。
+export const DEPOSIT_RULES = [
+  `首次來店或店家通知需要定金時，請付定金 NT$${DEPOSIT_AMOUNT}，到店時多退少補。`,
+  `收到 LINE 付款通知後 ${NORMAL_DEADLINE_HOURS} 小時內匯款；晚上 ${LATE_BOOKING_HOUR - 12} 點後才預約隔天的，請在 ${LATE_DEADLINE_HOURS} 小時內匯款。`,
+  "期限內沒有收到定金，預約會自動取消、時段釋出。",
+  "取消或改期，定金都可以退。",
+];

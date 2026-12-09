@@ -35,6 +35,7 @@ jobs:
           node tests/notify-auth-regression.cjs
           node tests/customer-insights-notes.cjs
           node --experimental-vm-modules tests/customer-record-store.mjs
+          node tests/deposit-rules.mjs
       - name: Check performance and transactional safety
         run: |
           node tests/performance-regression.cjs

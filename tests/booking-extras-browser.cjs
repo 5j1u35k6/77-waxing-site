@@ -53,6 +53,8 @@ const server=http.createServer((req,res)=>{
     await page.locator('[data-step="3"] [data-next]').click();
     const summary=await page.locator('.summary').innerText();
     for(const text of ['12345','沒有懷孕','可能會','2026-11-20'])assert.match(summary,new RegExp(text));
+    const rules=await page.locator('[data-deposit-rules]').innerText();for(const text of [/NT\$1000/,/多退少補/,/6 小時/,/晚上 10 點後才預約隔天的，請在 1 小時內/,/自動取消/,/都可以退/])assert.match(rules,text);
+    if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step4.png',fullPage:true});
     await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
     const booking=await page.evaluate(()=>window.testWrites.find(row=>row.ref.collection==='bookings').data);
     assert.equal(booking.transferLast5,'12345');assert.equal(booking.customerPregnancy,'no');assert.equal(booking.customerPeriodOnDay,'maybe');assert.equal(booking.customerLastPeriodDate,'2026-11-20');
