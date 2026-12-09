@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
     await items.nth(1).click();await page.locator('.care-close').click();
     const durations=await page.evaluate(()=>window.__77_SERVICE_CATALOG__[0].groups.filter(g=>g.kind!=='addon').flatMap(g=>g.items).slice(0,2).map(i=>i.durationMinutes));
     assert.equal(await page.locator('[data-booking-duration]').textContent(),'已選 2 個項目｜施作約 '+(durations[0]+durations[1])+' 分鐘');
-    await page.screenshot({path:process.env.SHOT_DIR?process.env.SHOT_DIR+'/step1.png':'/dev/null'});
+    if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step1.png'});
     await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time="10:00"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
     for(const [name,value] of [['name','功能測試'],['phone','0900000000'],['birthday','2001-07-28']])await page.locator('[name="'+name+'"]').fill(value);
     await page.locator('[name="ok"]').check();
@@ -49,7 +49,7 @@ const server=http.createServer((req,res)=>{
     await page.locator('[name="transferLast5"]').fill('12345');await page.locator('[data-step="3"] [data-next]').click();
     assert.match(alerts.pop()||'',/懷孕/,'female customers must answer the pregnancy and period questions');
     await page.locator('[name="pregnancy"]').selectOption('no');await page.locator('[name="periodOnDay"]').selectOption('maybe');await page.locator('[name="lastPeriod"]').fill('2026-11-20');
-    await page.screenshot({path:process.env.SHOT_DIR?process.env.SHOT_DIR+'/step3.png':'/dev/null',fullPage:true});
+    if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step3.png',fullPage:true});
     await page.locator('[data-step="3"] [data-next]').click();
     const summary=await page.locator('.summary').innerText();
     for(const text of ['12345','沒有懷孕','可能會','2026-11-20'])assert.match(summary,new RegExp(text));
@@ -61,7 +61,7 @@ const server=http.createServer((req,res)=>{
     await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time="10:00"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
     await page.locator('[name="gender"]').selectOption('female');
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('[data-step="3"] *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.tagName+'.'+e.className)),[],'contact step fits a phone screen');
-    await page.screenshot({path:process.env.SHOT_DIR?process.env.SHOT_DIR+'/mobile.png':'/dev/null',fullPage:true});
+    if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/mobile.png',fullPage:true});
     assert.deepEqual(errors,[]);
     console.log('PASS: booking total duration, female pregnancy/period questions and transfer last-5 digits at 1440/390px. Firebase mocked; no real bookings.');
   } finally { await browser.close(); server.close(); }
