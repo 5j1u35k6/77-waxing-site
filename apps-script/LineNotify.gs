@@ -20,7 +20,7 @@ function lineNotifyBooking_(b, s, dispatchKey) {
     const text = lineCustomerText_(b, s);
     const customerUserId = text ? lineCustomerUserId_(b) : '';
     if (text && customerUserId) {
-      if (lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token)) sent = true;
+      if (lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token, depositQrImageMessages_(b))) sent = true;
     }
   } catch (error) {
     console.error(JSON.stringify({ event:'line_notify_error', status:b && b.status, message:String(error && error.message || error) }));
@@ -78,24 +78,45 @@ function lineStoreText_(b) {
 }
 
 // 去重：同一筆預約／訂單、同一狀態、同一對象只送一次。
-function lineNotice_(dispatchKey, audience, to, text, token) {
+function lineNotice_(dispatchKey, audience, to, text, token, extraMessages) {
   const props = PropertiesService.getScriptProperties();
   const key = dispatchKey ? `${dispatchKey}:recipient:${audience}` : '';
-  if (key && props.getProperty(key) === '1') return false;
+  // 後台多個分頁、狀態事件與 Firestore 監聽可能同時送來同一筆通知；
+  // 先在鎖裡「佔位」再推播，避免同一則訊息被送好幾次。
+  if (key && !lineClaimNotice_(props, key)) return false;
   const response = UrlFetchApp.fetch(LINE_PUSH_URL, {
     method:'post',
     contentType:'application/json',
     headers:{ Authorization:'Bearer ' + token },
-    payload:JSON.stringify({ to, messages:[{ type:'text', text:String(text).slice(0, 4900) }] }),
+    payload:JSON.stringify({ to, messages:[{ type:'text', text:String(text).slice(0, 4900) }].concat(extraMessages || []).slice(0, 5) }),
     muteHttpExceptions:true,
   });
   const code = response.getResponseCode();
   if (code !== 200) {
     console.warn(JSON.stringify({ event:'line_push_failed', audience, code, body:response.getContentText().slice(0, 300) }));
+    if (key) props.deleteProperty(key);
     return false;
   }
   if (key) props.setProperty(key, '1');
   return true;
+}
+
+const LINE_CLAIM_TTL_MS = 5 * 60 * 1000;
+
+// 回傳 true 代表這次請求取得發送權。已送過，或別的請求正在送（5 分鐘內），就回傳 false。
+function lineClaimNotice_(props, key) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return false;
+  try {
+    const value = String(props.getProperty(key) || '');
+    if (value === '1') return false;
+    const claimedAt = /^sending:(\d+)$/.test(value) ? Number(value.slice(8)) : 0;
+    if (claimedAt && Date.now() - claimedAt < LINE_CLAIM_TTL_MS) return false;
+    props.setProperty(key, `sending:${Date.now()}`);
+    return true;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // 在 Apps Script 編輯器手動執行：傳一則測試訊息給店家（需先設定 LINE_STORE_USER_ID）。

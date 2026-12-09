@@ -38,7 +38,7 @@
 - 第一步選項目時，下方即時顯示「已選 N 個項目｜施作約 X 分鐘」（各項目時間加總，加購不計）；成功頁也顯示。Firestore rules 每次請求有 1000 次運算上限，所以預約建立時只檢查第一格與最後一格的時段鎖（每一格的鎖在自己的 create 規則裡確認屬於這筆預約），模擬器測過 720 分鐘可通過。
 - 聯絡資料必填「匯款帳號後五碼」（5 位數字，欄位 `transferLast5`）；生理女另外必答「是否懷孕」(`customerPregnancy`: no/yes/unsure) 與「預約當天是否可能在生理期」(`customerPeriodOnDay`: no/maybe/unsure)，選填「最近一次生理期開始日」(`customerLastPeriodDate`)。共用文字在 `assets/booking-extras.js`。線上 rules 尚未更新時，前端改把這些資料寫進備註（`[匯款後五碼] 12345` 等），後台一樣讀得到。
 - 定金規則（店家 2026-12-09）：NT$1000 多退少補；首次來店或店家按「確認＋收定金」才需要。按下時後台寫入 `depositAmount`（預設 1000）、`depositRequestedAtMs`、`depositDueAtMs`：當天預約或晚上 10 點後才預約隔天的 1 小時，其他 6 小時，不超過預約開始時間（`assets/deposit-rules.js`）。LINE 付款通知寫明金額、期限、匯款資訊（`settings/general.depositBankInfo`）與退款規則。`apps-script/DepositTimeout.gs` 每 10 分鐘把逾期仍「待付款」的預約自動取消（`rejectionReasonCode: deposit_timeout`）、釋出時段並 LINE 通知顧客。取消或改期定金都可退。預約確認頁列出定金規則。
-- 定金付款 QR（2026-12-09）：帳號中華郵政 700／0021179 0725657（`assets/deposit-rules.js` 的 `DEPOSIT_BANK`）。`deposit/?amount=N` 頁面即時產生台灣 Pay 轉帳 QR（TWQRP，金額帶入；部分銀行如國泰不讀金額），可下載與複製帳號。LINE 待付定金訊息附上這頁連結，金額用該筆 `depositAmount`。金額優先順序：單筆「編輯」改的金額 → 後台「網站設定」的預設定金金額（`settings/general.depositAmount`）→ 1000。
+- 定金付款 QR（2026-12-09）：帳號中華郵政 700／0021179 0725657（`assets/deposit-rules.js` 的 `DEPOSIT_BANK`）。`deposit/?amount=N` 頁面即時產生台灣 Pay 轉帳 QR（TWQRP，金額帶入；部分銀行如國泰不讀金額），可下載與複製帳號。LINE 待付定金訊息附上這頁連結，金額用該筆 `depositAmount`。金額優先順序：單筆「編輯」改的金額 → 後台「網站設定」的預設定金金額（`settings/general.depositAmount`）→ 1000。LINE 待付定金訊息另外附 QR Code 圖片（`deposit/qr/<金額>.png`，`tools/deposit-qr.py` 產生 500～5000 元每 100 元；其他金額只附連結；換帳號時要重跑）。LINE 通知推播前在 script lock 裡佔位，同一則訊息只送一次。
 - 後台預約管理的「服務」欄下方顯示後五碼與懷孕／生理期小標籤（非「沒有／不會」時標紅）；編輯預約可修改後五碼。
 - 預約表單沒有 Email 欄位，預約資料不寫 `customerEmail`；Firestore rules 也不接受 Email 欄位。
 
