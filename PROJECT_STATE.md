@@ -35,6 +35,7 @@
 
 ## 管理後台
 
+- 線上預約頁（`booking/`，body class `booking-page`）也沿用新首頁風格：`assets/booking-home-theme.css` 最後載入，只改外觀，預約流程與會員／LINE 登入程式不動。
 - 外觀沿用 2026-12-08 新首頁風格（奶油底、咖啡色字、木色 Jost 英文標籤、16px 圓角細框卡片、膠囊按鈕、t 標誌）：`assets/admin-home-theme.css` 最後載入（後台與顧客紀錄頁），各 admin CSS 的舊灰色已換成首頁色票。
 - 側欄固定：`總覽 → 預約管理 → 預約行事曆 → 顧客資料 → 服務功能 → 時段功能 → 價格功能 → 網站設定`。
 - 預約時間必須顯示「開始–服務結束」，例如 `11:00–12:30`。
@@ -58,6 +59,7 @@
 - 首頁 `index.html` 整頁直接採用店家的 artifact「77waxing 沉浸式預覽」（claude.ai/artifact/QdUHR8LAFQBeU9C2qkweWc）原始 HTML／CSS／JS，版面、文案、服務介紹、價目與 77 小幫手內容都以該稿為準；之後店家更新 artifact 時，以新版整頁替換。
 - 圖片放在 `assets/home/`（與 artifact 同檔名），HTML／CSS 內以 `/77-waxing-site/assets/home/` 絕對路徑引用。
 - 稿中兩個預留位置已接上：「客人怎麼說」`#google-reviews` 使用店家專屬 Featurable Google 評論元件（`assets/home-reviews.js`，掛載點 `[data-home-recommend-slot]`）；「服務 Q&A」`#ig-videos` 使用 16 支 @77waxing Instagram Reel（`assets/home-qa-videos.js`，可左右滑動，點播放鈕才可操作該支影片）。
+- 2026-12-09 店家指示：首頁所有「LINE 預約」改成「預約」（連到網站預約頁 `/booking/`），另加「LINE 聯絡」按鈕（官方帳號 `https://line.me/R/ti/p/@517qsogs`）；頁首、選單、主視覺、「準備好了嗎？」區都有兩個按鈕（手機頁首只放「預約」，LINE 聯絡在選單裡）。之後店家更新 artifact 整頁替換時要保留這個改動。
 - 與稿不同之處只有：正式網站標題、favicon、Google 網站驗證、舊網址轉址腳本、上述兩個掛載點及其樣式。
 - 舊網址 `/about/`、`/first-visit/` → `#about`；`/space/` → `#space`；`/beginner/` → `#notice`；`/menu/` → `#services`；`/courses/` → `#cat-course`。`/services/*/` 服務頁與 `/booking/` 線上預約頁維持原狀。
 
