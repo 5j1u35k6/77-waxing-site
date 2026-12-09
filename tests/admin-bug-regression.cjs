@@ -26,6 +26,7 @@ function store(initial) {
     await callback({
       get: async ref => { assert.equal(pending.length, 0, 'transaction reads must precede writes'); return getDoc(ref); },
       update: (ref, data) => pending.push({ type: 'update', ref, data }),
+      set: (ref, data) => pending.push({ type: 'set', ref, data }),
       delete: ref => pending.push({ type: 'delete', ref }),
     });
     for (const write of pending) {
@@ -108,6 +109,22 @@ function editor(s) {
     await editor(s).saveBookingEdit({}, 'A', before, { ...selection, depositMode: 'keep', amountRaw: '1500' });
     assert.equal(s.rows.get('bookings/A').depositAmount, 1500, 'changing only the amount with 維持目前 must save it');
     assert.equal(s.rows.get('bookings/A').status, 'pending_payment');
+  }
+  {
+    // 往後增加一小時：建立兩個新時段鎖，並延長預約的時段與結束時間。
+    const all = { ...selection, keepTimes: booking().lockTimes, keepIds: booking().lockIds, durationMinutes: 90 };
+    const s = bookingStore();
+    await editor(s).saveBookingEdit({}, 'A', booking(), { ...all, extendHours: 1 });
+    const row = s.rows.get('bookings/A');
+    assert.deepEqual(row.lockTimes, ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30']);
+    assert.equal(row.slotEnd, '23:00');
+    assert.equal(row.bufferMinutes, 90);
+    assert.deepEqual(s.rows.get('availabilityLocks/2026-10-30_2230'), { bookingId: 'A', date: '2026-10-30', time: '22:30', state: 'confirmed', createdAt: 123, updatedAt: 123 });
+    const taken = bookingStore({ 'availabilityLocks/2026-10-30_2200': { bookingId: 'B', state: 'held' } });
+    await assert.rejects(editor(taken).saveBookingEdit({}, 'A', booking(), { ...all, extendHours: 1 }), /BOOKING_SLOT_TAKEN/);
+    assert.equal(taken.writes.length, 0);
+    await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...selection, extendHours: 1 }), /BOOKING_EXTEND_WITH_RELEASE/);
+    await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...all, extendHours: 3 }), /BOOKING_EXTEND_INVALID/, 'cannot cross midnight');
   }
   const options = e.serviceOptions('舊分類｜已下架項目', 90, [{ name: '正式新增分類', groups: [
     { kind: 'main', items: [{ name: '正式新增項目', durationMinutes: 45 }] },

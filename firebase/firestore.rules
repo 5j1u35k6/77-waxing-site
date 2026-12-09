@@ -248,7 +248,8 @@ service cloud.firestore {
 
     match /availabilityLocks/{lockId} {
       allow read: if signedIn();
-      allow create: if validPublicLockCreate(lockId);
+      // 管理者在「編輯預約」往後增加時段時也會建立時段鎖。
+      allow create: if isAdmin() || validPublicLockCreate(lockId);
       allow update, delete: if isAdmin();
     }
 
