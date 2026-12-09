@@ -26,7 +26,7 @@ export async function saveCustomerNote(db, user, customer, expectedRevision, val
       storeNote: text, noteRevision: revision, updatedAt: serverTimestamp(),
       storeNoteHistory: { [revision]: {
         before: String(saved.storeNote || ''), after: text,
-        editorUid: user.uid, editorName: user.displayName || user.email || '管理員',
+        editorUid: user.uid, editorName: user.displayName || '管理員',
         editedAt: serverTimestamp(),
       } },
     }, { merge: true });

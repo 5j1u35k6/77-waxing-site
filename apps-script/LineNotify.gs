@@ -1,7 +1,7 @@
-// 預約的 LINE 官方帳號通知（2026-12-08 起取代顧客 Email）。
+// 預約與 77select 訂單的 LINE 官方帳號通知（2026-12-09 起是唯一的通知管道）。
 // 需要的指令碼屬性：
 //   LINE_CHANNEL_ACCESS_TOKEN：Messaging API 的長期 Channel access token
-//   LINE_STORE_USER_ID：店家自己的 LINE userId（接收「新預約待確認」，可留空）
+//   LINE_STORE_USER_ID：店家自己的 LINE userId（接收「新預約待確認」與「新訂單」）
 // 顧客必須用 LINE 登入網站，並加入官方帳號好友，才收得到推播。
 const LINE_PUSH_URL = 'https://api.line.me/v2/bot/message/push';
 const LINE_USER_ID_PATTERN = /^U[0-9a-f]{32}$/;
@@ -28,7 +28,7 @@ function lineNotifyBooking_(b, s, dispatchKey) {
   return sent;
 }
 
-// LINE 登入的會員 uid 是 line_<userId>；與 Google 帳號合併的會員則從 memberProfiles 讀取。
+// LINE 登入的會員 uid 是 line_<userId>；早期合併過帳號的會員則從 memberProfiles 讀取。
 function lineCustomerUserId_(b) {
   const ownerUid = String(b.ownerUid || '').trim();
   if (!ownerUid) return '';
@@ -78,7 +78,7 @@ function lineStoreText_(b) {
   return `新預約待確認\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/`;
 }
 
-// 與 sendNotice_ 相同的去重方式：同一筆預約、同一狀態、同一對象只送一次。
+// 去重：同一筆預約／訂單、同一狀態、同一對象只送一次。
 function lineNotice_(dispatchKey, audience, to, text, token) {
   const props = PropertiesService.getScriptProperties();
   const key = dispatchKey ? `${dispatchKey}:recipient:${audience}` : '';
@@ -107,4 +107,63 @@ function testLineStoreMessage() {
   if (!token) throw new Error('尚未設定 LINE_CHANNEL_ACCESS_TOKEN');
   if (!LINE_USER_ID_PATTERN.test(to)) throw new Error('尚未設定正確的 LINE_STORE_USER_ID');
   console.log(lineNotice_('', 'test', to, '77waxing 預約通知測試成功 ✓', token) ? '已送出測試訊息' : '送出失敗，請看上方記錄');
+}
+
+// 77select 產品訂單：新訂單通知店家與顧客，之後每次狀態更新只通知顧客。
+function lineNotifyShopOrder_(o, s, dispatchKey) {
+  let sent = false;
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
+    if (!token) return false;
+    const status = String(o.status || 'pending');
+    const storeUserId = String(props.getProperty('LINE_STORE_USER_ID') || '').trim();
+    if (status === 'pending' && LINE_USER_ID_PATTERN.test(storeUserId)) {
+      if (lineNotice_(dispatchKey, 'line-store', storeUserId, lineShopStoreText_(o), token)) sent = true;
+    }
+    const text = lineShopCustomerText_(o, s);
+    const customerUserId = text ? lineCustomerUserId_(o) : '';
+    if (text && customerUserId) {
+      if (lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token)) sent = true;
+    }
+  } catch (error) {
+    console.error(JSON.stringify({ event:'line_shop_notify_error', status:o && o.status, message:String(error && error.message || error) }));
+  }
+  return sent;
+}
+
+function lineShopSummary_(o) {
+  const pricing = shopPricing_(o);
+  return [
+    `訂單編號：${String(o.orderNo || '').trim() || '—'}`,
+    `商品：\n${shopItemsText_(o)}`,
+    `總計：NT$${shopNumber_(pricing.total)}`,
+    `取貨方式：${shopDeliveryText_(o.deliveryMethod)}`,
+    `付款方式：${shopPaymentText_(o.paymentMethod)}`,
+  ].join('\n');
+}
+
+function lineShopCustomerText_(o, s) {
+  const name = String(o.customerName || '').trim() || '你';
+  const orderNo = String(o.orderNo || '').trim() || '—';
+  const status = String(o.status || 'pending');
+  if (status === 'pending') return `${name} 您好，謝謝你訂購 77 Select！已收到你的訂單，目前狀態是「待接單」。\n\n${lineShopSummary_(o)}\n\n確認後會再傳 LINE 通知你。有需要修改，直接在這裡回覆訊息就可以了。`;
+  if (status === 'confirmed') return `${name} 您好，你的訂單已接單，我們會開始準備商品。\n\n訂單編號：${orderNo}`;
+  if (status === 'packing') return `${name} 您好，你的訂單正在準備中。\n\n訂單編號：${orderNo}`;
+  if (status === 'ready') {
+    const pickup = String(o.storeInfo || '').trim() || String(s && s.pickupNote || '').trim();
+    return `${name} 您好，你的訂單已經準備完成，可以取貨了 🤎\n\n訂單編號：${orderNo}\n取貨方式：${shopDeliveryText_(o.deliveryMethod)}${pickup ? `\n${pickup}` : ''}`;
+  }
+  if (status === 'shipped') return `${name} 您好，你的訂單已出貨。\n\n訂單編號：${orderNo}${o.trackingNumber ? `\n物流編號：${o.trackingNumber}` : ''}`;
+  if (status === 'completed') return `${name} 您好，這筆訂單已完成，謝謝你的訂購！\n\n訂單編號：${orderNo}\n${SHOP_URL}`;
+  if (status === 'cancelled') {
+    const reason = String(o.cancellationReason || o.cancelReason || '').trim() || '未提供';
+    return `${name} 您好，你的這筆訂單已取消。\n\n訂單編號：${orderNo}\n取消原因：${reason}\n\n有疑問或想重新訂購，直接在這裡回覆訊息就可以了。`;
+  }
+  return '';
+}
+
+function lineShopStoreText_(o) {
+  const note = String(o.note || '').trim();
+  return `77select 新訂單\n\n姓名：${o.customerName || '未命名'}\n電話：${o.phone || '—'}\n${lineShopSummary_(o)}${o.storeInfo ? `\n門市：${o.storeInfo}` : ''}${note ? `\n備註：${note}` : ''}\n\n請到商店後台確認：${SHOP_URL}admin.html`;
 }

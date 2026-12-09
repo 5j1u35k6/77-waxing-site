@@ -12,7 +12,7 @@
     <meta http-equiv="Expires" content="0" />
     <title>77waxing 管理後台</title>
   <link rel="icon" type="image/svg+xml" href="/77-waxing-site/assets/favicon-77waxing.svg">
-  <script>/* 每次打開後台都從「總覽」開始，不沿用上次停留的頁面。 */if(location.hash)history.replaceState(null,"",location.pathname+location.search);</script>
+  <script>/* 每次打開後台都從「總覽」開始，不沿用上次停留的頁面。 */if(location.hash&&!/77line_/.test(location.hash))history.replaceState(null,"",location.pathname+location.search);</script>
     <link rel="stylesheet" href="../assets/pages.css?v=20261026-audit1" />
     <link rel="stylesheet" href="../assets/firebase.css?v=20261026-audit1" />
     <link rel="stylesheet" href="../assets/admin-shell.css?v=20261209-theme1" />
@@ -51,11 +51,11 @@
     <main id="app"><div class="admin" id="admin-preview"></div></main>
     <script
       type="module"
-      src="../assets/admin-firebase.js?v=20261026-audit1"
+      src="../assets/admin-firebase.js?v=20261209-line"
     ></script>
     <script
       type="module"
-      src="../assets/admin-core.js?v=20261208-1"
+      src="../assets/admin-core.js?v=20261209-line"
     ></script>
     <script
       type="module"
@@ -80,7 +80,7 @@
     ></script>
     <script
       type="module"
-      src="../assets/admin-email-settings.js?v=20261026-audit1"
+      src="../assets/admin-notify-settings.js?v=20261209-line"
     ></script>
     <script
       type="module"
@@ -88,7 +88,7 @@
     ></script>
     <script
       type="module"
-      src="../assets/email-dispatch.js?v=20261026-audit1"
+      src="../assets/notify-dispatch.js?v=20261209-line"
     ></script>
     <script
       type="module"
@@ -100,6 +100,6 @@
       src="../assets/admin-critical-preserve.js?v=20261026-audit1"
     ></script>
     <link rel="stylesheet" href="../assets/customer-record-import.css?v=20261209-theme1">
-    <script type="module" src="../assets/customer-record-import.js?v=20261026-audit1"></script>
+    <script type="module" src="../assets/customer-record-import.js?v=20261209-line"></script>
   </body>
 </html>

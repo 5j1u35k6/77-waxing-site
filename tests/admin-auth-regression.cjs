@@ -3,6 +3,7 @@ const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8').repla
 const emptyDoc={querySelector:()=>null,querySelectorAll:()=>[],body:{},addEventListener(){}};
 const c=vm.createContext({console,document:emptyDoc,location:{hostname:'example.test'},firebaseConfigured:false,MutationObserver:class{observe(){}},setTimeout(){},window:{addEventListener(){}},Promise});
 vm.runInContext(read('assets/admin-firebase.js'),c);
+c.consumeAdminLineCallback=async()=>null;
 (async()=>{
  c.firebaseConfigured=true;
  let verifyResolve,shown=[];

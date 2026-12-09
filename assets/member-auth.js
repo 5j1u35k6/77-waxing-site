@@ -30,14 +30,7 @@ const providerConfig = {
   line: {
     label: "LINE",
     providerId: runtimeConfig.lineProviderId || "oidc.line",
-    scopes: ["openid", "profile", "email"],
-  },
-  whatsapp: {
-    label: "WhatsApp",
-    // WhatsApp does not expose a consumer-login OIDC provider by default.
-    // This id is reserved for the Firebase OIDC/custom identity broker used by 77waxing.
-    providerId: runtimeConfig.whatsappProviderId || "oidc.whatsapp",
-    scopes: ["openid", "profile", "email"],
+    scopes: ["openid", "profile"],
   },
 };
 
@@ -85,7 +78,6 @@ function isMember(user = currentUser) {
 function providerLabel(user) {
   const providerId = user?.providerData?.find(Boolean)?.providerId || "";
   if (providerId.includes("line")) return "LINE";
-  if (providerId.includes("whatsapp")) return "WhatsApp";
   return providerId || "會員";
 }
 
@@ -114,7 +106,6 @@ function ensureLoginModal() {
       <p class="member-auth-copy" data-member-auth-copy>${isShopPage() ? "登入後即可檢視會員資料與商品訂單。" : "登入後即可繼續預約或訂購，並保留你的預約與消費紀錄。"}</p>
       <div class="member-auth-actions">
         <button class="member-provider member-provider-line" type="button" data-member-provider="line"><span>LINE</span><small>使用 LINE 登入</small></button>
-        <button class="member-provider member-provider-whatsapp" type="button" data-member-provider="whatsapp"><span>WhatsApp</span><small>使用 WhatsApp 登入</small></button>
       </div>
       <p class="member-auth-status" data-member-auth-status aria-live="polite"></p>
       <p class="member-auth-foot">第一次登入即建立會員，不需要另外填寫註冊表。</p>
@@ -149,7 +140,7 @@ function openLogin({ required = false, reason = "", targetUrl = "" } = {}) {
   const copyText = reason === "booking"
     ? "登入後會直接進入預約畫面；若你從價目表進來，剛剛選好的服務會保留。"
     : reason === "checkout"
-      ? "登入後即可繼續訂購，姓名、電話與 Email 會優先從會員資料帶入。"
+      ? "登入後即可繼續訂購，姓名與電話會優先從會員資料帶入。"
       : isShopPage() ? "登入後即可檢視會員資料與商品訂單。" : "登入後即可檢視預約、施作與訂單紀錄。";
   if (copy.textContent !== copyText) copy.textContent = copyText;
   setLoginStatus("");
@@ -190,8 +181,7 @@ async function beginProviderLogin(kind) {
 function fallbackProfile(user) {
   const firstProvider = user?.providerData?.find(Boolean) || {};
   const lineProvider = user?.providerData?.find((provider) => String(provider?.providerId || "").toLowerCase().includes("line"));
-  const email = String(user?.email || firstProvider.email || "").trim();
-  const displayName = String(user?.displayName || firstProvider.displayName || email.split("@")[0] || "").trim();
+  const displayName = String(user?.displayName || firstProvider.displayName || "").trim();
   const claims = user?.__77MemberClaims || {};
   // LINE is linked through the site's identity service rather than a Firebase
   // OAuth provider.  Its stable LINE subject therefore arrives as a custom
@@ -200,7 +190,6 @@ function fallbackProfile(user) {
   return {
     uid: user?.uid || "",
     displayName,
-    email,
     phone: "",
     phoneCountry: "Taiwan",
     gender: "",
@@ -223,7 +212,7 @@ async function loadProfile(user) {
   }
   })();
   const identityRead = (async () => {
-  // A member may have signed in with Google after linking LINE.  In that
+  // Older members may use an earlier account id that was linked to LINE.  In that
   // case the LINE subject belongs to the secured identity-link service, not
   // Firebase's providerData/custom token.  Ask that service only for the
   // current signed-in member's linked LINE identifier.
@@ -453,7 +442,6 @@ async function openMemberCenter() {
   if (request !== memberCenterRequest || !isMember() || currentUser.uid !== uid || wrap.hidden) return;
   summary.innerHTML = `
     <div><small>會員名稱</small><b>${esc(profile?.displayName || currentUser.displayName || "—")}</b></div>
-    <div><small>Email</small><b>${esc(profile?.email || currentUser.email || "尚未填寫")}</b></div>
     <div><small>電話</small><b>${esc(profile?.phone || "尚未填寫")}</b></div>
     ${shop ? "" : `<div><small>生理性別</small><b>${esc(genderText(profile?.gender))}</b></div>`}
     <div><small>生日</small><b>${esc(rocBirthday(profile?.birthday))}</b></div>`;
@@ -535,7 +523,6 @@ function applyProfileToBooking() {
   if (lineInput) lineInput.value = currentProfile.lineId || "";
 
   fillFieldOnce(root.querySelector('[name="name"]'), currentProfile.displayName || currentUser.displayName || "");
-  fillFieldOnce(root.querySelector('[name="email"]'), currentProfile.email || currentUser.email || "");
   fillFieldOnce(root.querySelector('[name="phoneCountry"]'), currentProfile.phoneCountry || "Taiwan", { force: true });
   fillFieldOnce(root.querySelector('[name="phone"]'), currentProfile.phone || "");
   fillFieldOnce(root.querySelector('[name="gender"]'), currentProfile.gender || "");
@@ -554,7 +541,6 @@ async function saveBookingProfile() {
   if (!root) return;
   await saveProfile({
     displayName: root.querySelector('[name="name"]')?.value.trim() || currentProfile?.displayName || "",
-    email: root.querySelector('[name="email"]')?.value.trim().toLowerCase() || currentProfile?.email || "",
     phone: root.querySelector('[name="phone"]')?.value.trim() || currentProfile?.phone || "",
     phoneCountry: root.querySelector('[name="phoneCountry"]')?.value || currentProfile?.phoneCountry || "Taiwan",
     gender: root.querySelector('[name="gender"]')?.value || currentProfile?.gender || "",
@@ -569,18 +555,15 @@ function applyProfileToShop() {
   if (!isMember() || !currentProfile) return;
   fillFieldOnce(document.querySelector("#checkout-name"), currentProfile.displayName || "");
   fillFieldOnce(document.querySelector("#checkout-phone"), currentProfile.phone || "");
-  fillFieldOnce(document.querySelector("#checkout-email"), currentProfile.email || currentUser.email || "");
   fillFieldOnce(document.querySelector("#qa-name"), currentProfile.displayName || "");
-  fillFieldOnce(document.querySelector("#qa-email"), currentProfile.email || currentUser.email || "");
 }
 
 async function saveShopProfile() {
   if (!isMember()) return;
   const name = document.querySelector("#checkout-name")?.value.trim() || document.querySelector("#qa-name")?.value.trim() || "";
   const phone = document.querySelector("#checkout-phone")?.value.trim() || "";
-  const email = document.querySelector("#checkout-email")?.value.trim().toLowerCase() || document.querySelector("#qa-email")?.value.trim().toLowerCase() || "";
-  if (!name && !phone && !email) return;
-  await saveProfile({ displayName: name || currentProfile?.displayName || "", phone: phone || currentProfile?.phone || "", email: email || currentProfile?.email || "" });
+  if (!name && !phone) return;
+  await saveProfile({ displayName: name || currentProfile?.displayName || "", phone: phone || currentProfile?.phone || "" });
   syncMemberButtons();
 }
 

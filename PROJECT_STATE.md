@@ -9,21 +9,23 @@
 - Firebase Authentication + Cloud Firestore 是正式資料層。
 - 公開前台匿名 Firebase Auth 固定使用獨立命名 app `77waxing-public`；不得與管理後台 `[DEFAULT]` 的管理員登入共用 Auth persistence，避免公開頁面匿名登入覆蓋後台 session。
 - 管理後台讀寫 `services/catalog-main` 時只能使用 `[DEFAULT]` 的非匿名管理員 Auth；admin context 不得自動執行匿名登入。
-- Google Apps Script `apps-script/Code.gs` 負責預約 Email。
+- Google Apps Script `apps-script/Code.gs` + `LineNotify.gs` 負責預約與 77select 訂單的 LINE 官方帳號通知（不再寄 Email）。
 - 服務／價目唯一公開 renderer 為 `assets/catalog-dynamic.js`；資料來源為 `services/catalog-main`，並使用瀏覽器快取後再背景同步 Firestore。
 
-## Email
+## 登入與通知（2026-12-09 起只用 LINE）
 
-- 2026-12-08 起預約不再收集顧客 Email；顧客通知改由 LINE 官方帳號負責（設定步驟見 `docs/LINE-預約通知設定.md`）。目前 Apps Script 仍寄店家通知信；`no-email@77waxing.invalid` 是相容用佔位信箱，一律不寄。
-- LINE 推播：`apps-script/LineNotify.gs`（指令碼屬性 `LINE_CHANNEL_ACCESS_TOKEN`、`LINE_STORE_USER_ID`），由 `handleBookingPost_` 在 Email 之後呼叫；失敗不影響 Email 與預約。LINE 登入網址帶 `bot_prompt=aggressive`。
-- 通知對象（店家 2026-12-09 確認）：只有「送出預約」店家與顧客都收到；「待付定金」「預約已確認」「前一天提醒」只通知顧客。前一天提醒在 `apps-script/LineReminder.gs`（每天台北 10 點，只提醒隔天已確認的預約，需執行一次 `setupLineReminderTrigger()` 建立觸發器）。顧客必須用 LINE 登入並加官方帳號好友才收得到；沒用 LINE 登入的預約顧客收不到任何通知。
-- 新預約建立後必須以實際 `bookingId` 立即觸發 Email dispatch；若 Email module 尚未完成 Firebase 初始化要先排隊，並使用 `keepalive` 加一次延遲重送。Apps Script 端以 bookingId + status 去重，因此重送不得造成重複信。
-- 寄件顯示名稱為 `77waxing`，店家信箱為 `77waxing.mail@gmail.com`。
-- 信件 footer 必須在 Gmail 正文內顯示，不使用 CID/inlineImages 附件 MIME。
-- 正式 footer 使用公開 HTTPS 圖片 `assets/email-footer-77waxing-v25.jpg`，整張可點擊回官方網站。
+- 網站、77select 與兩邊後台都只用 LINE 登入；Google、WhatsApp、Email/Password 登入與所有 Email 欄位、寄信程式都已刪除，不得再加回。
+- 後台 LINE 登入：`assets/admin-line-login.js`，用同一個 LINE Login channel 與 `line-auth/` 回呼頁，回到後台網址後以 `signInWithCustomToken` 登入 `[DEFAULT]` Auth；權限看 `admins/{uid}`，沒有權限時畫面顯示 UID 供店主在 Firebase Console 新增。
+- `line-auth/` 回呼頁允許回到 `77-waxing-site/` 或 `77select/`，以本機保存的返回頁為優先（伺服器端只認得 77waxing 網址）。
+- LINE 推播：`apps-script/LineNotify.gs`（指令碼屬性 `LINE_CHANNEL_ACCESS_TOKEN`、`LINE_STORE_USER_ID`）；網站以 `assets/notify-dispatch.js` 觸發，網址存在 `settings/general.appsScriptUrl`（77select 為 `shopSettings/public.appsScriptUrl`）。LINE 登入網址帶 `bot_prompt=aggressive`。
+- 預約通知對象（店家 2026-12-09 確認）：只有「送出預約」店家與顧客都收到；「待付定金」「預約已確認」「前一天提醒」只通知顧客。前一天提醒在 `apps-script/LineReminder.gs`（每天台北 10 點，需執行一次 `setupLineReminderTrigger()`）。
+- 77select 訂單通知：新訂單店家＋顧客，之後每次狀態更新只通知顧客。
+- 顧客必須用 LINE 登入並加官方帳號好友才收得到推播。
+- 新預約建立後以實際 `bookingId` 立即觸發 dispatch，Apps Script 以 bookingId + status + 對象去重。
 
 ## 預約前台
 
+- 日期時段步驟：先在月曆選日期，下方只列出那一天的所有時段（2026-12-09 店家指示）。
 - 最早可約日期為台北時區的「明天」；今天與過去日期不可選。
 - 每 30 分鐘一格；網站設定最早時間可從 `08:00` 開始。
 - `held` 顯示黃色且不可點；已確認預約與店家手動封鎖顯示灰色且不可點，時段格不顯示狀態說明文字。
@@ -33,7 +35,7 @@
 - 預約第一步可多選同一分類內的施作項目（再點一次取消）：多個項目合併成一筆預約，`serviceName` 為「分類｜項目A + 項目B」，施作時間加總、鎖定時段依加總時間計算。加購項目仍只在第三步出現（必須先選主項目）。選項目時跳出的注意事項視窗只顯示剛點的項目；下方的「施作前注意事項」預設收合。
 - 預約聯絡資料的手機欄位使用「英文國名 + 國際冠碼」選單（A→Z，預設 Taiwan +886）與本地號碼同框顯示；依國家嚴格限制允許位數，Taiwan 必須 10 碼、Japan 必須 11 碼。Firestore 保留本地號碼並另外儲存國家、冠碼與完整國際格式。
 - 預約送出優先寫入國家、冠碼與完整國際格式；若線上 Firestore rules 尚未同步而回傳 `permission-denied`，前端必須自動改用舊 schema 重試並把國際手機資訊附記到 note，不能讓整筆預約失敗。
-- 預約表單沒有 Email 欄位，預約資料不寫 `customerEmail`；只有舊版 rules 仍要求時才以佔位信箱重試。
+- 預約表單沒有 Email 欄位，預約資料不寫 `customerEmail`；Firestore rules 也不接受 Email 欄位。
 
 ## 管理後台
 
@@ -119,7 +121,7 @@
 - 登出或切換帳號必須立即清除私人畫面、視窗與訂閱；較慢回傳的會員、管理員權限或圖片結果不得套用到新帳號／商品。
 - Apps Script 正式服務使用店家寄件帳戶；第 45 版標記 `2026-10-26-platform-bugs`，注意事項版本 `20261026-care1`。更新同一部署網址，勿改用個人帳戶重新發布。寄信採收件對象分別防重送，已付定金不得顯示免付定金，商店通知使用 77 Select。
 - 網站自有共用模組與入口使用同一載入版本 `20261026-audit1`，避免不同網址版本重複掛載同一模組。
-- 新增檢查：`static-integrity.cjs`、`public-bug-regression.cjs`、`admin-bug-regression.cjs`、`admin-auth-regression.cjs`、`backend-bug-regression.cjs`、`email-auth-regression.cjs`、`shop-bug-regression.cjs`、`customer-insights-notes.cjs`、`customer-insights-browser.cjs`。商店檢查可用 `--unit-only` 執行純資料測試；完整測試另含獨立瀏覽器，不使用真實訂單。
+- 新增檢查：`static-integrity.cjs`、`public-bug-regression.cjs`、`admin-bug-regression.cjs`、`admin-auth-regression.cjs`、`backend-bug-regression.cjs`、`notify-auth-regression.cjs`、`shop-bug-regression.cjs`、`customer-insights-notes.cjs`、`customer-insights-browser.cjs`。商店檢查可用 `--unit-only` 執行純資料測試；完整測試另含獨立瀏覽器，不使用真實訂單。
 
 ## 77select 商店（已獨立）
 

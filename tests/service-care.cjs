@@ -21,17 +21,4 @@ for(const [serviceName,expected] of [
 ])assert.deepEqual(Array.from(care.forBooking({serviceName}),v=>v.id),expected,serviceName);
 assert.deepEqual(Array.from(care.forBooking({serviceName:'肌膚管理｜全方位臉部撥筋',note:'[加購項目] 臉部熱蠟'}),v=>v.id),['face','massage','wax']);
 for(const guide of Object.values(care.guides))for(const stage of ['before','during','after'])assert.ok(guide[stage].length);
-const sent=[];vm.runInContext(fs.readFileSync(path.join(root,'apps-script/Code.gs'),'utf8'),context);
-context.send_=(to,subject,html)=>sent.push({to,subject,html});
-for(const status of ['pending_confirmation','pending_payment','confirmed']){
-  sent.length=0;context.sendForStatus_({status,depositRequired:status==='confirmed'?false:true,serviceName:'男士熱蠟｜腹部',customerEmail:'example@example.invalid',customerName:'測試',preferredDate:'2026-10-30',preferredTime:'20:00',durationMinutes:90},{storeEmail:'store@example.invalid'});
-  const mail=sent.find(v=>v.to==='example@example.invalid');assert.match(mail.html,/施作前注意事項/);assert.match(mail.html,/0.5 公分/);assert.doesNotMatch(mail.html,/隆乳/);assert.match(mail.html,/20:00–21:30/);
-  assert.doesNotMatch(mail.subject+mail.html,/訂金/);
-  if(status==='pending_payment'){assert.match(mail.subject,/請完成定金付款/);assert.match(mail.html,/待付定金/);assert.match(mail.html,/請依下方資訊完成定金付款/);}
-  if(status==='confirmed')assert.match(mail.html,/不需付定金/);
-
-}
-sent.length=0;context.sendForStatus_({status:'cancelled',rejectionReasonCode:'conflict',customerEmail:'example@example.invalid'},{});assert.doesNotMatch(sent[0].html,/施作前注意事項/);
-const bust=context.bookingCareBefore_({serviceName:'美胸保養｜基礎美胸'});assert.match(bust,/隆乳/);assert.doesNotMatch(bust,/0.5 公分/);
-const safe=context.bookingCareBefore_({serviceName:'<script>測試</script>'});assert.doesNotMatch(safe,/<script>/);
-console.log('PASS: correct service mapping, unknown/body fallback, combined addons, complete stages, matching email content in all three booking statuses, no cancellation/shop behavior changes. No emails sent.');
+console.log('PASS: correct service mapping, unknown/body fallback, combined addons, complete stages; browser and Apps Script care content match.');

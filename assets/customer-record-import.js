@@ -52,7 +52,7 @@ function prepare(){
     const user=getAuth(getApp()).currentUser;
     if(!user||user.isAnonymous)throw new Error('請先登入管理後台。');
     const [settings,idToken]=await Promise.all([getDoc(doc(getFirestore(getApp()),'settings','general')),user.getIdToken()]);
-    const data=settings.exists()?settings.data():{},configured=String(data.customerRecordUploadUrl||data.appsScriptEmailUrl||'').trim();
+    const data=settings.exists()?settings.data():{},configured=String(data.customerRecordUploadUrl||data.appsScriptUrl||'').trim();
     return {idToken,endpoint:!configured||configured==='https://script.google.com/macros/s/AKfycby1y-oojBtmNsT8T1UPMydCTPkaZIjRss7QvxXkWi2duOs4mKI8p3tbIzvhi2xwd_Zb/exec'?DEFAULT_RECORD_ENDPOINT:configured};
   })().catch(error=>{prepared=null;throw error;});
   return prepared;

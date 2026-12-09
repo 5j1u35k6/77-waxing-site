@@ -5,9 +5,9 @@
 - Dynamic service cards open before/during/after care, without altering catalog data or prices.
 - Booking selection opens the before-care reminder immediately, including price-list preselection.
 - The selected guide remains below the selection, appears again at confirmation and successful submission.
-- Customer booking email states `pending_confirmation`, `pending_payment`, and `confirmed` include before-care. Cancellation and shop templates are unchanged. Existing sent-status deduplication is unchanged: past emails are not resent.
+- 2026-12-09: email notifications were removed. Customer LINE messages link to the services page for before-care.
 - `assets/service-care-content.js` and `apps-script/ServiceCare.gs` must be identical. Change both and run `node tests/service-care.cjs`.
-- Frontend uses service category/item/group. Email derives category/item from the existing `serviceName` and addons from the existing `[加購項目]` note. No new Firestore fields, writes, permissions, or schema migrations.
+- Frontend uses service category/item/group. Apps Script derives category/item from the existing `serviceName` and addons from the existing `[加購項目]` note. No new Firestore fields, writes, permissions, or schema migrations.
 
 ## Content
 
@@ -21,7 +21,7 @@ Source: four owner-supplied reference images (face care, care intervals, waxing,
 
 ## Apps Script deployment
 
-Update the existing `77waxing Email` project as the store account. Add `ServiceCare.gs` and modify only the three booking email templates and the `bookingCareBefore_` helper in the existing code. Preserve production LINE OAuth GET routing, identity POST routing, customer upload routing, shop behavior and deployment settings.
+Update the existing Apps Script project as the store account. Add `ServiceCare.gs` and modify only the three booking email templates and the `bookingCareBefore_` helper in the existing code. Preserve production LINE OAuth GET routing, identity POST routing, customer upload routing, shop behavior and deployment settings.
 
 Deployment 36: description `服務須知：依正式目錄對應臉部、鬆筋及胸部放鬆`.
 The original web-app URL, execution identity, access and OAuth scopes are unchanged. No authorization change is necessary.
@@ -29,7 +29,7 @@ The repository's shop URL and the pre-existing deployed shop URL differ; this re
 
 ## Validation
 
-- `node tests/service-care.cjs`: category/item mapping, fallback and addons, three customer email states, safe HTML, cancellation unchanged. Uses VM stubs and sends no email.
+- `node tests/service-care.cjs`: category/item mapping, fallback and addons, and that browser and Apps Script content match.
 - `tests/service-care-browser.cjs`: desktop/mobile, service cards, modal close/Escape/focus, immediate selection, price-hash preselection, clearing category, confirmation and successful mocked booking. Does not write real bookings or accept a real customer's consent.
 - Existing Production static check workflow run blocks executed locally; all passed.
 - No existing booking/member/customer data was modified for this release.

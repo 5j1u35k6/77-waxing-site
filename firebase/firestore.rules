@@ -21,7 +21,6 @@ service cloud.firestore {
           'ownerUid',
           'customerName',
           'phone',
-          'email',
           'deliveryMethod',
           'paymentMethod',
           'storeInfo',
@@ -46,10 +45,6 @@ service cloud.firestore {
         && request.resource.data.phone is string
         && request.resource.data.phone.size() > 0
         && request.resource.data.phone.size() <= 30
-        && request.resource.data.email is string
-        && request.resource.data.email.size() > 3
-        && request.resource.data.email.size() <= 160
-        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
         && request.resource.data.deliveryMethod in ['pickup', '7-11', 'family', 'home']
         && request.resource.data.paymentMethod in ['pickup_cash', 'transfer']
         && request.resource.data.storeInfo is string
@@ -78,7 +73,6 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'ownerUid',
           'name',
-          'email',
           'content',
           'reply',
           'status',
@@ -89,10 +83,6 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 80
-        && request.resource.data.email is string
-        && request.resource.data.email.size() > 3
-        && request.resource.data.email.size() <= 160
-        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
         && request.resource.data.content is string
         && request.resource.data.content.size() >= 2
         && request.resource.data.content.size() <= 1500
@@ -147,7 +137,6 @@ service cloud.firestore {
           'customerPhoneCountry',
           'customerPhoneDialCode',
           'customerPhoneInternational',
-          'customerEmail',
           'customerLineId',
           'customerGender',
           'customerBirthday',
@@ -181,11 +170,6 @@ service cloud.firestore {
         && request.resource.data.customerPhoneDialCode.matches('^\\+[0-9]{1,4}$')
         && request.resource.data.customerPhoneInternational is string
         && request.resource.data.customerPhoneInternational.matches('^\\+[0-9]{6,20}$')
-        // 預約不再收集 Email（2026-12-08 起）；舊版前端仍可能送出，所以保留為選填。
-        && (!('customerEmail' in request.resource.data) || (request.resource.data.customerEmail is string
-          && request.resource.data.customerEmail.size() > 3
-          && request.resource.data.customerEmail.size() <= 160
-          && request.resource.data.customerEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')))
         && (request.resource.data.customerLineId == null || (request.resource.data.customerLineId is string && request.resource.data.customerLineId.size() <= 100))
         && request.resource.data.customerGender in ['female', 'male']
         && request.resource.data.customerBirthday is string

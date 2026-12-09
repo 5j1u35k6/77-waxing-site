@@ -1,7 +1,7 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { collection, doc, getDoc, getFirestore, onSnapshot, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { mountCustomerNotes } from './customer-notes.js?v=20261208-1';
+import { mountCustomerNotes } from './customer-notes.js?v=20261209-line';
 import { customerRecordKey } from './customer-record-list.js?v=20261208-1';
 import { normalizeRecordPhone } from './customer-record-data.js?v=20261208-1';
 

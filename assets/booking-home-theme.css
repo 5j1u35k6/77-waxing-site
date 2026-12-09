@@ -64,3 +64,15 @@ body.booking-page .footer-v2-wordmark img{display:none!important}
 body.booking-page .footer-v2-wordmark::before{content:"";position:absolute;left:0;top:50%;translate:0 -50%;width:26px;height:36px;background:var(--ink);-webkit-mask:url(home/mark.png) center/contain no-repeat;mask:url(home/mark.png) center/contain no-repeat}
 body.booking-page .footer-v2-wordmark::after{content:"77waxing";position:absolute;left:36px;top:50%;translate:0 -50%;font:400 17px/1 Jost,"Noto Sans TC",sans-serif;letter-spacing:.18em;color:var(--ink)}
 body.booking-page .footer-v2-socials a{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)!important}
+
+/* 日期時段：只顯示月曆上選好的那一天 */
+body.booking-page .dayrail.single-day{display:block!important;min-width:0!important}
+body.booking-page .dayrail.single-day .daycol{display:block!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--card)!important;box-shadow:none!important;transform:none!important}
+body.booking-page .dayrail.single-day .dayhead{display:flex!important;align-items:baseline;gap:10px;width:100%;padding:14px 18px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:16px 16px 0 0!important;background:var(--bg2)!important;color:var(--ink)!important;box-shadow:none!important;cursor:default}
+body.booking-page .dayrail.single-day .dayhead b{font:500 18px/1.2 "Noto Sans TC",sans-serif;letter-spacing:.08em}
+body.booking-page .dayrail.single-day .dayhead small{font-size:13px;color:var(--soft)}
+body.booking-page .dayrail.single-day .times{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))!important;gap:8px!important;padding:16px!important}
+body.booking-page .dayrail.single-day .slot{min-height:46px;border-radius:999px!important;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--ink)}
+body.booking-page .dayrail.single-day .slot.pick{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+body.booking-page .dayrail.single-day .slot.held{background:var(--bg2)!important;color:var(--soft);cursor:not-allowed}
+@media(max-width:600px){body.booking-page .dayrail.single-day .times{grid-template-columns:repeat(3,minmax(0,1fr))!important}}

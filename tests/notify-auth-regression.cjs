@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=process.env.AUDIT_SOURCE_ROOT||path.resolve(__dirname,'..');
-const source=fs.readFileSync(path.join(root,'assets/email-dispatch.js'),'utf8').replace(/^import .*;\n/gm,'');
+const source=fs.readFileSync(path.join(root,'assets/notify-dispatch.js'),'utf8').replace(/^import .*;\n/gm,'');
 const observers=[],callbacks=[],pending=[],timers=[];
 let requests=0;
 const context=vm.createContext({console,location:{pathname:'/77-waxing-site/booking/'},getPublicFirebase:()=>({app:{}}),getAuth:()=>({currentUser:null}),getFirestore:()=>({}),getApps:()=>[],
@@ -27,5 +27,5 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(vm.runInContext('currentUser.uid',context),'B');
   assert.equal(await context.dispatchBooking(a,{},'old-booking'),false);
   assert.equal(requests,0,'old account cannot dispatch after switch');
-  console.log('PASS email observer logout, delayed auth race, and stale dispatch');
+  console.log('PASS notify observer logout, delayed auth race, and stale dispatch');
 })().catch(error=>{console.error(error);process.exitCode=1});

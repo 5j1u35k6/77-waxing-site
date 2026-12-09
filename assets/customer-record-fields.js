@@ -36,7 +36,6 @@ export function recordFields(text) {
     name:labelled(['顧客姓名','客戶姓名','姓名']).slice(0,80),
     phone:(labelled(['手機號碼','行動電話','手機','電話']).match(/^(\+?\d[\d ()-]{5,25}\d)$/)?.[1]||'').replace(/[ ()-]/g,''),
     birthday:recordDate(labelled(['生日','出生日期','出生年月日'])),
-    email:find(/(?:電子信箱|信箱|e-?mail)\s*[:：]?\s*([^\s<>]+@[^\s<>]+\.[^\s<>]+)/i),
     service:labelled(['服務項目','預約服務','服務']).slice(0,120),note:labelled(['備註']).slice(0,1000)
   };
   const scalar={consultationDate:['諮詢日期'],customerNumber:['客戶編號'],height:['身高'],weight:['體重'],line:['LINE ID','LINE'],occupation:['職業'],address:['地址'],desiredArea:['目前想除毛部位'],waxingCount:['已除毛過次數'],lastWaxingDate:['最近除毛日期'],lastWaxingArea:['最近除毛部位','上次除毛部位'],skinOther:['肌膚狀況其他'],diseaseOther:['皮膚疾病其他'],sensitivitySource:['過敏及敏感來源'],inflammationReason:['原因'],issueArea:['問題部位'],issueSymptoms:['症狀']};

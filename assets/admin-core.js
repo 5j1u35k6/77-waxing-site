@@ -3,7 +3,7 @@ import { mergeStoredCustomerRecords, customerRecordKey, renderStoredRecordHistor
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { collection, deleteField, doc, getDoc, getDocFromServer, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, where, writeBatch } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { analyzeCustomers, renderCustomerAnalytics } from './customer-analytics.js?v=20261208-1';
-import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261208-1';
+import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261209-line';
 
 const pad = (n)=>String(n).padStart(2,"0");
 const dateKey = (d)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
