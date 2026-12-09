@@ -59,11 +59,14 @@ test('new booking notifies store and customer on LINE; later steps notify only t
 test('deposit request states amount, deadline, bank info and refund rule',()=>{
   const due=Date.UTC(2026,11,9,15,15);
   const text=runtime().c.lineCustomerText_({...booking,status:'pending_payment',depositRequired:true,depositAmount:1000,depositDueAtMs:due,transferLast5:'12345'},{depositBankInfo:'測試銀行 000-1234'});
-  for(const pattern of [/NT\$1000（到店時多退少補）/,/12-09 23:15 前完成匯款/,/自動取消/,/測試銀行 000-1234/,/12345/,/都可以退/,/deposit\/\?amount=1000/]) assert.match(text,pattern);
+  for(const pattern of [/NT\$1000（到店時多退少補）/,/12-09 23:15 前完成匯款/,/自動取消/,/測試銀行 000-1234/,/12345/,/都可以退/,/下一則圖片/]) assert.match(text,pattern);
+  assert.doesNotMatch(text,/deposit\/\?amount=/);
   const fallback=runtime().c.lineCustomerText_({...booking,status:'pending_payment',depositRequired:true,depositAmount:1500,depositDueAtMs:due},{});
   assert.match(fallback,/中華郵政（700）帳號 0021179 0725657/);
   assert.match(fallback,/NT\$1500/);
-  assert.match(fallback,/deposit\/\?amount=1500/);
+  assert.doesNotMatch(fallback,/deposit\/\?amount=/);
+  const odd=runtime().c.lineCustomerText_({...booking,status:'pending_payment',depositRequired:true,depositAmount:1234,depositDueAtMs:due},{});
+  assert.match(odd,/deposit\/\?amount=1234/);
 });
 test('a deposit LINE message is pushed once even when requests overlap or repeat',()=>{
   const {c,props,pushes}=runtime();
