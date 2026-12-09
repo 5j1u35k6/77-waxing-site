@@ -65,6 +65,21 @@ test('deposit request states amount, deadline, bank info and refund rule',()=>{
   assert.match(fallback,/NT\$1500/);
   assert.match(fallback,/deposit\/\?amount=1500/);
 });
+test('a deposit LINE message is pushed once even when requests overlap or repeat',()=>{
+  const {c,props,pushes}=runtime();
+  c.fetchDocs_=()=>[{...booking,status:'pending_payment',depositRequired:true,depositAmount:1000},{}];
+  const key='sent:b1:pending_payment:recipient:line-customer';
+  props.set(key,'sending:'+Date.now());
+  c.handleBookingPost_({bookingId:'b1',idToken:'test'});
+  assert.equal(pushes.length,0,'another request is already sending');
+  props.delete(key); c.__pushCode=500;
+  c.handleBookingPost_({bookingId:'b1',idToken:'test'});
+  assert.equal(props.has(key),false,'failed push releases the claim');
+  c.__pushCode=200; pushes.length=0;
+  for(let i=0;i<3;i++) c.handleBookingPost_({bookingId:'b1',idToken:'test'});
+  assert.equal(pushes.length,1);
+  assert.equal(props.get(key),'1');
+});
 test('overdue unpaid deposits are cancelled once, locks released and the customer told on LINE',()=>{
   const {c,pushes}=runtime(); const patches=[], deleted=[];
   const doc=(id,fields)=>({name:'projects/p/databases/(default)/documents/bookings/'+id,updateTime:'2026-12-09T00:00:00Z',fields});

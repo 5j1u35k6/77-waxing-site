@@ -5,7 +5,7 @@ import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 
 const DEFAULT_APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec';
 const LEGACY_APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycby1y-oojBtmNsT8T1UPMydCTPkaZIjRss7QvxXkWi2duOs4mKI8p3tbIzvhi2xwd_Zb/exec';
-const DISPATCH_VERSION='20261209-line';
+const DISPATCH_VERSION='20261209-once';
 let started=false;
 let adminUnsub=null;
 let statusMap=new Map();
@@ -16,6 +16,14 @@ let authGeneration=0;
 const inFlight=new Set();
 const queuedCreated=new Set();
 const pendingCreated=new Set();
+const sentStatus=new Set();
+// 同一個分頁裡，同一筆預約的同一個狀態只請求一次（Firestore 監聽和按鈕事件都會觸發）。
+function dispatchStatusOnce(user,db,bookingId,status){
+  const key=`${bookingId}:${status}`;
+  if(status&&sentStatus.has(key))return;
+  if(status)sentStatus.add(key);
+  dispatchBooking(user,db,bookingId);
+}
 
 const isAdminContext=()=>/\/admin(?:\/|$)/.test(location.pathname);
 function appReady(){
@@ -106,7 +114,7 @@ function watchAdmin(user,db){
       const before=statusMap.get(d.id);
       const after=String(data.status||'');
       if(before===after)return;
-      if(['pending_payment','confirmed','cancelled'].includes(after))dispatchBooking(user,db,d.id);
+      if(['pending_payment','confirmed','cancelled'].includes(after))dispatchStatusOnce(user,db,d.id,after);
     });
     statusMap=next;
     first=false;
@@ -142,7 +150,7 @@ function dispatchCreatedFromEvent(event){
 function dispatchStatusFromEvent(event){
   const bookingId=String(event?.detail?.bookingId||'').trim();
   if(!bookingId||!currentUser||!currentDb)return;
-  dispatchBooking(currentUser,currentDb,bookingId);
+  dispatchStatusOnce(currentUser,currentDb,bookingId,String(event?.detail?.status||''));
 }
 window.addEventListener('77waxing:booking-created',dispatchCreatedFromEvent);
 window.addEventListener('77waxing:booking-status-changed',dispatchStatusFromEvent);
