@@ -76,3 +76,15 @@ body.booking-page .dayrail.single-day .slot{min-height:46px;border-radius:999px!
 body.booking-page .dayrail.single-day .slot.pick{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
 body.booking-page .dayrail.single-day .slot.held{background:var(--bg2)!important;color:var(--soft);cursor:not-allowed}
 @media(max-width:600px){body.booking-page .dayrail.single-day .times{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+
+/* 2026-12-10：預約頁拿掉右上角選單，頁首只留 t 標誌；頁尾改成跟首頁一模一樣 */
+body.booking-page .booking-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:flex-start}
+body.booking-page .booking-header .hamb,body.booking-page .booking-header nav,body.booking-page .desktop-side-nav,body.booking-page .static-nav-backdrop{display:none!important}
+body.booking-page .home-footer{background:var(--bg2);padding:56px max(5vw,18px);text-align:center;font-size:13px;line-height:2;color:var(--soft);letter-spacing:.06em}
+body.booking-page .home-footer .fm{width:26px;height:36px;margin:0 auto 14px;background:var(--ink);-webkit-mask:url(home/mark.png) center/contain no-repeat;mask:url(home/mark.png) center/contain no-repeat}
+body.booking-page .home-footer p{margin:0 0 6px}
+body.booking-page .home-footer a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+body.booking-page .home-footer .fb{font:500 16px "Noto Sans TC",sans-serif!important;color:var(--ink);letter-spacing:.16em}
+body.booking-page footer.home-footer{display:block!important;grid-template-columns:none!important;max-width:none!important;border:0!important;margin:0!important}
+body.booking-page .home-footer p{display:block!important;max-width:none!important;font-size:13px!important}
+body.booking-page .home-footer a{display:inline!important;padding:0!important;margin:0!important;font-size:inherit!important;background:none!important;border:0!important}

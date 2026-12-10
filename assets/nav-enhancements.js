@@ -127,7 +127,7 @@
 
 (()=>{
   const source=document.currentScript?.src||location.href;
-  const railUrl=new URL('./desktop-rail-nav.js?v=20261026-audit1',source).href;
+  const railUrl=new URL('./desktop-rail-nav.js?v=20261210-nb',source).href;
   const railPolishUrl=new URL('./desktop-rail-collapse-polish.js?v=20261026-audit1',source).href;
   import(railUrl)
     .then(()=>import(railPolishUrl))

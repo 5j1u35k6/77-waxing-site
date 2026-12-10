@@ -41,7 +41,7 @@
       </div>
       <div class="desktop-side-nav__actions" aria-label="快速功能">
         <a class="rail-action rail-action-shop" href="https://5j1u35k6.github.io/77select/" target="_blank" rel="noopener noreferrer"><span>產品訂購</span></a>
-        <a class="rail-action rail-action-book" href="${B}/booking/"><span>立即預約</span></a>
+        <a class="rail-action rail-action-book" href="${B}/booking/" target="_blank" rel="noopener"><span>立即預約</span></a>
         <a class="rail-action rail-action-member" href="#member" data-member-trigger="1"><span data-rail-member-label>會員登入</span></a>
       </div>
     </nav>`;
