@@ -40,7 +40,7 @@
 1. 打開網站通知用的 Google Apps Script 專案。
 2. 左側「專案設定（齒輪）」→ 最下方「指令碼屬性」→「新增指令碼屬性」。
    - 屬性：`LINE_CHANNEL_ACCESS_TOKEN`，值：第 2 步的 token。
-   - 屬性：`LINE_STORE_USER_ID`，值：店家自己的 LINE userId，用來接收「新預約待確認」通知。
+   - 屬性：`LINE_STORE_USER_ID`，值：店家自己的 LINE userId，用來接收「新預約待確認」通知；多人可用逗號分隔。另外所有用 LINE 登入的後台管理員（Firestore `admins`）會自動收到店家通知，不必另外設定。
      - 取得方式：店家用 LINE 登入網站會員一次，再到 Firebase 主控台 → Firestore → `memberProfiles` 找到自己那筆的 `lineId`。
      - 也可以請工程端協助查詢。
 3. 儲存。完成後告訴工程端「LINE 屬性已設定」。
