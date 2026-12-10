@@ -75,7 +75,7 @@ const hero=(tag,title,copy)=>`<section class="pagehero"><div class="wrap narrow"
 const experienceFlow=()=>`<div class="experience-flow">${FLOW_STEPS.map(([scene,title,copy],i)=>`<article class="experience-step"><div class="flow-visual">${FLOW_SCENES[scene]}</div><div class="flow-copy"><span class="flow-num">0${i+1}</span><h3>${title}</h3><p>${copy}</p></div></article>`).join('')}</div>`;
 
 function home(){
-  return `<section class="hero"><div class="wrap hero-grid"><div><span class="tag">77waxing · 基隆最安心的美容美體工作室</span><h1 class="home-reassurance"><span>只需要安心躺好，剩下的交給77就可以了。</span><small>安心瞓好，剩低嘅交畀77就得喇。</small></h1><p class="lead">怕痛、害羞、不知道第一次要準備什麼，都不用先變成專家。把服務、流程、價目與預約說清楚，讓你在決定以前就先感到安心。</p><div class="btns"><a class="btn dark" href="${B}/booking/">預約時段讓自己更好</a><a class="btn" data-link href="${B}/services/">77waxing提供的服務</a><a class="btn" data-link href="${B}/beginner/">第一次熱蠟，可能也會想問...</a></div></div><div class="art" aria-hidden="true"></div></div></section>
+  return `<section class="hero"><div class="wrap hero-grid"><div><span class="tag">77waxing · 基隆最安心的美容美體工作室</span><h1 class="home-reassurance"><span>只需要安心躺好，剩下的交給77就可以了。</span><small>安心瞓好，剩低嘅交畀77就得喇。</small></h1><p class="lead">怕痛、害羞、不知道第一次要準備什麼，都不用先變成專家。把服務、流程、價目與預約說清楚，讓你在決定以前就先感到安心。</p><div class="btns"><a class="btn dark" href="${B}/booking/" target="_blank" rel="noopener">預約時段讓自己更好</a><a class="btn" data-link href="${B}/services/">77waxing提供的服務</a><a class="btn" data-link href="${B}/beginner/">第一次熱蠟，可能也會想問...</a></div></div><div class="art" aria-hidden="true"></div></div></section>
   <section class="section soft" data-home-service-catalog><div class="wrap"><div class="head"><div><h2 class="home-section-title">第一次，不需要一次懂全部。</h2></div></div><div class="grid4" data-home-service-grid aria-live="polite"></div></div></section>
   <section class="section home-safe-section"><div class="wrap home-safe-layout"><div class="art home-safe-art" aria-hidden="true"></div><div class="home-safe-copy"><h2 class="home-safe-title home-section-title">把「會不會尷尬」先放下。</h2>${experienceFlow()}</div></div></section>
   <section class="section home-video-section"><div class="wrap"><div class="home-feature-head"><h2 class="home-section-title">7777waxing video</h2></div><div class="home-video-shell" data-home-video-slot aria-label="7777waxing video"><span class="home-video-play" aria-hidden="true"></span></div></div></section>
@@ -83,7 +83,7 @@ function home(){
 }
 function beginner(){
   return `<section class="pagehero beginner-hero"><div class="wrap narrow"><span class="tag">FIRST WAX · 小白小白專區</span><h1>第一次熱蠟，可能也會想問...</h1><p class="lead">第一次嘗試熱蠟，會緊張、怕痛，甚至不知道要先準備什麼，其實都很正常。</p><p class="lead">希望在來之前，先把最在意的事情說清楚，讓第一次也可以安心一點。</p></div></section>
-  <section class="section beginner-section"><div class="wrap narrow"><div class="beginner-faq">${BEGINNER_FAQ.map((item,i)=>`<article class="beginner-card"><div class="beginner-q">Q${i+1}</div><div class="beginner-copy"><h2>${item.question}</h2>${item.body}</div></article>`).join('')}</div><div class="beginner-outro"><strong>第一次不用很勇敢，剩下的交給77就好。</strong><p>從諮詢、確認肌膚狀況，到每一次操作，我都會一步一步告訴妳現在正在做什麼。</p><p>比起把速度做到最快，77WAXING 更在意每一次拉除的細節、妳當下的感受，以及做完之後，妳會願意放心地再回來。</p><div class="btns"><a class="btn dark" href="${B}/booking/">安心預約第一次</a></div></div></div></section>`;
+  <section class="section beginner-section"><div class="wrap narrow"><div class="beginner-faq">${BEGINNER_FAQ.map((item,i)=>`<article class="beginner-card"><div class="beginner-q">Q${i+1}</div><div class="beginner-copy"><h2>${item.question}</h2>${item.body}</div></article>`).join('')}</div><div class="beginner-outro"><strong>第一次不用很勇敢，剩下的交給77就好。</strong><p>從諮詢、確認肌膚狀況，到每一次操作，我都會一步一步告訴妳現在正在做什麼。</p><p>比起把速度做到最快，77WAXING 更在意每一次拉除的細節、妳當下的感受，以及做完之後，妳會願意放心地再回來。</p><div class="btns"><a class="btn dark" href="${B}/booking/" target="_blank" rel="noopener">安心預約第一次</a></div></div></div></section>`;
 }
 function about(){
   return `<section class="pagehero about-story-hero"><div class="wrap narrow"><h1>品牌故事</h1><p class="lead">保養不只是技術，更是一場好好對待自己的儀式。</p></div></section>
@@ -104,7 +104,7 @@ function firstVisit(){
   `<section class="section soft"><div class="wrap narrow"><ol class="flow"><li><b>抵達與接待</b><small>確認預約項目與當天身體狀況。</small></li><li><b>需求諮詢</b><small>第一次、怕痛或有特別在意的地方都可以先說。</small></li><li><b>服務前說明</b><small>開始前確認服務範圍與流程。</small></li><li><b>一對一施作</b><small>過程中有任何不適都可以即時調整。</small></li><li><b>術後照護</b><small>完成後確認居家照護方式與後續建議。</small></li></ol></div></section>`;
 }
 function space(){
-  return hero('SPACE','工作室空間','到店前，可先與我們確認交通與環境需求。')+`<section class="section"><div class="wrap narrow"><h2>安排一次安心的到店體驗</h2><p>如需了解位置或到店安排，歡迎在預約時告訴我們。</p><a class="btn" href="${B}/booking/" data-route>前往預約</a></div></section>`;
+  return hero('SPACE','工作室空間','到店前，可先與我們確認交通與環境需求。')+`<section class="section"><div class="wrap narrow"><h2>安排一次安心的到店體驗</h2><p>如需了解位置或到店安排，歡迎在預約時告訴我們。</p><a class="btn" href="${B}/booking/" target="_blank" rel="noopener" data-route>前往預約</a></div></section>`;
 }
 function courses(){
   return hero('COURSES','專業教學','教學內容與開課資訊會在確認後於此更新。')+
