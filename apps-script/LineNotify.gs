@@ -134,10 +134,10 @@ function lineStoreUserIds_() {
 const LINE_ADMIN_IDS_CACHE_KEY = 'line_admin_user_ids_v1';
 
 function lineAdminUserIds_() {
-  const cache = CacheService.getScriptCache();
-  const cached = cache.get(LINE_ADMIN_IDS_CACHE_KEY);
-  if (cached !== null) return cached ? cached.split(',') : [];
   try {
+    const cache = CacheService.getScriptCache();
+    const cached = cache.get(LINE_ADMIN_IDS_CACHE_KEY);
+    if (cached !== null) return cached ? cached.split(',') : [];
     const ids = [];
     let pageToken = '';
     do {

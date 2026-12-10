@@ -22,6 +22,15 @@ function runtime() {
   return {c,props,pushes};
 }
 const booking = {status:'pending_confirmation',ownerUid:'line_'+CUSTOMER,customerName:'測試',preferredDate:'2026-10-30',preferredTime:'20:00',durationMinutes:90,serviceName:'男仕熱蠟｜腹部'};
+test('store notice also reaches every LINE-logged-in admin, once each',()=>{
+  const {c,pushes}=runtime(); const ADMIN='U'+'c'.repeat(32), cache=new Map();
+  c.CacheService={getScriptCache:()=>({get:k=>cache.has(k)?cache.get(k):null,put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})};
+  c.FIRESTORE_ADMIN_BASE='https://firestore.test';
+  c.identityAdminFetch_=()=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify({documents:[{name:'x/admins/line_'+ADMIN},{name:'x/admins/line_'+STORE},{name:'x/admins/plainUid'}]})});
+  c.lineNotifyBooking_(booking,{}, 'booking:admins:pending_confirmation');
+  const storeTo=pushes.filter(p=>p.text.startsWith('新預約待確認')).map(p=>p.to).sort();
+  assert.deepEqual(storeTo,[STORE,ADMIN].sort());
+});
 test('identity POST actions reach identity router',()=>{
   const {c}=runtime(); c.routeIdentityLinkPost_=p=>p.action==='identity_status'?{ok:true,identity:true}:null;
   c.routeCustomerRecordsPost_=()=>null;
