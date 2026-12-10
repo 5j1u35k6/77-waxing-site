@@ -121,6 +121,12 @@
       <p style="opacity:.8">Power By Arno</p>
     </footer>
     <script src="../assets/seo.js?v=20261026-audit1"></script>
+    <script type="module">
+      // 預約需要 LINE 登入：進到預約頁沒偵測到登入，會員模組會直接跳出登入視窗（不可關閉）。
+      import("../assets/member-auth.js?v=20261209-line")
+        .then(() => import("../assets/member-auth-popup-fix.js?v=20261209-line"))
+        .catch((error) => console.warn("77waxing member layer unavailable", error));
+    </script>
     <script
       type="module"
       src="../assets/booking-core.js?v=20261209-dur0b"
