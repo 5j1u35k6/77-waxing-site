@@ -73,7 +73,7 @@ import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-stor
       <div class="footer-v2-legal">
         <span>© 2026 77waxing. All Rights Reserved.</span>
         <span>網站內容、服務項目與圖片版權皆屬 77waxing 所有。</span>
-        <span>Power by豆腐Arno</span>
+        <span>Power By Arno</span>
       </div>
     </div>`;
 
