@@ -1,7 +1,8 @@
 // 預約與 77select 訂單的 LINE 官方帳號通知（2026-12-09 起是唯一的通知管道）。
 // 需要的指令碼屬性：
 //   LINE_CHANNEL_ACCESS_TOKEN：Messaging API 的長期 Channel access token
-//   LINE_STORE_USER_ID：店家自己的 LINE userId（接收「新預約待確認」與「新訂單」）
+//   LINE_STORE_USER_ID：店家自己的 LINE userId（接收「新預約待確認」與「新訂單」），可用逗號分隔多個
+// 另外，所有後台管理員（Firestore admins/{uid}）只要是用 LINE 登入的，也會自動收到店家通知。
 // 顧客必須用 LINE 登入網站，並加入官方帳號好友，才收得到推播。
 const LINE_PUSH_URL = 'https://api.line.me/v2/bot/message/push';
 const LINE_USER_ID_PATTERN = /^U[0-9a-f]{32}$/;
@@ -13,9 +14,8 @@ function lineNotifyBooking_(b, s, dispatchKey) {
     const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
     if (!token) return false;
     const status = String(b.status || '');
-    const storeUserId = String(props.getProperty('LINE_STORE_USER_ID') || '').trim();
-    if (status === 'pending_confirmation' && LINE_USER_ID_PATTERN.test(storeUserId)) {
-      if (lineNotice_(dispatchKey, 'line-store', storeUserId, lineStoreText_(b), token)) sent = true;
+    if (status === 'pending_confirmation') {
+      if (lineNotifyStore_(dispatchKey, lineStoreText_(b), token)) sent = true;
     }
     const text = lineCustomerText_(b, s);
     const customerUserId = text ? lineCustomerUserId_(b) : '';
@@ -119,14 +119,62 @@ function lineClaimNotice_(props, key) {
   }
 }
 
-// 在 Apps Script 編輯器手動執行：傳一則測試訊息給店家（需先設定 LINE_STORE_USER_ID）。
+// 店家通知的收件人：指令碼屬性 LINE_STORE_USER_ID（可逗號分隔）＋所有用 LINE 登入的後台管理員。
+function lineStoreUserIds_() {
+  const ids = [];
+  const add = id => {
+    const value = String(id || '').trim();
+    if (LINE_USER_ID_PATTERN.test(value) && ids.indexOf(value) < 0) ids.push(value);
+  };
+  String(PropertiesService.getScriptProperties().getProperty('LINE_STORE_USER_ID') || '').split(/[\s,，]+/).forEach(add);
+  lineAdminUserIds_().forEach(add);
+  return ids;
+}
+
+const LINE_ADMIN_IDS_CACHE_KEY = 'line_admin_user_ids_v1';
+
+function lineAdminUserIds_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    const cached = cache.get(LINE_ADMIN_IDS_CACHE_KEY);
+    if (cached !== null) return cached ? cached.split(',') : [];
+    const ids = [];
+    let pageToken = '';
+    do {
+      const url = `${FIRESTORE_ADMIN_BASE}/admins?pageSize=100${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+      const response = identityAdminFetch_(url, { method:'get' });
+      if (response.getResponseCode() !== 200) throw new Error(`firestore_admin_list_${response.getResponseCode()}`);
+      const body = JSON.parse(response.getContentText() || '{}');
+      (body.documents || []).forEach(doc => {
+        const id = lineCustomerUserId_({ ownerUid:String(doc.name || '').split('/').pop() });
+        if (id && ids.indexOf(id) < 0) ids.push(id);
+      });
+      pageToken = String(body.nextPageToken || '');
+    } while (pageToken);
+    cache.put(LINE_ADMIN_IDS_CACHE_KEY, ids.join(','), 600);
+    return ids;
+  } catch (error) {
+    console.warn(JSON.stringify({ event:'line_admin_ids_unavailable', message:String(error && error.message || error) }));
+    return [];
+  }
+}
+
+function lineNotifyStore_(dispatchKey, text, token) {
+  let sent = false;
+  lineStoreUserIds_().forEach(to => {
+    if (lineNotice_(dispatchKey, `line-store:${to}`, to, text, token)) sent = true;
+  });
+  return sent;
+}
+
+// 在 Apps Script 編輯器手動執行：傳一則測試訊息給所有店家收件人，並在記錄列出每個人成功或失敗。
 function testLineStoreMessage() {
-  const props = PropertiesService.getScriptProperties();
-  const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
-  const to = String(props.getProperty('LINE_STORE_USER_ID') || '').trim();
+  const token = String(PropertiesService.getScriptProperties().getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
   if (!token) throw new Error('尚未設定 LINE_CHANNEL_ACCESS_TOKEN');
-  if (!LINE_USER_ID_PATTERN.test(to)) throw new Error('尚未設定正確的 LINE_STORE_USER_ID');
-  console.log(lineNotice_('', 'test', to, '77waxing 預約通知測試成功 ✓', token) ? '已送出測試訊息' : '送出失敗，請看上方記錄');
+  CacheService.getScriptCache().remove(LINE_ADMIN_IDS_CACHE_KEY);
+  const ids = lineStoreUserIds_();
+  if (!ids.length) throw new Error('找不到任何店家收件人（LINE_STORE_USER_ID 或 LINE 登入的管理員）');
+  ids.forEach(to => console.log(`${to}：${lineNotice_('', 'test', to, '77waxing 店家通知測試成功 ✓', token) ? '已送出' : '送出失敗，請看上方記錄'}`));
 }
 
 // 77select 產品訂單：新訂單通知店家與顧客，之後每次狀態更新只通知顧客。
@@ -137,9 +185,8 @@ function lineNotifyShopOrder_(o, s, dispatchKey) {
     const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
     if (!token) return false;
     const status = String(o.status || 'pending');
-    const storeUserId = String(props.getProperty('LINE_STORE_USER_ID') || '').trim();
-    if (status === 'pending' && LINE_USER_ID_PATTERN.test(storeUserId)) {
-      if (lineNotice_(dispatchKey, 'line-store', storeUserId, lineShopStoreText_(o), token)) sent = true;
+    if (status === 'pending') {
+      if (lineNotifyStore_(dispatchKey, lineShopStoreText_(o), token)) sent = true;
     }
     const text = lineShopCustomerText_(o, s);
     const customerUserId = text ? lineCustomerUserId_(o) : '';
