@@ -5,8 +5,8 @@ if(!app)return;
 if(!document.querySelector('link[rel~="icon"]')){
   const icon=document.createElement('link');
   icon.rel='icon';
-  icon.type='image/svg+xml';
-  icon.href=`${B}/assets/favicon-77waxing.svg`;
+  icon.type='image/png';
+  icon.href=`${B}/assets/favicon-77waxing.png?v=20261210-t1`;
   document.head.appendChild(icon);
 }
 // Internal navigation can render the homepage without loading its HTML again.
