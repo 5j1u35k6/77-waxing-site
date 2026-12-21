@@ -55,7 +55,7 @@ function customerModal(row){
 }
 
 function bookingCard(row){
-  return `<article class="cal-booking status-${escapeHtml(row.status)}" data-booking-id="${escapeHtml(row.id)}"><b>${escapeHtml(row.preferredTime||"—")}</b><span><button type="button" class="cal-customer-link" data-open-customer="${escapeHtml(row.id)}" title="檢視顧客資料">${escapeHtml(row.customerName||"未命名")}</button></span><small>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))} · ${escapeHtml(statusText(row.status))}</small></article>`;
+  return `<article class="cal-booking status-${escapeHtml(row.status)}" data-booking-id="${escapeHtml(row.id)}"><b>${escapeHtml(row.preferredTime||"—")}</b><span><button type="button" class="cal-customer-link" data-open-customer="${escapeHtml(row.id)}" title="檢視顧客資料">${escapeHtml(row.customerName||"未命名")}</button></span><small>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))} · ${escapeHtml(statusText(row.status))}${row.reminderResponse==="confirmed"?" · ✅ 已回覆會到":row.reminderResponse==="declined"?" · ❌ 回覆無法前往":""}</small></article>`;
 }
 function rowsForDate(key){return bookings.filter((b)=>b.preferredDate===key&&!["cancelled"].includes(b.status)).sort((a,b)=>String(a.preferredTime||"").localeCompare(String(b.preferredTime||"")));}
 

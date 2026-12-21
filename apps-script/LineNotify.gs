@@ -15,7 +15,7 @@ function lineNotifyBooking_(b, s, dispatchKey) {
     if (!token) return false;
     const status = String(b.status || '');
     if (status === 'pending_confirmation') {
-      if (lineNotifyStore_(dispatchKey, lineStoreText_(b), token)) sent = true;
+      if (lineNotifyStore_(dispatchKey, lineStoreText_(b), token, [lineRelayFor_(b)])) sent = true;
     }
     const text = lineCustomerText_(b, s);
     const customerUserId = text ? lineCustomerUserId_(b) : '';
@@ -74,11 +74,13 @@ function lineCustomerText_(b, s) {
 
 function lineStoreText_(b) {
   const health = [b.customerPregnancy ? `懷孕：${({ no:'沒有懷孕', yes:'懷孕中', unsure:'不確定' })[b.customerPregnancy] || b.customerPregnancy}` : '', b.customerPeriodOnDay ? `當天生理期：${({ no:'不會', maybe:'可能會', unsure:'不確定' })[b.customerPeriodOnDay] || b.customerPeriodOnDay}` : ''].filter(Boolean).join('｜');
-  return `新預約待確認\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n匯款後五碼：${b.transferLast5 || '—'}${health ? `\n${health}` : ''}\n${lineBookingLines_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/`;
+  return `新預約待確認\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n匯款後五碼：${b.transferLast5 || '—'}${health ? `\n${health}` : ''}\n${lineBookingLines_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/${lineCustomerUserId_(b) ? `\n${LINE_RELAY_HINT}` : ''}`;
 }
 
 // 去重：同一筆預約／訂單、同一狀態、同一對象只送一次。
-function lineNotice_(dispatchKey, audience, to, text, token, extraMessages) {
+// text 可以是文字，也可以是 LINE 訊息物件（或陣列，例如 Flex 按鈕訊息）。
+// relays：跟訊息順序對應的「轉傳對象」，員工之後長按該則訊息回覆，就會轉傳給那位顧客（見 LineWebhook.gs）。
+function lineNotice_(dispatchKey, audience, to, text, token, extraMessages, relays) {
   const props = PropertiesService.getScriptProperties();
   const key = dispatchKey ? `${dispatchKey}:recipient:${audience}` : '';
   // 後台多個分頁、狀態事件與 Firestore 監聽可能同時送來同一筆通知；
@@ -88,7 +90,7 @@ function lineNotice_(dispatchKey, audience, to, text, token, extraMessages) {
     method:'post',
     contentType:'application/json',
     headers:{ Authorization:'Bearer ' + token },
-    payload:JSON.stringify({ to, messages:[{ type:'text', text:String(text).slice(0, 4900) }].concat(extraMessages || []).slice(0, 5) }),
+    payload:JSON.stringify({ to, messages:lineMessages_(text).concat(extraMessages || []).slice(0, 5) }),
     muteHttpExceptions:true,
   });
   const code = response.getResponseCode();
@@ -98,7 +100,14 @@ function lineNotice_(dispatchKey, audience, to, text, token, extraMessages) {
     return false;
   }
   if (key) props.setProperty(key, '1');
+  if (relays) lineRememberRelays_(response, relays);
   return true;
+}
+
+function lineMessages_(text) {
+  if (Array.isArray(text)) return text.slice();
+  if (text && typeof text === 'object') return [text];
+  return [{ type:'text', text:String(text).slice(0, 4900) }];
 }
 
 const LINE_CLAIM_TTL_MS = 5 * 60 * 1000;
@@ -159,10 +168,10 @@ function lineAdminUserIds_() {
   }
 }
 
-function lineNotifyStore_(dispatchKey, text, token) {
+function lineNotifyStore_(dispatchKey, text, token, relays) {
   let sent = false;
   lineStoreUserIds_().forEach(to => {
-    if (lineNotice_(dispatchKey, `line-store:${to}`, to, text, token)) sent = true;
+    if (lineNotice_(dispatchKey, `line-store:${to}`, to, text, token, null, relays)) sent = true;
   });
   return sent;
 }

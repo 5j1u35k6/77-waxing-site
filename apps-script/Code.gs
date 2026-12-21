@@ -1,6 +1,6 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2026-12-10-store-admins-line';
+const SCRIPT_VERSION = '2026-12-21-line-reminder-buttons';
 const WEBSITE_URL = 'https://5j1u35k6.github.io/77-waxing-site/';
 const SHOP_URL = 'https://5j1u35k6.github.io/77select/';
 
@@ -24,6 +24,11 @@ function doPost(e) {
   let requestKind = 'booking_notify';
   try {
     const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    // LINE 官方帳號的 Webhook（按鈕回覆、員工轉傳訊息）。
+    if (Array.isArray(payload.events) && typeof handleLineWebhook_ === 'function') {
+      requestKind = 'line_webhook';
+      return handleLineWebhook_(payload);
+    }
     const recordAction = String(payload.action || '');
     requestKind = ['record_create','record_submit','record_upload','record_list','record_download','record_scan','record_close'].includes(recordAction) ? recordAction : recordAction.startsWith('identity_') || recordAction === 'line_link_prepare' ? 'identity' : payload.kind === 'shop_order' ? 'shop_notify' : 'booking_notify';
     if (typeof routeIdentityLinkPost_ === 'function') {
