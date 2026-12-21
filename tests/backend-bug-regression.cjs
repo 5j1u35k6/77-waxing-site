@@ -17,6 +17,7 @@ function runtime() {
   });
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/Code.gs'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/LineNotify.gs'),'utf8'),c);
+  vm.runInContext(fs.readFileSync(path.join(root,'apps-script/LineWebhook.gs'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/DepositTimeout.gs'),'utf8'),c);
   c.json_ = x=>x; c.identityAdminGetDoc_=()=>null;
   return {c,props,pushes};
@@ -50,7 +51,7 @@ test('linked member keeps birthday and LINE metadata',()=>{
   assert.deepEqual(Array.from(saved.linkedProviders),['google','line']); assert.equal(deleted,true);
 });
 test('Apps Script has no email sending left',()=>{
-  for(const file of ['Code.gs','LineNotify.gs','LineReminder.gs']){
+  for(const file of ['Code.gs','LineNotify.gs','LineReminder.gs','LineWebhook.gs']){
     const text=fs.readFileSync(path.join(root,'apps-script',file),'utf8');
     assert.doesNotMatch(text,/GmailApp|MailApp|sendEmail|customerEmail|STORE_EMAIL/,file);
   }

@@ -1,6 +1,8 @@
-// 預約前一天的 LINE 提醒（2026-12-09 起）。
-// 每天固定時間檢查「明天」（台北時間）的預約，只提醒狀態為「已確認」的顧客。
-// 只傳給顧客，不傳給店家；同一筆預約、同一天只會送一次。
+// 預約前一天的 LINE 提醒（2026-12-09 起；2026-12-21 加上按鈕與員工提醒）。
+// 每天固定時間檢查「明天」（台北時間）的「已確認」預約：
+//   顧客：收到附「確認會前往／無法前往」按鈕的提醒，按下後會記在預約上，並通知員工（LineWebhook.gs）。
+//   員工（店家收件人）：收到明天每一筆預約的提醒，長按那則訊息「回覆」就能傳話給該顧客。
+// 同一筆預約、同一天、同一個收件人只會送一次。
 // 第一次使用：在 Apps Script 編輯器手動執行一次 setupLineReminderTrigger()。
 const LINE_REMINDER_HOUR = 10; // 台北時間每天 10 點送出隔天的提醒
 const STUDIO_ADDRESS = '基隆市中正區義一路 56 號 2 樓';
@@ -43,13 +45,59 @@ function lineReminderRun_(dryRun) {
     if (!to) { skipped++; console.log(JSON.stringify({ event:'line_reminder_no_line', bookingId:b.id, date })); return; }
     const text = lineReminderText_(b);
     if (dryRun) { console.log(`[測試] ${b.customerName || '未命名'} ${b.preferredTime || ''}\n${text}`); return; }
-    if (lineNotice_(`sent:${b.id}:reminder:${date}`, 'line-customer', to, text, token)) sent++;
+    if (lineNotice_(`sent:${b.id}:reminder:${date}`, 'line-customer', to, lineReminderMessage_(b), token)) sent++;
   });
-  console.log(JSON.stringify({ event:'line_reminder_result', date, confirmed:bookings.length, sent, skipped, dryRun:Boolean(dryRun) }));
-  return { sent, skipped };
+  const staffSent = lineStaffReminderRun_(bookings, date, token, dryRun);
+  console.log(JSON.stringify({ event:'line_reminder_result', date, confirmed:bookings.length, sent, skipped, staffSent, dryRun:Boolean(dryRun) }));
+  return { sent, skipped, staffSent };
+}
+
+// 員工提醒：每筆預約一則文字訊息，一次推播最多 5 則（LINE 以「一次推播」計算則數）。
+function lineStaffReminderRun_(bookings, date, token, dryRun) {
+  const rows = bookings.slice().sort((a, b) => String(a.preferredTime || '').localeCompare(String(b.preferredTime || '')));
+  if (!rows.length) return 0;
+  if (dryRun) { rows.forEach(b => console.log(`[測試・員工] ${lineStaffReminderText_(b)}`)); return 0; }
+  let sent = 0;
+  for (let i = 0; i < rows.length; i += 5) {
+    const chunk = rows.slice(i, i + 5);
+    const key = `sent:staff-reminder:${date}:${chunk.map(b => b.id).join(',')}`;
+    if (lineNotifyStore_(key, chunk.map(b => ({ type:'text', text:lineStaffReminderText_(b) })), token, chunk.map(lineRelayFor_))) sent++;
+  }
+  return sent;
+}
+
+function lineStaffReminderText_(b) {
+  const hasLine = Boolean(lineCustomerUserId_(b));
+  return `明天的預約\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n${hasLine ? `顧客已收到提醒，回覆後會再通知你。\n${LINE_RELAY_HINT}` : '這位顧客沒有綁定 LINE，收不到提醒，請直接聯絡。'}`;
+}
+
+function lineReminderMessage_(b) {
+  const text = lineReminderText_(b);
+  return {
+    type:'flex',
+    altText:`提醒你明天 ${b.preferredTime || ''} 的預約`.trim(),
+    contents:{
+      type:'bubble',
+      body:{ type:'box', layout:'vertical', spacing:'md', contents:[
+        { type:'text', text:'77waxing', weight:'bold', size:'xl' },
+        { type:'text', text, wrap:true, size:'md' },
+      ] },
+      footer:{ type:'box', layout:'vertical', spacing:'sm', contents:[
+        lineReminderButton_(b, 'yes', '確認會前往', 'primary'),
+        lineReminderButton_(b, 'no', '無法前往', 'secondary'),
+      ] },
+    },
+  };
+}
+
+function lineReminderButton_(b, answer, label, style) {
+  return {
+    type:'button', style, height:'md', color:style === 'primary' ? '#06C755' : '#E5E5EA',
+    action:{ type:'postback', label, displayText:label, data:`a=reminder&r=${answer}&b=${encodeURIComponent(b.id)}` },
+  };
 }
 
 function lineReminderText_(b) {
   const name = String(b.customerName || '').trim() || '你';
-  return `${name} 您好，提醒你明天的預約 ♡\n\n${lineBookingLines_(b)}\n地點：${STUDIO_ADDRESS}\n\n施作前注意事項：${WEBSITE_URL}services/\n\n如果臨時有狀況，直接在這裡回覆訊息就可以了。明天見！`;
+  return `${name} 您好，提醒你明天的預約 ♡\n\n${lineBookingLines_(b)}\n地點：${STUDIO_ADDRESS}\n\n施作前注意事項：${WEBSITE_URL}services/\n\n請按下方按鈕告訴我們明天會不會到，臨時有狀況也可以直接在這裡留言。`;
 }
