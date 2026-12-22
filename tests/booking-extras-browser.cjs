@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const store=fs.readFileSync(path.join(root,'assets/service-catalog-store.js'),'utf8');
-const catalogCtx=vm.createContext({});vm.runInContext(store.slice(store.indexOf('const serviceItem ='),store.indexOf('function ',store.indexOf('export const DEFAULT_CATALOG'))).replace('export const DEFAULT_CATALOG','globalThis.catalog'),catalogCtx);
+const catalogCtx=vm.createContext({});vm.runInContext(store.slice(store.indexOf('const serviceItem ='),store.indexOf('function ',store.indexOf('export const DEFAULT_CATALOG'))).replace('export const DEFAULT_CATALOG','globalThis.catalog').replace(/export\s*$/,''),catalogCtx);
 const catalog=JSON.parse(JSON.stringify(catalogCtx.catalog));
 // 惡意的加購名稱：確認第一步的加購清單會跳脫 HTML。
 {const skinAddons=catalog.find(c=>c.key==='skin').groups.find(g=>g.kind==='addon');skinAddons.items.push({...skinAddons.items[0],id:'fixture-xss',name:'<img src=x onerror=alert(1)>',priceLabel:'<b>價格</b>'});}
@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
     res.setHeader('Content-Type','text/html');res.end('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/assets/pages.css"><link rel="stylesheet" href="/assets/catalog.css"><main id="app"></main><script type="module" src="/assets/catalog-dynamic.js"></script>');return;
   }
   if(route==='/assets/service-catalog-store.js'){
-    res.setHeader('Content-Type','text/javascript');res.end(`export const loadCatalog=async()=>${JSON.stringify(catalog)};export const publicCatalog=x=>x;export const watchCatalog=async()=>{};`);return;
+    res.setHeader('Content-Type','text/javascript');res.end(`export const loadCatalog=async()=>${JSON.stringify(catalog)};export const normalizeDurationMinutes=v=>Number.isFinite(Number(v))&&v!==null&&v!==""?Number(v):90;export const publicCatalog=x=>x;export const watchCatalog=async()=>{};`);return;
   }
   if(route==='/assets/public-firebase.js'){
     res.setHeader('Content-Type','text/javascript');res.end('export const getPublicFirebase=()=>({app:{},auth:{currentUser:{uid:"mock-member"}},db:{}})');return;
@@ -93,31 +93,73 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('[data-female-health]').isHidden(),true,'health questions stay hidden until 生理女 is picked');
     await page.locator('[name="gender"]').selectOption('female');
     assert.equal(await page.locator('[data-female-health]').isVisible(),true);
-    await page.locator('[name="transferLast5"]').pressSequentially('12a345678');
-    assert.equal(await page.locator('[name="transferLast5"]').inputValue(),'12345','only five digits are kept');
-    await page.locator('[name="transferLast5"]').fill('123');await page.locator('[data-step="3"] [data-next]').click();
-    assert.match(alerts.pop()||'',/後五碼/);
-    await page.locator('[name="transferLast5"]').fill('12345');await page.locator('[data-step="3"] [data-next]').click();
-    assert.match(alerts.pop()||'',/懷孕/,'female customers must answer the pregnancy and period questions');
-    await page.locator('[name="pregnancy"]').selectOption('no');await page.locator('[name="periodOnDay"]').selectOption('maybe');await page.locator('[name="lastPeriod"]').fill('2026-11-20');
+    assert.equal(await page.locator('[name="transferLast5"]').count(),0,'transfer digits are no longer asked');
+    assert.equal(await page.locator('[name="periodOnDay"]').count(),0);
+    assert.equal(await page.locator('[data-last-period]').isHidden(),true,'period date is only for female intimate-area services');
+    const next3=page.locator('[data-step="3"] [data-next]');
+    await next3.click();assert.match(alerts.pop()||'',/懷孕/);
+    await page.locator('[name="pregnancy"]').selectOption('yes');await next3.click();
+    assert.match(alerts.pop()||'',/懷孕週數/,'pregnant customers must give the weeks');
+    await page.locator('[name="pregnancyWeeks"]').fill('43');await next3.click();assert.match(alerts.pop()||'',/懷孕週數/);
+    await page.locator('[name="pregnancyWeeks"]').fill('39');assert.equal(await page.locator('[data-weeks-hint]').isVisible(),true);
+    await page.locator('[name="pregnancyWeeks"]').fill('12');assert.equal(await page.locator('[data-weeks-hint]').isHidden(),true);
     if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step3.png',fullPage:true});
     await page.locator('[data-step="3"] [data-next]').click();
     const summary=await page.locator('.summary').innerText();
-    for(const text of ['12345','沒有懷孕','可能會','2026-11-20'])assert.match(summary,new RegExp(text));
+    for(const text of ['懷孕中','12 週'])assert.match(summary,new RegExp(text));
     const rules=await page.locator('[data-deposit-rules]').innerText();for(const text of [/NT\$1000/,/多退少補/,/6 小時/,/晚上 10 點後才預約隔天的，請在 1 小時內/,/自動取消/,/都可以退/])assert.match(rules,text);
     if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step4.png',fullPage:true});
     await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
     const booking=await page.evaluate(()=>window.testWrites.find(row=>row.ref.collection==='bookings').data);
     assert.equal(booking.preferredDate,'2026-12-10');assert.equal(booking.preferredTime,'10:30');assert.equal(booking.durationMinutes,total);
     assert.match(booking.serviceName,/^女性熱蠟｜全腿 \+ 全手、肌膚管理｜/);assert.match(booking.note,/\[加購項目\] 頭刮肩頸加強/);
-    assert.equal(booking.transferLast5,'12345');assert.equal(booking.customerPregnancy,'no');assert.equal(booking.customerPeriodOnDay,'maybe');assert.equal(booking.customerLastPeriodDate,'2026-11-20');
+    assert.equal(booking.customerPregnancy,'yes');assert.equal(booking.customerLastPeriodDate,null);assert.match(booking.note,/\[懷孕週數\] 12 週$/);
+    for(const key of ['transferLast5','customerPeriodOnDay'])assert.equal(key in booking,false);
     assert.match(await page.locator('[data-success-duration]').textContent(),/施作約 \d+ 分鐘/);
     await page.setViewportSize({width:390,height:844});await page.goto(origin+'/booking/');await items.nth(0).click();await page.locator('.care-close').click();
     await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time="10:30"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
     await page.locator('[name="gender"]').selectOption('female');
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('[data-step="3"] *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.tagName+'.'+e.className)),[],'contact step fits a phone screen');
     if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/mobile.png',fullPage:true});
+    // 女性私密處：注意事項關閉後出現例假動畫；預約日在例假前後 5 天內要特別提醒。
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:844});await page.goto(origin+'/booking/');
+      await page.locator('[data-booking-item="women-private"]').click();
+      assert.equal(await page.locator('.period-dialog[open]').count(),0,'care reminder comes first');
+      await page.locator('.care-close').click();
+      const period=page.locator('.period-dialog[open]');await period.waitFor();
+      assert.deepEqual(await period.locator('.period-day.risk span').allTextContents(),Array.from({length:11},(_,i)=>String(i+1)));
+      assert.equal(await period.locator('.period-day.start span').textContent(),'6');assert.match(await period.innerText(),/棉條/);
+      assert.equal(await period.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+      if(process.env.SHOT_DIR){for(const [i,ms] of [500,700,900,1600].entries()){await page.waitForTimeout(ms);await page.screenshot({path:process.env.SHOT_DIR+'/guide-'+width+'-'+i+'.png'});}}
+      await period.locator('.period-actions button').click();assert.equal(await page.locator('.period-dialog[open]').count(),0);
+      await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-anchor-date="2026-12-15"]').click();
+      await page.locator('[data-slot-time="10:30"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
+      for(const [name,value] of [['name','功能測試'],['phone','0900000000'],['birthday','2001-07-28']])await page.locator('[name="'+name+'"]').fill(value);
+      await page.locator('[name="ok"]').check();await page.locator('[name="gender"]').selectOption('female');await page.locator('[name="pregnancy"]').selectOption('no');
+      const next=page.locator('[data-step="3"] [data-next]');alerts.length=0;
+      await next.click();assert.match(alerts.pop()||'',/上次例假日期/,'intimate-area bookings need the last period date');
+      await page.locator('[name="lastPeriod"]').fill('2026-12-11');await next.click();assert.match(alerts.pop()||'',/不能晚於今天/);
+      await page.locator('[name="lastPeriod"]').fill('2026-12-09');await next.click();
+      // 12/9 + 5 = 12/14，12/15 不在範圍內。
+      assert.equal(await period.count(),0);assert.equal(await page.locator('[data-step="4"].on').count(),1);await page.locator('[data-step="4"] [data-prev]').click();
+      await page.locator('[name="lastPeriod"]').fill('2026-12-10');
+      assert.match(await page.locator('[data-period-hint]').textContent(),/12\/5–12\/15 是高風險期，你預約的 12\/15 在這幾天內/);
+      if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/form-'+width+'.png',fullPage:true});
+      await next.click();await period.waitFor();assert.equal(await period.locator('.period-day.booked span').textContent(),'12/15');
+      if(process.env.SHOT_DIR){await page.waitForTimeout(4200);await page.screenshot({path:process.env.SHOT_DIR+'/warning-'+width+'.png'});}
+      await page.locator('.period-close').click();assert.equal(await page.locator('[data-step="3"].on').count(),1,'closing the warning does not continue');
+      await next.click();await period.locator('[data-period-change]').click();await page.locator('[data-step="2"].on').waitFor();
+      await page.locator('[data-slot-time="10:30"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
+      await next.click();await period.locator('[data-period-keep]').click();await page.locator('[data-step="4"].on').waitFor();
+      assert.match(await page.locator('.summary').innerText(),/會使用棉條/);
+      // 勾選目前沒有例假：不再提醒，備註寫明。
+      if(width===390){await page.locator('[data-step="4"] [data-prev]').click();await page.locator('[name="noPeriod"]').check();await next.click();assert.match(await page.locator('.summary').innerText(),/目前沒有例假/);}
+      await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
+      const saved=await page.evaluate(()=>window.testWrites.find(row=>row.ref.collection==='bookings').data);
+      assert.equal(saved.customerLastPeriodDate,width===390?null:'2026-12-10');assert.match(saved.note,width===390?/\[例假\] 目前沒有例假$/:/\[例假提醒\].*棉條$/);
+    }
     assert.deepEqual(errors,[]);
-    console.log('PASS: booking total duration, female pregnancy/period questions and transfer last-5 digits at 1440/390px. Firebase mocked; no real bookings.');
+    console.log('PASS: booking total duration, pregnancy weeks, last period date, risk warning and animated guide at 1440/390px. Firebase mocked; no real bookings.');
   } finally { await browser.close(); server.close(); }
 })().catch(error=>{console.error(error);process.exit(1);});

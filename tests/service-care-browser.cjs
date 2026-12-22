@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const store=fs.readFileSync(path.join(root,'assets/service-catalog-store.js'),'utf8');
-const catalogCtx=vm.createContext({});vm.runInContext(store.slice(store.indexOf('const serviceItem ='),store.indexOf('function ',store.indexOf('export const DEFAULT_CATALOG'))).replace('export const DEFAULT_CATALOG','globalThis.catalog'),catalogCtx);
+const catalogCtx=vm.createContext({});vm.runInContext(store.slice(store.indexOf('const serviceItem ='),store.indexOf('function ',store.indexOf('export const DEFAULT_CATALOG'))).replace('export const DEFAULT_CATALOG','globalThis.catalog').replace(/export\s*$/,''),catalogCtx);
 const catalog=JSON.parse(JSON.stringify(catalogCtx.catalog));
 async function assertFrozenHeading(page) {
   const dialog=page.locator('dialog[open]');
@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{
     res.setHeader('Content-Type','text/html');res.end('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/assets/pages.css"><link rel="stylesheet" href="/assets/catalog.css"><main id="app"></main><script type="module" src="/assets/catalog-dynamic.js"></script>');return;
   }
   if(route==='/assets/service-catalog-store.js'){
-    res.setHeader('Content-Type','text/javascript');res.end(`export const loadCatalog=async()=>${JSON.stringify(catalog)};export const publicCatalog=x=>x;export const watchCatalog=async()=>{};`);return;
+    res.setHeader('Content-Type','text/javascript');res.end(`export const loadCatalog=async()=>${JSON.stringify(catalog)};export const normalizeDurationMinutes=v=>Number.isFinite(Number(v))&&v!==null&&v!==""?Number(v):90;export const publicCatalog=x=>x;export const watchCatalog=async()=>{};`);return;
   }
   if(route==='/assets/public-firebase.js'){
     res.setHeader('Content-Type','text/javascript');res.end('export const getPublicFirebase=()=>({app:{},auth:{currentUser:{uid:"mock-member"}},db:{}})');return;
@@ -52,8 +52,8 @@ const server=http.createServer((req,res)=>{
     await page.goto(origin+'/booking/');await page.locator('[data-booking-item="women-private"]').click();
     assert.equal(await page.locator('dialog[open]').count(),1);assert.match(await page.locator('dialog').innerText(),/0.5 公分/);assert.equal(await page.locator('dialog details').first().getAttribute('open'),'');assert.equal(await page.locator('dialog details').nth(1).getAttribute('open'),null);
     await assertFrozenHeading(page);
-    await page.getByRole('button',{name:'關閉提醒，繼續預約'}).click();await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time="10:00"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
-    for(const [name,value] of [['name','功能測試'],['phone','0900000000'],['birthday','2001-07-28'],['transferLast5','12345']])await page.locator(`[name="${name}"]`).fill(value);
+    await page.getByRole('button',{name:'關閉提醒，繼續預約'}).click();await page.getByRole('button',{name:'知道了，繼續預約'}).click();await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time="10:00"]').first().click();await page.locator('[data-step="2"] [data-next]').click();
+    for(const [name,value] of [['name','功能測試'],['phone','0900000000'],['birthday','2001-07-28']])await page.locator(`[name="${name}"]`).fill(value);
     await page.locator('[name="gender"]').selectOption('male');await page.locator('[name="ok"]').check();await page.locator('[data-step="3"] [data-next]').click();assert.match(await page.locator('[data-care-confirmation]').textContent(),/0.5 公分/);await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();assert.match(await page.locator('.success .care-reminder').textContent(),/0.5 公分/);assert.equal(await page.evaluate(()=>window.testWrites.filter(row=>row.ref.collection==='bookings').length),1);
     await page.goto('about:blank');await page.goto(origin+'/booking/#category=bust&item='+encodeURIComponent('基礎美胸'));await page.locator('dialog[open]').waitFor();assert.match(await page.locator('dialog').innerText(),/隆乳/);assert.doesNotMatch(await page.locator('dialog').innerText(),/0.5 公分/);assert.match(await page.locator('[data-booking-prefill-note]').textContent(),/基礎美胸/);await page.locator('.care-close').click();await page.locator('[data-booking-category="men"]').click();assert.equal(await page.locator('[data-booking-care] .care-reminder').count(),1,'switching category keeps earlier picks');await page.locator('[data-booking-item="men-private"]').click();assert.match(await page.locator('dialog').innerText(),/熱蠟除毛/);
     await page.goto(origin+'/77-waxing-site/services/skin-care/');await page.locator('[data-service-item-id="skin-massage-basic"] .service-care-trigger').click();assert.equal(await page.locator('dialog .care-guide').count(),2);assert.match(await page.locator('dialog').innerText(),/請勿空腹或過飽/);

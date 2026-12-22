@@ -166,7 +166,13 @@ function editor(s) {
   assert.match(rows.innerHTML, /&lt;img/);
   render.renderAdminRows(adminRoot, [{ id: 'B', customerName: 'x', customerGender: 'female', transferLast5: attack, customerPregnancy: 'yes', customerPeriodOnDay: 'maybe', customerLastPeriodDate: '2026-11-20', status: 'pending_confirmation' }]);
   assert.doesNotMatch(rows.innerHTML, /<img/);
-  assert.match(rows.innerHTML, /懷孕：懷孕中/); assert.match(rows.innerHTML, /當天生理期：可能會/); assert.match(rows.innerHTML, /上次生理期 2026-11-20/);
+  assert.match(rows.innerHTML, /懷孕：懷孕中/); assert.match(rows.innerHTML, /當天生理期：可能會/); assert.match(rows.innerHTML, /上次例假 2026-11-20/); assert.doesNotMatch(rows.innerHTML, /高風險/);
+  const risk = fields => { render.renderAdminRows(adminRoot, [{ id: 'R', customerName: 'z', customerGender: 'female', status: 'pending_confirmation', customerLastPeriodDate: '2099-11-28', ...fields }]); return rows.innerHTML; };
+  for (const date of ['2099-11-23', '2099-11-28', '2099-12-03']) assert.match(risk({ preferredDate: date }), /例假高風險期/);
+  for (const date of ['2099-11-22', '2099-12-04']) assert.doesNotMatch(risk({ preferredDate: date }), /高風險/);
+  assert.match(risk({ preferredDate: '2099-12-01', note: '[懷孕週數] 12 週\n[例假提醒] 預約日在例假前後 5 天內，顧客表示會使用棉條' }), /例假高風險期（會用棉條）/);
+  assert.match(risk({ customerPregnancy: 'yes', customerLastPeriodDate: null, note: '[懷孕週數] 12 週' }), /懷孕中（預約時 12 週）/);
+  assert.doesNotMatch(rows.innerHTML, /後五碼/, 'New bookings have no transfer digits');
   render.renderAdminRows(adminRoot, [{ id: 'C', customerName: 'y', customerGender: 'male', note: '[匯款後五碼] 54321\n[懷孕] 沒有懷孕', status: 'pending_confirmation' }]);
   assert.match(rows.innerHTML, /後五碼 54321/, 'Bookings saved before the rules update keep the digits in the note');
   assert.match(rows.innerHTML, /懷孕：沒有懷孕/);
