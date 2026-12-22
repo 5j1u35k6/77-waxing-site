@@ -2,10 +2,13 @@
 // 每天固定時間檢查「明天」（台北時間）的「已確認」預約：
 //   顧客：收到附「確認會前往／無法前往」按鈕的提醒，按下後會記在預約上，並通知員工（LineWebhook.gs）。
 //   員工（店家收件人）：收到明天每一筆預約的提醒，長按那則訊息「回覆」就能傳話給該顧客。
-// 同一筆預約、同一天、同一個收件人只會送一次。
-// 第一次使用：在 Apps Script 編輯器手動執行一次 setupLineReminderTrigger()。
+// 前一天 10 點以後才確認的預約（例如當天預約）：開始前 1 小時送同樣的按鈕卡片（arno 2026-12-22）。
+// 同一筆預約只會送一次提醒卡片。
+// 第一次使用（或更新後）：在 Apps Script 編輯器手動執行一次 setupLineReminderTrigger()。
 const LINE_REMINDER_HOUR = 10; // 台北時間每天 10 點送出隔天的提醒
 const STUDIO_ADDRESS = '基隆市中正區義一路 56 號 2 樓';
+const LINE_SOON_REMINDER_MINUTES = 60;   // 開始前多久送
+const LINE_SOON_CHECK_MINUTES = 10;      // 多久檢查一次
 
 function sendTomorrowLineReminders() {
   return lineReminderRun_(false);
@@ -26,7 +29,32 @@ function setupLineReminderTrigger() {
     .atHour(LINE_REMINDER_HOUR)
     .inTimezone('Asia/Taipei')
     .create();
-  console.log(`已設定：每天台北時間 ${LINE_REMINDER_HOUR} 點送出隔天預約的 LINE 提醒`);
+  ScriptApp.getProjectTriggers()
+    .filter(trigger => trigger.getHandlerFunction() === 'sendSoonLineReminders')
+    .forEach(trigger => ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger('sendSoonLineReminders').timeBased().everyMinutes(LINE_SOON_CHECK_MINUTES).create();
+  console.log(`已設定：每天台北時間 ${LINE_REMINDER_HOUR} 點送出隔天預約的 LINE 提醒；沒收到前一天提醒的預約，開始前 ${LINE_SOON_REMINDER_MINUTES} 分鐘提醒`);
+}
+
+// 前一天沒提醒到的已確認預約（例如當天才預約），開始前 1 小時送卡片。
+function sendSoonLineReminders() {
+  const token = String(PropertiesService.getScriptProperties().getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
+  if (!token) return { sent:0 };
+  const now = Date.now();
+  const date = Utilities.formatDate(new Date(now), 'Asia/Taipei', 'yyyy-MM-dd');
+  let sent = 0;
+  identityAdminQuery_('bookings', 'preferredDate', date)
+    .filter(b => String(b.status || '') === 'confirmed')
+    .forEach(b => {
+      const start = lineAppointmentStartMs_(b.preferredDate, b.preferredTime);
+      if (!start || start <= now || start - now > (LINE_SOON_REMINDER_MINUTES + 5) * 60000) return;
+      const to = lineCustomerUserId_(b);
+      if (!to) return;
+      // 跟前一天提醒用同一個去重 key：前一天送過就不會再送。
+      if (lineNotice_(`sent:${b.id}:reminder:${b.preferredDate}`, 'line-customer', to, lineReminderMessage_(b, true), token)) sent++;
+    });
+  if (sent) console.log(JSON.stringify({ event:'line_soon_reminder_result', date, sent }));
+  return { sent };
 }
 
 function lineReminderRun_(dryRun) {
@@ -71,11 +99,11 @@ function lineStaffReminderText_(b) {
   return `明天的預約\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n${hasLine ? `顧客已收到提醒，回覆後會再通知你。\n${LINE_RELAY_HINT}` : '這位顧客沒有綁定 LINE，收不到提醒，請直接聯絡。'}`;
 }
 
-function lineReminderMessage_(b) {
-  const text = lineReminderText_(b);
+function lineReminderMessage_(b, today) {
+  const text = lineReminderText_(b, today);
   return {
     type:'flex',
-    altText:`提醒你明天 ${b.preferredTime || ''} 的預約`.trim(),
+    altText:`提醒你${today ? '今天' : '明天'} ${b.preferredTime || ''} 的預約`.trim(),
     contents:{
       type:'bubble',
       body:{ type:'box', layout:'vertical', spacing:'md', contents:[
@@ -97,7 +125,7 @@ function lineReminderButton_(b, answer, label, style) {
   };
 }
 
-function lineReminderText_(b) {
+function lineReminderText_(b, today) {
   const name = String(b.customerName || '').trim() || '你';
-  return `${name} 您好，提醒你明天的預約 ♡\n\n${lineBookingLines_(b)}\n地點：${STUDIO_ADDRESS}\n\n施作前注意事項：${WEBSITE_URL}services/\n\n請按下方按鈕告訴我們明天會不會到，臨時有狀況也可以直接在這裡留言。`;
+  return `${name} 您好，提醒你${today ? '今天' : '明天'}的預約 ♡\n\n${lineBookingLines_(b)}\n地點：${STUDIO_ADDRESS}\n\n施作前注意事項：${WEBSITE_URL}services/\n\n請按下方按鈕告訴我們${today ? '會不會準時到' : '明天會不會到'}，臨時有狀況也可以直接在這裡留言。`;
 }
