@@ -205,4 +205,15 @@ test('接單 re-checks promotions like the shop admin',()=>{
   shopTap(r,'a=shop&do=confirm&o=o1');
   assert.equal(r.docs.get('shopOrders/o1').status,'pending'); assert.match(r.replies()[0].messages[0].text,/促銷內容已變更/);
 });
+test('storeInfo is labelled by delivery method in store card and customer texts',()=>{
+  const r=runtime();
+  const pickup={...order,id:'o1',storeInfo:'2026/12/24（四）14:00'};
+  assert.match(r.c.lineShopDetailText_(pickup),/取貨時間：2026\/12\/24（四）14:00/);
+  assert.doesNotMatch(r.c.lineShopDetailText_(pickup),/門市/);
+  assert.match(r.c.lineShopCustomerText_(pickup,{}),/取貨時間：2026\/12\/24/);
+  assert.match(r.c.lineShopCustomerText_({...pickup,status:'ready'},{}),/取貨時間：2026\/12\/24/);
+  assert.match(r.c.lineShopDetailText_({...order,deliveryMethod:'home',storeInfo:'台北市'}),/地址：台北市/);
+  assert.match(r.c.lineShopDetailText_({...order,deliveryMethod:'7-11',storeInfo:'基隆門市'}),/門市：基隆門市/);
+  assert.doesNotMatch(r.c.lineShopDetailText_({...order,storeInfo:''}),/取貨時間/);
+});
 if(failures) process.exitCode=1;
