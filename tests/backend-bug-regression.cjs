@@ -13,11 +13,12 @@ function runtime() {
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
     LockService:{getScriptLock:()=>({tryLock(){if(locked)return false;locked=true;return true},releaseLock(){locked=false}})},
     Utilities:{getUuid:()=>Math.random().toString(36),formatDate:(d)=>new Date(d.getTime()+8*3600000).toISOString().slice(5,16).replace('T',' ')},
-    UrlFetchApp:{fetch:(url,options)=>{const body=JSON.parse(options.payload);pushes.push({to:body.to,text:body.messages[0].text,messages:body.messages});return {getResponseCode:()=>c.__pushCode||200,getContentText:()=>''};}}
+    UrlFetchApp:{fetch:(url,options)=>{const body=JSON.parse(options.payload);pushes.push({to:body.to,text:body.messages[0].text||body.messages[0].altText||'',messages:body.messages});return {getResponseCode:()=>c.__pushCode||200,getContentText:()=>''};}}
   });
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/Code.gs'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/LineNotify.gs'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/LineWebhook.gs'),'utf8'),c);
+  vm.runInContext(fs.readFileSync(path.join(root,'apps-script/LineStoreActions.gs'),'utf8'),c);
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/DepositTimeout.gs'),'utf8'),c);
   c.json_ = x=>x; c.identityAdminGetDoc_=()=>null;
   return {c,props,pushes};
@@ -51,13 +52,13 @@ test('linked member keeps birthday and LINE metadata',()=>{
   assert.deepEqual(Array.from(saved.linkedProviders),['google','line']); assert.equal(deleted,true);
 });
 test('Apps Script has no email sending left',()=>{
-  for(const file of ['Code.gs','LineNotify.gs','LineReminder.gs','LineWebhook.gs']){
+  for(const file of ['Code.gs','LineNotify.gs','LineReminder.gs','LineWebhook.gs','LineStoreActions.gs']){
     const text=fs.readFileSync(path.join(root,'apps-script',file),'utf8');
     assert.doesNotMatch(text,/GmailApp|MailApp|sendEmail|customerEmail|STORE_EMAIL/,file);
   }
 });
 test('new booking notifies store and customer on LINE; later steps notify only the customer',()=>{
-  const {c,pushes}=runtime(); c.fetchDocs_=()=>[booking,{}];
+  const {c,pushes}=runtime(); c.fetchDocs_=()=>[{...booking},{}];
   c.handleBookingPost_({bookingId:'b1',idToken:'test'});
   assert.deepEqual(pushes.map(p=>p.to).sort(),[STORE,CUSTOMER].sort());
   for(const status of ['pending_payment','confirmed']){
@@ -144,7 +145,7 @@ test('confirmed no-deposit message stays explicit',()=>{
   assert.match(runtime().c.lineCustomerText_({...booking,status:'confirmed',depositRequired:false},{}),/不需要付定金/);
 });
 test('repeated booking dispatch does not push the same recipient twice',()=>{
-  const {c,pushes}=runtime(); c.fetchDocs_=()=>[booking,{}];
+  const {c,pushes}=runtime(); c.fetchDocs_=()=>[{...booking},{}];
   c.handleBookingPost_({bookingId:'dup',idToken:'test'}); c.handleBookingPost_({bookingId:'dup',idToken:'test'});
   assert.equal(pushes.filter(p=>p.to===CUSTOMER).length,1); assert.equal(pushes.length,2);
 });

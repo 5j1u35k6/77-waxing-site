@@ -1,6 +1,6 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2026-12-21-line-reminder-buttons';
+const SCRIPT_VERSION = '2026-12-22-line-store-cards';
 const WEBSITE_URL = 'https://5j1u35k6.github.io/77-waxing-site/';
 const SHOP_URL = 'https://5j1u35k6.github.io/77select/';
 
@@ -61,6 +61,7 @@ function handleBookingPost_(payload) {
   ], idToken);
   const settings = settingsDoc || {};
   if (!booking) return json_({ ok:false, error:'booking_not_found', version:SCRIPT_VERSION });
+  booking.id = bookingId;
 
   const key = dispatchKey_(bookingId, booking.status, booking.depositAmount);
   const props = PropertiesService.getScriptProperties();
