@@ -49,11 +49,11 @@ test('Latest availability request wins and old slots cannot be selected while re
   assert.equal(cleared, 2);
 });
 
-function bookingTransaction(general = {}, manual = {}, locks = {}) {
+function bookingTransaction(general = {}, manual = {}, locks = {}, overrides = {}) {
   const writes = [], reads = [];
   const addDays = (date, count) => { const next = new Date(date + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + count); return next.toISOString().slice(0, 10); };
   const state = context(part('assets/booking-core.js', '      const writeBooking = async', '\n      const attempts = ') + ';this.writeBooking=writeBooking;', {
-    db: {}, user: { uid: 'fixture-member' }, name: '虛構測試', phone: { local: '0900000000', international: '+886900000000', country: { name: 'Taiwan', dial: '+886' } }, lineId: '', gender: 'male', birthday: '2000-01-02', note: '', compatibilityNote: '', firstVisit: true, bookingExtras: { transferLast5: '12345', customerPregnancy: 'no', customerPeriodOnDay: 'maybe', customerLastPeriodDate: null }, extrasNote: '[匯款後五碼] 12345\n[懷孕] 沒有懷孕',
+    db: {}, user: { uid: 'fixture-member' }, name: '虛構測試', phone: { local: '0900000000', international: '+886900000000', country: { name: 'Taiwan', dial: '+886' } }, lineId: '', gender: 'male', birthday: '2000-01-02', note: '', compatibilityNote: '', firstVisit: true, bookingExtras: { customerPregnancy: 'yes', customerLastPeriodDate: null }, extrasNote: '[懷孕] 懷孕中', healthNote: '[懷孕週數] 12 週', ...overrides,
     bookedServiceName: '熱蠟｜測試', selectedCategory: { name: '熱蠟' }, bookedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 }, selectedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 },
     bookedDate: '2026-10-27', selectedDate: '2026-10-27', bookedTime: '20:00', selectedTime: '20:00', lockTimes: ['20:00', '20:30', '21:00'], lockIds: ['d_2000', 'd_2030', 'd_2100'], lockRefs: ['2000', '2030', '2100'].map(id => ({ collection: 'availabilityLocks', id })), bookingRef: { collection: 'bookings', id: 'fixture' },
     doc: (_db, collection, id) => ({ collection, id }), serverTimestamp: () => 1, taipeiToday: () => '2026-10-26', addDays, sameDayTooSoon: (date, time) => date === '2026-10-26' && time < '21:00',
@@ -83,10 +83,12 @@ test('Booking transaction rechecks closure, manual overlap, date and opening-tim
   assert.equal(valid.reads.length, 5); assert.equal(valid.writes.length, 4);
   assert.equal(valid.writes[0].data.customerBirthday, '2000-01-02'); assert.equal(valid.writes[0].data.customerPhoneInternational, '+886900000000');
   const compatible = bookingTransaction(); await compatible.state.writeBooking(false); assert.equal('customerPhoneInternational' in compatible.writes[0].data, false);
-  assert.equal(valid.writes[0].data.transferLast5, '12345'); assert.equal(valid.writes[0].data.customerPeriodOnDay, 'maybe');
-  assert.equal('transferLast5' in compatible.writes[0].data, false); assert.match(compatible.writes[0].data.note, /\[匯款後五碼\] 12345/);
+  assert.equal(valid.writes[0].data.customerPregnancy, 'yes'); assert.equal(valid.writes[0].data.note, '[懷孕週數] 12 週');
+  const longNote = bookingTransaction({}, {}, {}, { note: '長'.repeat(1200) }); await longNote.state.writeBooking(true);
+  assert.equal(longNote.writes[0].data.note.length, 1000); assert.match(longNote.writes[0].data.note, /\n\[懷孕週數\] 12 週$/, 'A long customer note never drops the health answers');
+  assert.equal('customerPregnancy' in compatible.writes[0].data, false); assert.match(compatible.writes[0].data.note, /\[懷孕\] 懷孕中\n\[懷孕週數\] 12 週/);
   const oldRules = bookingTransaction(); await oldRules.state.writeBooking(true, false);
-  assert.equal(oldRules.writes[0].data.customerPhoneInternational, '+886900000000'); assert.equal('customerPregnancy' in oldRules.writes[0].data, false); assert.match(oldRules.writes[0].data.note, /\[懷孕\] 沒有懷孕/);
+  assert.equal(oldRules.writes[0].data.customerPhoneInternational, '+886900000000'); assert.equal('customerPregnancy' in oldRules.writes[0].data, false); assert.match(oldRules.writes[0].data.note, /\[懷孕\] 懷孕中/);
   assert.equal('customerEmail' in valid.writes[0].data, false, 'Bookings no longer collect Email');
 });
 

@@ -1,4 +1,4 @@
-// 預約的額外資料：女生的懷孕／生理期狀況與匯款帳號後五碼。
+// 預約的額外資料：女生的懷孕與例假狀況（舊預約另有匯款帳號後五碼、當天生理期）。
 // 前台送出、後台顯示共用同一份文字，避免兩邊用詞不同。
 
 import { formatTaipei } from "./deposit-rules.js?v=20261209-3";
@@ -10,15 +10,38 @@ const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&
 
 export const validTransferLast5 = (value) => /^\d{5}$/.test(String(value || ""));
 
-// 寫進 bookings 的欄位（男生只有後五碼）。
-export function bookingExtraFields({ gender, pregnancy, periodOnDay, lastPeriod, transferLast5 }) {
-  const fields = { transferLast5: transferLast5 || null };
-  if (gender === "female") {
-    fields.customerPregnancy = pregnancy;
-    fields.customerPeriodOnDay = periodOnDay;
-    fields.customerLastPeriodDate = lastPeriod || null;
-  }
-  return fields;
+// 例假高風險期：上次例假日（D）的前 5 天到後 5 天，共 11 天（店家 2026-12-22）。
+export const PERIOD_RISK_DAYS = 5;
+export const PREGNANCY_MAX_WEEKS = 42;
+
+const dayNumber = (value) => {
+  const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? Math.round(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86_400_000) : NaN;
+};
+export const shiftDate = (value, days) => new Date((dayNumber(value) + days) * 86_400_000).toISOString().slice(0, 10);
+export const inPeriodRisk = (lastPeriod, date) => Math.abs(dayNumber(date) - dayNumber(lastPeriod)) <= PERIOD_RISK_DAYS;
+
+// 女性私密處的主項目：要填上次例假日期，並顯示例假提醒。
+export function isFemalePrivateItem(category, item) {
+  const female = category?.key === "women" || /女/.test(String(category?.name || ""));
+  return female && /私密|比基尼|巴西式|VIO|Hollywood|Brazilian|Bikini/i.test(`${item?.name || ""} ${item?.description || ""}`);
+}
+
+export const validPregnancyWeeks = (value) => /^\d{1,2}$/.test(String(value || "")) && Number(value) >= 1 && Number(value) <= PREGNANCY_MAX_WEEKS;
+
+// 寫進 bookings 的欄位（男生沒有）。
+export function bookingExtraFields({ gender, pregnancy, lastPeriod }) {
+  if (gender !== "female") return {};
+  return { customerPregnancy: pregnancy, customerLastPeriodDate: lastPeriod || null };
+}
+
+// 沒有獨立欄位的資料固定寫進備註，不用更新 Firestore rules。
+export function bookingHealthNote({ pregnancyWeeks, noPeriod, tamponConfirmed }) {
+  const lines = [];
+  if (pregnancyWeeks) lines.push(`[懷孕週數] ${pregnancyWeeks} 週`);
+  if (noPeriod) lines.push("[例假] 目前沒有例假");
+  if (tamponConfirmed) lines.push("[例假提醒] 預約日在例假前後 5 天內，顧客表示會使用棉條");
+  return lines.join("\n");
 }
 
 // 線上 Firestore rules 還沒更新時，改把同樣的資料寫進備註，後台一樣讀得到。
@@ -39,6 +62,9 @@ export function readBookingExtras(row = {}) {
   return {
     transferLast5: row.transferLast5 || noteValue(note, "匯款後五碼"),
     pregnancy: PREGNANCY_TEXT[row.customerPregnancy] || noteValue(note, "懷孕"),
+    pregnancyWeeks: noteValue(note, "懷孕週數"),
+    noPeriod: noteValue(note, "例假") !== "",
+    tamponConfirmed: noteValue(note, "例假提醒") !== "",
     periodOnDay: PERIOD_TEXT[row.customerPeriodOnDay] || noteValue(note, "預約當天生理期"),
     lastPeriod: row.customerLastPeriodDate || noteValue(note, "最近一次生理期"),
   };
@@ -47,10 +73,14 @@ export function readBookingExtras(row = {}) {
 // 後台預約列表「服務」欄下方的小字。
 export function bookingExtrasMarkup(row) {
   const extras = readBookingExtras(row);
-  const chips = [`<span class="booking-extra-chip transfer">後五碼 ${esc(extras.transferLast5 || "未填")}</span>`];
-  if (extras.pregnancy) chips.push(`<span class="booking-extra-chip ${extras.pregnancy === PREGNANCY_TEXT.no ? "" : "warn"}">懷孕：${esc(extras.pregnancy)}</span>`);
+  const chips = [];
+  if (extras.transferLast5) chips.push(`<span class="booking-extra-chip transfer">後五碼 ${esc(extras.transferLast5)}</span>`);
+  if (extras.pregnancy) chips.push(`<span class="booking-extra-chip ${extras.pregnancy === PREGNANCY_TEXT.no ? "" : "warn"}">懷孕：${esc(extras.pregnancy)}${extras.pregnancyWeeks ? `（預約時 ${esc(extras.pregnancyWeeks)}）` : ""}</span>`);
   if (extras.periodOnDay) chips.push(`<span class="booking-extra-chip ${extras.periodOnDay === PERIOD_TEXT.no ? "" : "warn"}">當天生理期：${esc(extras.periodOnDay)}</span>`);
-  if (extras.lastPeriod) chips.push(`<span class="booking-extra-chip">上次生理期 ${esc(extras.lastPeriod)}</span>`);
+  if (extras.lastPeriod) chips.push(`<span class="booking-extra-chip">上次例假 ${esc(extras.lastPeriod)}</span>`);
+  if (extras.noPeriod) chips.push(`<span class="booking-extra-chip">目前沒有例假</span>`);
+  // 依目前的預約日計算，店家改期後會跟著更新。
+  if (inPeriodRisk(extras.lastPeriod, row.preferredDate)) chips.push(`<span class="booking-extra-chip warn">例假高風險期${extras.tamponConfirmed ? "（會用棉條）" : ""}</span>`);
   if (row.status === "pending_payment" && Number.isFinite(row.depositDueAtMs)) chips.push(`<span class="booking-extra-chip warn">定金期限 ${esc(formatTaipei(row.depositDueAtMs))}</span>`);
-  return `<div class="booking-extras">${chips.join("")}</div>`;
+  return chips.length ? `<div class="booking-extras">${chips.join("")}</div>` : "";
 }

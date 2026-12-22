@@ -3,9 +3,10 @@ import { collection, doc, getDocsFromServer, query, runTransaction, serverTimest
 import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, normalizeDurationMinutes, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
-import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261209-1';
+import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261222-1';
 import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261209-3";
-import { PERIOD_TEXT, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
+import { PREGNANCY_MAX_WEEKS, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, bookingHealthNote, inPeriodRisk, isFemalePrivateItem, shiftDate, PERIOD_RISK_DAYS, validPregnancyWeeks } from "./booking-extras.js?v=20261222-1";
+import { showPeriodGuide, showPeriodWarning } from "./period-care-ui.js?v=20261222-1";
 
 const REPO_BASE = "/77-waxing-site";
 const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
@@ -235,7 +236,7 @@ function bookingMarkup(catalog) {
   return `<div class="steps"><span class="on">1 服務</span><span>2 日期時段</span><span>3 資料</span><span>4 確認</span></div>
     <section class="step on" data-step="1"><h2>選擇服務項目</h2><p class="muted booking-multi-hint">可以選多個項目（不同分類也可以），施作時間會自動加總；再點一次即可取消。</p><p class="muted booking-prefill-note" data-booking-prefill-note hidden></p><div class="booking-service-picker"><aside class="booking-service-categories" aria-label="服務分類">${catalog.map((category, index) => `<button type="button" data-booking-category="${esc(category.key)}" class="${index === 0 ? "on" : ""}">${esc(category.name)}</button>`).join("")}</aside><div class="booking-service-items" data-booking-items></div></div><section class="booking-addon-panel" data-booking-addon-step hidden></section><div class="booking-service-note muted" data-booking-service-note></div><p class="booking-duration-total" data-booking-duration hidden></p><div class="actions"><button class="btn dark" type="button" data-next disabled>下一步</button></div></section>
     <section class="step" data-step="2"><h2>選擇日期與時段</h2><p class="muted">先在月曆上選日期，下方會列出那一天所有可預約的時段。</p><div class="flight-calendar"><div class="calbar"><button type="button" data-month-prev>←</button><b data-month-label></b><button type="button" data-month-next>→</button></div><div class="calweek">${"日一二三四五六".split("").map((weekday) => `<span>${weekday}</span>`).join("")}</div><div class="calgrid" data-calgrid></div></div><div class="slotlegend"><span><i class="free"></i>可選</span><span><i class="hold"></i>其他顧客預約中</span><span><i class="pick"></i>你的選擇</span></div><div class="booking-sync" data-booking-sync>正在確認可預約時段…</div><div class="dayrail" data-dayrail></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>下一步</button></div></section>
-    <section class="step" data-step="3"><h2>留下聯絡方式</h2><p class="muted">不用建立會員帳號，填寫資料後即可送出預約需求。</p><div class="fields booking-contact-fields"><label class="booking-contact-field booking-field-name">姓名<input name="name" autocomplete="name"></label><label class="booking-contact-field booking-field-gender">生理性別<select name="gender" required><option value="">請選擇</option><option value="female">生理女</option><option value="male">生理男</option></select></label><label class="booking-contact-field booking-field-phone phone-label">手機<div class="phone-composite"><select name="phoneCountry" aria-label="國際冠碼">${phoneCountryOptions()}</select><input name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]*" aria-describedby="phone-rule"></div><small class="phone-rule" id="phone-rule" data-phone-rule></small></label><label class="booking-contact-field booking-field-birthday">生日<input name="birthday" type="date" autocomplete="bday"><small data-roc-birthday>選擇日期後將以民國年顯示</small></label><label class="booking-contact-field booking-field-line">LINE ID<input name="line"></label><label class="booking-contact-field booking-field-first">第一次來店？<select name="first"><option value="yes">是</option><option value="no">曾經來過</option></select></label><label class="booking-contact-field booking-field-transfer">匯款帳號後五碼<input name="transferLast5" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-9]{5}" placeholder="例：12345"><small>付定金時用來核對是你的匯款</small></label></div><section class="booking-health-panel" data-female-health hidden><div class="booking-addon-head"><h3>女生施作前確認</h3><p>熱蠟施作前需要先了解，只提供 77 施作時參考。</p></div><div class="booking-health-fields"><label>目前是否懷孕<select name="pregnancy"><option value="">請選擇</option>${Object.entries(PREGNANCY_TEXT).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label>預約當天是否可能在生理期<select name="periodOnDay"><option value="">請選擇</option>${Object.entries(PERIOD_TEXT).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label>最近一次生理期開始日（選填）<input name="lastPeriod" type="date"></label></div></section><label class="full">備註<textarea name="note" rows="3"></textarea></label><p><label><input style="width:auto" type="checkbox" name="ok"> 同意 77美學工作室為處理本次預約使用我填寫的聯絡資料。</label></p><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>確認內容</button></div></section>
+    <section class="step" data-step="3"><h2>留下聯絡方式</h2><p class="muted">不用建立會員帳號，填寫資料後即可送出預約需求。</p><div class="fields booking-contact-fields"><label class="booking-contact-field booking-field-name">姓名<input name="name" autocomplete="name"></label><label class="booking-contact-field booking-field-gender">生理性別<select name="gender" required><option value="">請選擇</option><option value="female">生理女</option><option value="male">生理男</option></select></label><label class="booking-contact-field booking-field-phone phone-label">手機<div class="phone-composite"><select name="phoneCountry" aria-label="國際冠碼">${phoneCountryOptions()}</select><input name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]*" aria-describedby="phone-rule"></div><small class="phone-rule" id="phone-rule" data-phone-rule></small></label><label class="booking-contact-field booking-field-birthday">生日<input name="birthday" type="date" autocomplete="bday"><small data-roc-birthday>選擇日期後將以民國年顯示</small></label><label class="booking-contact-field booking-field-line">LINE ID<input name="line"></label><label class="booking-contact-field booking-field-first">第一次來店？<select name="first"><option value="yes">是</option><option value="no">曾經來過</option></select></label></div><section class="booking-health-panel" data-female-health hidden><div class="booking-addon-head"><h3>女生施作前確認</h3><p>施作前需要先了解，只提供 77 施作時參考。</p></div><div class="booking-health-fields"><label>目前是否懷孕<select name="pregnancy"><option value="">請選擇</option>${Object.entries(PREGNANCY_TEXT).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label data-pregnancy-weeks hidden>目前懷孕週數<input name="pregnancyWeeks" type="number" inputmode="numeric" min="1" max="${PREGNANCY_MAX_WEEKS}" step="1" placeholder="例：12"><small class="booking-health-hint warn" data-weeks-hint hidden></small></label><div class="booking-last-period" data-last-period hidden><label>上次例假日期（來的第一天）<input name="lastPeriod" type="date"></label><label class="booking-no-period"><input name="noPeriod" type="checkbox"> 目前沒有例假（例如停經、哺乳中）</label><small class="booking-health-hint" data-period-hint></small></div></div></section><label class="full">備註<textarea name="note" rows="3"></textarea></label><p><label><input style="width:auto" type="checkbox" name="ok"> 同意 77美學工作室為處理本次預約使用我填寫的聯絡資料。</label></p><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-next>確認內容</button></div></section>
     <section class="step" data-step="4"><h2>確認預約需求</h2><div class="summary"></div><div class="notice"><b>送出後先保留</b><p>成功送出後，對應時段會先變成「保留中」，等待 77 後台確認。</p></div><div class="notice booking-deposit-rules" data-deposit-rules><b>定金規則</b><ul>${DEPOSIT_RULES.map((rule) => `<li>${esc(rule)}</li>`).join("")}</ul></div><div class="actions"><button class="btn" type="button" data-prev>上一步</button><button class="btn dark" type="button" data-submit>送出預約需求</button></div></section>
     <section class="success"><h2>預約需求已建立</h2><p>預約需求已送出，該時段已暫時保留，等待 77 確認。</p><p class="booking-duration-total" data-success-duration hidden></p><p class="booking-delivery-note">77waxing 確認後會透過 LINE 官方帳號或電話與你聯絡；若想先詢問，也歡迎直接傳 LINE 給我們。</p><div class="btns" style="justify-content:center"><a class="btn" href="${B}/booking/">回到預約頁面</a></div></section>`;
 }
@@ -391,17 +392,44 @@ async function mount(root) {
 
   const genderSelect = root.querySelector('[name="gender"]');
   const healthPanel = root.querySelector("[data-female-health]");
-  const syncHealthPanel = () => { if (healthPanel) healthPanel.hidden = genderSelect?.value !== "female"; };
-  genderSelect?.addEventListener("change", syncHealthPanel);
-  syncHealthPanel();
-  const transferInput = root.querySelector('[name="transferLast5"]');
-  transferInput?.addEventListener("input", () => { const digits = transferInput.value.replace(/\D/g, "").slice(0, 5); if (transferInput.value !== digits) transferInput.value = digits; });
-  const readExtras = () => bookingExtraFields({
-    gender: root.querySelector('[name="gender"]').value,
-    pregnancy: root.querySelector('[name="pregnancy"]')?.value || "",
-    periodOnDay: root.querySelector('[name="periodOnDay"]')?.value || "",
-    lastPeriod: root.querySelector('[name="lastPeriod"]')?.value || "",
-    transferLast5: transferInput?.value.trim() || "",
+  const pregnancySelect = root.querySelector('[name="pregnancy"]');
+  const weeksInput = root.querySelector('[name="pregnancyWeeks"]');
+  const lastPeriodInput = root.querySelector('[name="lastPeriod"]');
+  const noPeriodInput = root.querySelector('[name="noPeriod"]');
+  // 顧客已確認「會使用棉條」的組合；改了日期或例假日就要重新確認。
+  let tamponConfirmedFor = "";
+  const needsPregnancyWeeks = () => genderSelect.value === "female" && pregnancySelect.value === "yes";
+  // 懷孕中不會有例假，只問週數。
+  const needsLastPeriod = () => genderSelect.value === "female" && pregnancySelect.value !== "yes" && picks.some((pick) => isFemalePrivateItem(pick.category, pick.item));
+  const lastPeriodValue = () => needsLastPeriod() && !noPeriodInput.checked ? lastPeriodInput.value : "";
+  const periodRiskKey = () => inPeriodRisk(lastPeriodValue(), selectedDate) ? `${lastPeriodValue()}|${selectedDate}` : "";
+  const syncHealthPanel = () => {
+    healthPanel.hidden = genderSelect.value !== "female";
+    root.querySelector("[data-pregnancy-weeks]").hidden = !needsPregnancyWeeks();
+    root.querySelector("[data-last-period]").hidden = !needsLastPeriod();
+    lastPeriodInput.max = taipeiToday();
+    lastPeriodInput.disabled = noPeriodInput.checked;
+    // 填的是現在的週數，提醒則以預約當天的週數判斷（39 週以上暫不安排熱蠟，見注意事項）。
+    const weeksHint = root.querySelector("[data-weeks-hint]");
+    const daysAhead = Math.max(0, Math.round((parseDate(selectedDate) - parseDate(taipeiToday())) / 86_400_000));
+    const weeksOnDay = validPregnancyWeeks(weeksInput.value) ? Number(weeksInput.value) + Math.floor(daysAhead / 7) : 0;
+    weeksHint.hidden = weeksOnDay < 39;
+    weeksHint.textContent = weeksOnDay < 39 ? "" : `預約當天約 ${weeksOnDay} 週。39 週以上暫不安排熱蠟除毛，請先用 LINE 跟 77 確認。`;
+    const hint = root.querySelector("[data-period-hint]");
+    const lastPeriod = lastPeriodValue();
+    const risky = Boolean(periodRiskKey());
+    hint.classList.toggle("warn", risky);
+    hint.textContent = lastPeriod ? `${shortDate(shiftDate(lastPeriod, -PERIOD_RISK_DAYS)).label}–${shortDate(shiftDate(lastPeriod, PERIOD_RISK_DAYS)).label} 是高風險期，${risky ? `你預約的 ${shortDate(selectedDate).label} 在這幾天內。` : "你預約的日期不在這幾天內。"}` : "例假前 5 天到後 5 天是高風險期，用來確認預約日是否需要避開。";
+  };
+  [genderSelect, pregnancySelect, weeksInput, lastPeriodInput, noPeriodInput].forEach((control) => {
+    control.addEventListener("change", syncHealthPanel);
+    control.addEventListener("input", syncHealthPanel);
+  });
+  const readExtras = () => bookingExtraFields({ gender: genderSelect.value, pregnancy: pregnancySelect.value, lastPeriod: lastPeriodValue() });
+  const readHealthNote = () => bookingHealthNote({
+    pregnancyWeeks: needsPregnancyWeeks() ? Number(weeksInput.value) : 0,
+    noPeriod: needsLastPeriod() && noPeriodInput.checked,
+    tamponConfirmed: Boolean(periodRiskKey()) && tamponConfirmedFor === periodRiskKey(),
   });
 
   const syncPrefillNote = () => {
@@ -460,6 +488,9 @@ async function mount(root) {
     });
   };
 
+  // 女性私密處：注意事項關閉後，再顯示例假要避開的日期。
+  const showItemCare = (category, item) => showServiceCare(category, item, { beforeOnly: true, onClose: isFemalePrivateItem(category, item) ? showPeriodGuide : null });
+
   const drawItems = () => {
     const target = root.querySelector("[data-booking-items]");
     const groups = selectedCategory.groups.filter((group) => group.kind !== "addon" && group.items.length);
@@ -491,7 +522,7 @@ async function mount(root) {
         nextButton.disabled = !selectedItem;
         if (prefillNote) { prefillNote.hidden = true; prefillNote.textContent = ""; }
         root.querySelector(`[data-booking-item="${CSS.escape(clicked.id)}"]`)?.focus({preventScroll:true});
-        if (adding) showServiceCare(selectedCategory, clicked, {beforeOnly:true});
+        if (adding) showItemCare(selectedCategory, clicked);
       };
     });
     drawCare();
@@ -512,6 +543,7 @@ async function mount(root) {
     root.querySelectorAll(".step").forEach((element) => element.classList.toggle("on", Number(element.dataset.step) === nextStep));
     root.querySelectorAll(".steps span").forEach((element, index) => element.classList.toggle("on", index === nextStep - 1));
     if (nextStep === 2 && selectedItem) refreshAvailability();
+    if (nextStep === 3) syncHealthPanel();
   };
 
   const drawCalendar = () => {
@@ -597,14 +629,30 @@ async function mount(root) {
         if (!name || !phone.local || !birthday || !gender || !accepted) return alert("請填寫姓名、生理性別、生日、手機並勾選同意。");
         if (!phone.valid) { syncPhoneField(); phoneInput?.focus(); return alert(phoneRuleText(phone.country)); }
         const extras = readExtras();
-        if (!validTransferLast5(extras.transferLast5)) { transferInput?.focus(); return alert("請填寫匯款帳號後五碼（5 位數字），付定金時用來核對。"); }
-        if (gender === "female" && (!extras.customerPregnancy || !extras.customerPeriodOnDay)) { healthPanel?.scrollIntoView({ block: "center" }); return alert("請回答是否懷孕，以及預約當天是否可能在生理期。"); }
+        if (gender === "female" && !extras.customerPregnancy) { healthPanel.scrollIntoView({ block: "center" }); return alert("請回答目前是否懷孕。"); }
+        if (needsPregnancyWeeks() && !validPregnancyWeeks(weeksInput.value)) { weeksInput.focus(); return alert(`請填寫目前懷孕週數（1–${PREGNANCY_MAX_WEEKS} 週）。`); }
+        if (needsLastPeriod() && !noPeriodInput.checked) {
+          if (!extras.customerLastPeriodDate) { lastPeriodInput.focus(); return alert("請填寫上次例假日期；目前沒有例假請勾選下方選項。"); }
+          if (extras.customerLastPeriodDate > taipeiToday()) { lastPeriodInput.focus(); return alert("上次例假日期不能晚於今天。"); }
+        }
+        // 預約日在例假前後 5 天內：先特別提醒，改日期或確認會用棉條才繼續。
+        const riskKey = periodRiskKey();
+        if (riskKey && tamponConfirmedFor !== riskKey) {
+          showPeriodWarning({
+            lastPeriod: extras.customerLastPeriodDate,
+            bookingDate: selectedDate,
+            onChangeDate: () => show(2),
+            onKeep: () => { tamponConfirmedFor = riskKey; button.click(); },
+          });
+          return;
+        }
         const endTime = addMinutesToTime(selectedTime, selectedItem.durationMinutes);
-        const summary = { 服務項目: serviceLabel(), 施作時間: selectedItem.durationLabel, 日期: selectedDate, 開始時間: selectedTime, 結束時間: `${endTime}（${selectedItem.durationLabel}）`, 姓名: name, 生理性別: gender === "female" ? "生理女" : "生理男", 生日: formatRocBirthday(birthday), 手機: `${phone.country.name} (${phone.country.dial}) ${phone.local}`, 來店: root.querySelector('[name="first"]').value === "yes" ? "第一次" : "回訪", 匯款帳號後五碼: extras.transferLast5 };
+        const summary = { 服務項目: serviceLabel(), 施作時間: selectedItem.durationLabel, 日期: selectedDate, 開始時間: selectedTime, 結束時間: `${endTime}（${selectedItem.durationLabel}）`, 姓名: name, 生理性別: gender === "female" ? "生理女" : "生理男", 生日: formatRocBirthday(birthday), 手機: `${phone.country.name} (${phone.country.dial}) ${phone.local}`, 來店: root.querySelector('[name="first"]').value === "yes" ? "第一次" : "回訪" };
         if (gender === "female") {
           summary.是否懷孕 = PREGNANCY_TEXT[extras.customerPregnancy];
-          summary.預約當天生理期 = PERIOD_TEXT[extras.customerPeriodOnDay];
-          if (extras.customerLastPeriodDate) summary.最近一次生理期 = extras.customerLastPeriodDate;
+          if (needsPregnancyWeeks()) summary.懷孕週數 = `${Number(weeksInput.value)} 週`;
+          if (needsLastPeriod()) summary.上次例假日期 = extras.customerLastPeriodDate || "目前沒有例假";
+          if (riskKey) summary.例假提醒 = "預約日在例假前後 5 天內，會使用棉條";
         }
         root.querySelector(".summary").innerHTML = Object.entries(summary).map(([key, value]) => `<div><small>${esc(key)}</small><b>${esc(value)}</b></div>`).join("");
         root.querySelector('[data-care-confirmation]')?.remove();
@@ -640,13 +688,14 @@ async function mount(root) {
       const firstVisit = root.querySelector('[name="first"]').value === "yes";
       const bookingExtras = readExtras();
       const extrasNote = bookingExtrasNote(bookingExtras);
+      const healthNote = readHealthNote();
       const lockTimes = blockTimes(bookedTime, bookedItem.blockMinutes);
       const lockIds = lockTimes.map((time) => lockId(bookedDate, time));
       const bookingRef = doc(collection(db, "bookings"));
       const lockRefs = lockIds.map((id) => doc(db, "availabilityLocks", id));
       const phoneMetadataNote = `[手機國際資訊] ${phone.country.name} ${phone.country.dial}｜${phone.international}`;
       const compatibilityNote = [note, phoneMetadataNote].filter(Boolean).join("\n").slice(0, 1000) || null;
-      // includeExtras=false：線上 rules 還沒更新時，把後五碼與生理期資料改寫進備註。
+      // includeExtras=false：線上 rules 還沒更新時，把懷孕與例假資料改寫進備註。
       const writeBooking = async (includePhoneMetadata, includeExtras = includePhoneMetadata) => runTransaction(db, async (transaction) => {
         const [generalSnapshot, manualSnapshot, lockSnapshots] = await Promise.all([
           transaction.get(doc(db, "settings", "general")),
@@ -664,7 +713,9 @@ async function mount(root) {
           || bookedTime < (settings.bookingStartTime || "08:00") || bookedTime > (settings.bookingEndTime || "20:00")
           || lockTimes.some(time => blocked.has(time))) throw new Error("SLOT_CONFLICT");
         if (lockSnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
-        const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: bookedServiceName, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: [includePhoneMetadata ? note : compatibilityNote, includeExtras ? "" : extrasNote].filter(Boolean).join("\n").slice(0, 1000) || null, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        // 顧客備註太長時截短的是備註本身，施作前要知道的資料一定保留。
+        const withRequiredNote = (text, required) => [text.slice(0, 1000 - required.length - 1), required].filter(Boolean).join("\n") || null;
+        const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: bookedServiceName, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: withRequiredNote((includePhoneMetadata ? note : compatibilityNote) || "", [includeExtras ? "" : extrasNote, healthNote].filter(Boolean).join("\n")), createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
         if (includePhoneMetadata) {
           bookingData.customerPhoneCountry = phone.country.name;
           bookingData.customerPhoneDialCode = phone.country.dial;
@@ -717,7 +768,7 @@ async function mount(root) {
   syncPrefillNote();
   if(selectedItem){
     root.querySelector('[data-booking-item].on')?.focus({preventScroll:true});
-    showServiceCare(selectedCategory,picks[0].item,{beforeOnly:true});
+    showItemCare(selectedCategory,picks[0].item);
   }
   drawCalendar();
   window.dispatchEvent(new CustomEvent("77waxing:booking-category", { detail: selectedCategory }));

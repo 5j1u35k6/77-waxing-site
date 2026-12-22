@@ -8,6 +8,7 @@ style.href = new URL('./service-care.css?v=20261209-1', import.meta.url).href;
 document.head.append(style);
 let modal;
 let opener;
+let afterClose = null;
 const list = items => `<ul>${items.map(text => `<li>${escape(text)}</li>`).join('')}</ul>`;
 function groupsFor(category, item, addons = []) {
   // 多選的組合項目（item.parts）：合併每個項目的注意事項，重複的只列一次。
@@ -23,14 +24,15 @@ export function beforeCareMarkup(category, item, addons = []) {
   // 預設收合：選了好幾個項目時內容會很長，顧客點開才看。
   return `<details class="care-reminder" data-care-version="${care.version}" aria-label="施作前注意事項"><summary><span class="care-eyebrow">BEFORE YOUR VISIT</span><h3>施作前注意事項</h3><p class="care-selection">${escape(category.name)}｜${escape(item.name)}</p><span class="care-toggle" aria-hidden="true"></span></summary>${groupsFor(category,item,addons).map(guide=>`<h4>${escape(guide.title)}</h4>${list(guide.before)}`).join('')}<p class="care-safety">${escape(care.safety)}</p></details>`;
 }
-export function showServiceCare(category, item, {beforeOnly = false, addons = []} = {}) {
+export function showServiceCare(category, item, {beforeOnly = false, addons = [], onClose = null} = {}) {
   if (!item) return;
+  afterClose = onClose;
   if (!modal?.open) opener = document.activeElement;
   if (!modal) {
     modal = document.createElement('dialog');
     modal.className = 'service-care-dialog';
     modal.setAttribute('aria-labelledby','service-care-title');
-    modal.addEventListener('close',()=>{if(opener?.isConnected)opener.focus({preventScroll:true});});
+    modal.addEventListener('close',()=>{if(opener?.isConnected)opener.focus({preventScroll:true});const next=afterClose;afterClose=null;next?.();});
     modal.addEventListener('click',event=>{if(event.target===modal)modal.close();});
     document.body.append(modal);
   }

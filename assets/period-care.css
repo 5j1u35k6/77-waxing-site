@@ -1,0 +1,27 @@
+.period-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:92vh;max-height:92dvh;padding:32px;border:1px solid #dfcdb8;border-radius:24px;background:#fffcf7;color:#3e3229;box-shadow:0 24px 90px #32221640;overflow:auto}
+.period-dialog::backdrop{background:#29221ccc;backdrop-filter:blur(3px)}
+.period-dialog h2{margin:0;padding-right:48px;font-size:24px;line-height:1.45;text-wrap:balance}
+.period-lead{margin:10px 0 0;font-size:15px;line-height:1.7;color:#66503c}
+.period-close{position:absolute;top:24px;right:24px;width:40px;height:40px;border:1px solid #d7c3ac;border-radius:50%;background:#fffaf2;color:#66503c;font-size:26px;line-height:1;cursor:pointer}
+.period-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:44px 0 20px;letter-spacing:0}
+.period-day{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px solid #e2d5c4;border-radius:12px;background:#fff;color:#66503c;font-size:17px;font-variant-numeric:tabular-nums}
+.period-day>span{position:relative;z-index:1}
+/* 紅色由下往上填滿；順序由 --order 決定，血滴落下後才開始。 */
+.period-day.risk{--delay:calc(.75s + var(--order) * .26s);border-color:#c8463d;animation:period-text .3s var(--delay) both}
+.period-day.risk::before{content:"";position:absolute;inset:-1px;border-radius:12px;background:#c8463d;clip-path:inset(0 round 12px);animation:period-fill .55s var(--delay) cubic-bezier(.3,.7,.4,1) both}
+.period-day.start::before{background:#a8322b}
+.period-drop{position:absolute;z-index:2;left:50%;bottom:calc(100% - 12px);width:26px;margin-left:-13px;fill:#a8322b;stroke:#fffcf7;stroke-width:1.5;animation:period-drop .75s cubic-bezier(.5,0,.75,.6) both}
+.period-drop-shine{fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;opacity:.75}
+.period-day.booked{outline:3px solid #3e3229;outline-offset:2px}
+.period-day.booked small{position:absolute;z-index:3;top:calc(100% - 7px);padding:2px 6px;border-radius:999px;background:#3e3229;color:#fffcf7;font-size:11px;line-height:1.4;white-space:nowrap}
+.period-replay{display:block;margin:0 auto;padding:8px 14px;border:0;background:none;color:#795338;font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.period-tampon{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:#f4ece0;font-size:14px;line-height:1.7}
+.period-tampon b{display:block;font-size:15px}
+.period-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:22px}
+.period-dialog button:focus-visible{outline:3px solid #a97950;outline-offset:3px}
+@keyframes period-fill{from{clip-path:inset(100% 0 0 0 round 12px)}to{clip-path:inset(0 round 12px)}}
+@keyframes period-text{from{color:#66503c;border-color:#e2d5c4}to{color:#fff;border-color:#c8463d}}
+@keyframes period-drop{0%{opacity:0;transform:translateY(-46px)}30%{opacity:1}80%{transform:translateY(3px)}100%{opacity:1;transform:none}}
+.period-day.risk{color:#fff}
+@media(max-width:600px){.period-dialog{padding:24px 18px 20px;border-radius:18px}.period-close{top:18px;right:16px}.period-dialog h2{font-size:21px}.period-calendar{gap:5px}.period-day{font-size:clamp(11px,3.3vw,14px);border-radius:9px}.period-day.risk::before{border-radius:9px}.period-actions .btn{width:100%;box-sizing:border-box}.period-actions{flex-direction:column-reverse}}
+@media(prefers-reduced-motion:reduce){.period-day.risk,.period-day.risk::before,.period-drop{animation:none}}
