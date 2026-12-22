@@ -2,6 +2,7 @@
 // 1. 顧客按下前一天提醒的「確認會前往／無法前往」：記在預約上（reminderResponse），回覆顧客，並通知員工。
 // 2. 員工在 LINE 長按店家通知 →「回覆」輸入文字：轉傳給那則通知對應的顧客。
 // 3. 店家按「新預約」卡片上的按鈕：直接確認／收定金／婉拒（LineStoreActions.gs）。
+// 4. 店家按「77select 新訂單」卡片上的按鈕：接單、處理中、待取貨／出貨、完成、取消（ShopStoreActions.gs）。
 // 顧客直接傳給官方帳號的訊息不轉給員工（arno 2026-12-22），請在官方帳號聊天室回覆。
 // 設定：LINE Developers → Messaging API → Webhook URL 填這個 Apps Script 網頁應用程式的 /exec 網址，並開啟 Use webhook。
 const LINE_REPLY_URL = 'https://api.line.me/v2/bot/message/reply';
@@ -40,6 +41,7 @@ function lineWebhookEvent_(event, token) {
   if (event.type === 'postback') {
     const data = lineParseQuery_(event.postback && event.postback.data);
     if (data.a === 'store') return lineStoreActionPostback_(event, userId, data, token);
+    if (data.a === 'shop') return lineShopActionPostback_(event, userId, data, token);
     return lineReminderPostback_(event, userId, token);
   }
   if (event.type !== 'message' || !event.message || event.message.type !== 'text') return;

@@ -1,6 +1,6 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2026-12-22-line-store-cards';
+const SCRIPT_VERSION = '2026-12-22-line-shop-cards';
 const WEBSITE_URL = 'https://5j1u35k6.github.io/77-waxing-site/';
 const SHOP_URL = 'https://5j1u35k6.github.io/77select/';
 
@@ -85,6 +85,7 @@ function handleShopOrderPost_(payload) {
   ], idToken);
   const settings = settingsDoc || {};
   if (!order) return json_({ ok:false, error:'shop_order_not_found', version:SCRIPT_VERSION });
+  order.id = orderId;
 
   const key = shopDispatchKey_(orderId, order.status);
   const props = PropertiesService.getScriptProperties();

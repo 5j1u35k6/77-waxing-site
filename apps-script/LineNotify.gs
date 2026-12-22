@@ -196,7 +196,8 @@ function lineNotifyShopOrder_(o, s, dispatchKey) {
     if (!token) return false;
     const status = String(o.status || 'pending');
     if (status === 'pending') {
-      if (lineNotifyStore_(dispatchKey, lineShopStoreText_(o), token)) sent = true;
+      // 店家收到附按鈕的卡片，可以直接在 LINE 處理訂單（ShopStoreActions.gs）。
+      if (lineNotifyStore_(dispatchKey, lineShopOrderCard_(o), token)) sent = true;
     }
     const text = lineShopCustomerText_(o, s);
     const customerUserId = text ? lineCustomerUserId_(o) : '';
