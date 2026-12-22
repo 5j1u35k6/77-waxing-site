@@ -4,7 +4,7 @@ import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, normalizeDurationMinutes, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
 import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261222-1';
-import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261209-3";
+import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261222-late";
 import { PREGNANCY_MAX_WEEKS, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, bookingHealthNote, inPeriodRisk, isFemalePrivateItem, shiftDate, PERIOD_RISK_DAYS, validPregnancyWeeks } from "./booking-extras.js?v=20261222-1";
 import { showPeriodGuide, showPeriodWarning } from "./period-care-ui.js?v=20261222-1";
 
