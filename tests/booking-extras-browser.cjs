@@ -107,6 +107,7 @@ const server=http.createServer((req,res)=>{
     await page.locator('[data-step="3"] [data-next]').click();
     const summary=await page.locator('.summary').innerText();
     for(const text of ['懷孕中','12 週'])assert.match(summary,new RegExp(text));
+    assert.match(await page.locator('[data-before-visit]').innerText(),/把這段時間，留給自己[\s\S]*48 小時前用 LINE/);
     const rules=await page.locator('[data-deposit-rules]').innerText();for(const text of [/NT\$1000/,/多退少補/,/6 小時/,/晚上 10 點後才預約隔天的，請在 1 小時內/,/自動取消/,/都可以退/])assert.match(rules,text);
     if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step4.png',fullPage:true});
     await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
