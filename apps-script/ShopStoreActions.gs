@@ -49,7 +49,6 @@ function lineShopDetailText_(o) {
     `姓名：${o.customerName || '未命名'}`,
     `電話：${o.phone || '—'}`,
     lineShopSummary_(o),
-    o.storeInfo ? `門市：${o.storeInfo}` : '',
     note ? `備註：${note.slice(0, 500)}` : '',
   ].filter(Boolean).join('\n');
 }

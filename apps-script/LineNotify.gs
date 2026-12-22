@@ -217,8 +217,9 @@ function lineShopSummary_(o) {
     `商品：\n${shopItemsText_(o)}`,
     `總計：NT$${shopNumber_(pricing.total)}`,
     `取貨方式：${shopDeliveryText_(o.deliveryMethod)}`,
+    String(o.storeInfo || '').trim() ? `${shopStoreInfoLabel_(o)}：${String(o.storeInfo).trim()}` : '',
     `付款方式：${shopPaymentText_(o.paymentMethod)}`,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 function lineShopCustomerText_(o, s) {
@@ -229,7 +230,8 @@ function lineShopCustomerText_(o, s) {
   if (status === 'confirmed') return `${name} 您好，你的訂單已接單，我們會開始準備商品。\n\n訂單編號：${orderNo}`;
   if (status === 'packing') return `${name} 您好，你的訂單正在準備中。\n\n訂單編號：${orderNo}`;
   if (status === 'ready') {
-    const pickup = String(o.storeInfo || '').trim() || String(s && s.pickupNote || '').trim();
+    const info = String(o.storeInfo || '').trim();
+    const pickup = info ? `${shopStoreInfoLabel_(o)}：${info}` : String(s && s.pickupNote || '').trim();
     return `${name} 您好，你的訂單已經準備完成，可以取貨了 🤎\n\n訂單編號：${orderNo}\n取貨方式：${shopDeliveryText_(o.deliveryMethod)}${pickup ? `\n${pickup}` : ''}`;
   }
   if (status === 'shipped') return `${name} 您好，你的訂單已出貨。\n\n訂單編號：${orderNo}${o.trackingNumber ? `\n物流編號：${o.trackingNumber}` : ''}`;
@@ -241,7 +243,14 @@ function lineShopCustomerText_(o, s) {
   return '';
 }
 
+// storeInfo 依取貨方式代表不同內容：自取＝顧客選的取貨時間、宅配＝地址、超商＝門市。
+function shopStoreInfoLabel_(o) {
+  if (o.deliveryMethod === 'pickup') return '取貨時間';
+  if (o.deliveryMethod === 'home') return '地址';
+  return '門市';
+}
+
 function lineShopStoreText_(o) {
   const note = String(o.note || '').trim();
-  return `77select 新訂單\n\n姓名：${o.customerName || '未命名'}\n電話：${o.phone || '—'}\n${lineShopSummary_(o)}${o.storeInfo ? `\n門市：${o.storeInfo}` : ''}${note ? `\n備註：${note}` : ''}\n\n請到商店後台確認：${SHOP_URL}admin.html`;
+  return `77select 新訂單\n\n姓名：${o.customerName || '未命名'}\n電話：${o.phone || '—'}\n${lineShopSummary_(o)}${note ? `\n備註：${note}` : ''}\n\n請到商店後台確認：${SHOP_URL}admin.html`;
 }
