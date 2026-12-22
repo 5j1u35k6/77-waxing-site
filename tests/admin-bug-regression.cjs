@@ -79,7 +79,7 @@ function editor(s) {
   await assert.rejects(actions.applyBookingAction('A', 'deposit'), /BOOKING_STATUS_CHANGED/);
 
   // Exercise the actual editor write path with fresh data, changed data and durations.
-  const selection = { keepTimes: ['20:00', '20:30', '21:00'], keepIds: booking().lockIds.slice(0, 3),
+  const selection = { startTime: '20:00', slots: 3,
     serviceName: '新保養｜新服務', durationMinutes: 70, depositMode: 'keep', amountRaw: '' };
   const valid = bookingStore(), e = editor(valid), original = booking();
   await assert.rejects(e.saveBookingEdit({}, 'A', original, { ...selection, durationMinutes: 150 }), /BOOKING_DURATION_EXCEEDS_LOCKS/);
@@ -111,20 +111,41 @@ function editor(s) {
     assert.equal(s.rows.get('bookings/A').status, 'pending_payment');
   }
   {
-    // 延長一小時（點後面兩格）：建立兩個新時段鎖，並延長預約的時段與結束時間。
-    const all = { ...selection, keepTimes: booking().lockTimes, keepIds: booking().lockIds, durationMinutes: 90 };
+    // 加長一小時：建立兩個新時段鎖，並延長預約的時段與結束時間。
     const s = bookingStore();
-    await editor(s).saveBookingEdit({}, 'A', booking(), { ...all, extraTimes: ['22:00', '22:30'] });
+    await editor(s).saveBookingEdit({}, 'A', booking(), { ...selection, slots: 6, durationMinutes: 90 });
     const row = s.rows.get('bookings/A');
     assert.deepEqual(row.lockTimes, ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30']);
     assert.equal(row.slotEnd, '23:00');
     assert.equal(row.bufferMinutes, 90);
     assert.deepEqual(s.rows.get('availabilityLocks/2026-10-30_2230'), { bookingId: 'A', date: '2026-10-30', time: '22:30', state: 'confirmed', createdAt: 123, updatedAt: 123 });
     const taken = bookingStore({ 'availabilityLocks/2026-10-30_2200': { bookingId: 'B', state: 'held' } });
-    await assert.rejects(editor(taken).saveBookingEdit({}, 'A', booking(), { ...all, extraTimes: ['22:00', '22:30'] }), /BOOKING_SLOT_TAKEN/);
+    await assert.rejects(editor(taken).saveBookingEdit({}, 'A', booking(), { ...selection, slots: 6 }), /BOOKING_SLOT_TAKEN/);
     assert.equal(taken.writes.length, 0);
-    await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...selection, extraTimes: ['22:00'] }), /BOOKING_EXTEND_WITH_RELEASE/);
-    await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...all, extraTimes: ['22:30'] }), /BOOKING_EXTEND_INVALID/, 'extension must follow the last slot');
+  }
+  {
+    // 提早半小時並縮短成一小時：新增 19:30，釋出 20:30 以後的時段。
+    const s = bookingStore();
+    await editor(s).saveBookingEdit({}, 'A', booking(), { ...selection, startTime: '19:30', slots: 2, durationMinutes: 60 });
+    const row = s.rows.get('bookings/A');
+    assert.equal(row.preferredTime, '19:30'); assert.equal(row.slotEnd, '20:30'); assert.equal(row.durationMinutes, 60);
+    assert.deepEqual(row.lockIds, ['2026-10-30_1930', '2026-10-30_2000']);
+    assert.deepEqual([...s.rows.keys()].filter(key => key.startsWith('availabilityLocks/')).sort(), ['availabilityLocks/2026-10-30_1930', 'availabilityLocks/2026-10-30_2000']);
+    const taken = bookingStore({ 'availabilityLocks/2026-10-30_1930': { bookingId: 'B', state: 'held' } });
+    await assert.rejects(editor(taken).saveBookingEdit({}, 'A', booking(), { ...selection, startTime: '19:30' }), /BOOKING_SLOT_TAKEN/);
+    assert.equal(taken.rows.get('availabilityLocks/2026-10-30_1930').bookingId, 'B'); assert.equal(taken.writes.length, 0);
+    for (const bad of [{ startTime: '', slots: 2 }, { startTime: '23:30', slots: 2 }, { startTime: '20:00', slots: 0 }]) {
+      await assert.rejects(editor(bookingStore()).saveBookingEdit({}, 'A', booking(), { ...selection, ...bad }), /BOOKING_TIME_INVALID/);
+    }
+    // 90 分鐘改 60 → 60；加長到 120 → 120；沒改時長則保留 70 分鐘的項目時間。
+    assert.deepEqual([e.durationFor(90, 3, 2), e.durationFor(90, 3, 4), e.durationFor(70, 3, 3), e.durationFor(90, 4, 3)], [60, 120, 70, 90]);
+    // 待付款的預約提早後，付款期限不能晚於新的開始時間。
+    const pay = bookingStore(), due = Date.UTC(2099, 0, 1, 12);
+    Object.assign(pay.rows.get('bookings/A'), { status: 'pending_payment', preferredDate: '2099-01-01', depositDueAtMs: due });
+    const before = structuredClone(pay.rows.get('bookings/A'));
+    await editor(pay).saveBookingEdit({}, 'A', before, { ...selection, startTime: '19:30' });
+    assert.equal(pay.rows.get('bookings/A').depositDueAtMs, due - 30 * 60000);
+    assert.equal(pay.rows.get('availabilityLocks/2099-01-01_1930').state, 'confirmed');
   }
   const options = e.serviceOptions('舊分類｜已下架項目', 90, [{ name: '正式新增分類', groups: [
     { kind: 'main', items: [{ name: '正式新增項目', durationMinutes: 45 }] },
@@ -172,14 +193,21 @@ function editor(s) {
   assert.equal(cancelStore.rows.get('bookings/A').status, 'cancelled');
   assert.equal(cancelStore.rows.get('bookings/A').rejectionReasonCode, 'conflict');
   // The previous ascending limit(300) hid the newest booking after 300 entries.
-  const all = Array.from({ length: 301 }, (_, index) => ({ id: 'b' + index, data: () => ({ preferredDate: '2026-10-30', preferredTime: '20:00', customerName: '顧客' + index, status: 'confirmed' }) }));
+  const all = Array.from({ length: 301 }, (_, index) => ({ id: 'b' + index, data: () => ({ preferredDate: '2099-10-30', preferredTime: '20:00', customerName: '顧客' + index, status: 'confirmed' }) }));
   const list = context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/customer-visit.js') + source('assets/admin-firebase.js'), {
     collection: () => ({}), orderBy: (field, order) => ({ field, order }), limit: count => ({ count }),
     query: (...parts) => parts, onSnapshot: (parts, callback) => { const size = parts.find(p => p.count)?.count || all.length; callback({ docs: all.slice(0, size) }); return () => {}; },
   });
   vm.runInContext('auth={currentUser:{uid:"admin-test"}}',list);
   await list.showAdminDashboard(adminRoot);
-  assert.match(rows.innerHTML, /顧客300/);
+  assert.equal(rows.innerHTML.match(/<tr /g).length, 10, 'one page shows 10 bookings');
+  assert.doesNotMatch(rows.innerHTML, /顧客300/);
+  vm.runInContext('bookingPage=31', list); list.renderAdminRows(adminRoot, vm.runInContext('bookingRows', list));
+  assert.match(rows.innerHTML, /顧客300/, 'the newest booking is on the last page');
+  const filterRows = [{ id: 'old', preferredDate: '2026-01-01', status: 'pending_confirmation' }, { id: 'older-done', preferredDate: '2026-01-02', status: 'completed' }, { id: 'today', preferredDate: '2026-02-01', status: 'confirmed' }, { id: 'undated', status: 'confirmed' }];
+  const ids = filter => Array.from(list.filterBookings(filterRows, filter, '2026-02-01'), row => row.id);
+  assert.deepEqual(ids('upcoming'), ['today', 'undated']); assert.deepEqual(ids('past'), ['older-done', 'old']); assert.deepEqual(ids('pending'), ['old']);
+  assert.deepEqual([...list.pageNumbers(5, 9)], [1, 0, 4, 5, 6, 0, 9]); assert.deepEqual([...list.pageNumbers(1, 2)], [1, 2]);
   // The existing label-renaming observer runs before sidebar binding.
   let click, view;
   const serviceLink = { textContent: '服務管理', dataset: {}, classList: { add() {}, remove() {} }, addEventListener: (_event, handler) => { click = handler; } };

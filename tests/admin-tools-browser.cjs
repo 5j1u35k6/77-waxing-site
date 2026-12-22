@@ -1,0 +1,85 @@
+// 後台預約管理（分頁、縮小按鈕）、編輯預約時間、服務分類：用假的 Firebase 在瀏覽器裡實際操作。
+// SHOTS=資料夾 時另外存畫面截圖。
+const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml'};
+const server=http.createServer((req,res)=>{
+  const route=decodeURIComponent(new URL(req.url,'http://test').pathname).replace(/^\/77-waxing-site/,'');
+  const file=path.join(root,route.endsWith('/')?route+'index.html':route);
+  if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return res.writeHead(404).end();
+  res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
+});
+const appStub='const app={name:"[DEFAULT]"};export const initializeApp=()=>app;export const getApp=()=>app;export const getApps=()=>[app];';
+const authStub='const auth={currentUser:{uid:"admin",isAnonymous:false,getIdToken:async()=>"t"},authStateReady:async()=>{}};export const getAuth=()=>auth;export const browserLocalPersistence={};export const setPersistence=async()=>{};export const signOut=async()=>{};export const signInWithCustomToken=async()=>{};export const signInAnonymously=async()=>{};export const onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(auth.currentUser),0);return()=>{}};';
+const storeStub=`const rows=window.mockRows;const listeners=new Set();const emit=()=>listeners.forEach(fn=>fn());
+const snap=(ref)=>({id:ref.id,ref,exists:()=>rows[ref.path]!==undefined,data:()=>structuredClone(rows[ref.path])});
+const list=(q)=>{const docs=Object.keys(rows).filter(k=>k.split('/')[0]===q.collection).map(k=>snap({id:k.split('/')[1],path:k})).filter(d=>(q.filters||[]).every(f=>d.data()[f.field]===f.value));return{docs,forEach:f=>docs.forEach(f),empty:!docs.length};};
+export const getFirestore=()=>({});export const collection=(_d,name)=>({collection:name});export const doc=(_d,c,id)=>({id,path:c+'/'+id});
+export const where=(field,_op,value)=>({field,value});export const orderBy=()=>({});export const limit=()=>({});export const query=(c,...f)=>({...c,filters:f.filter(x=>x.field)});
+export const getDoc=async r=>snap(r);export const getDocFromServer=getDoc;export const getDocs=async q=>list(q);export const getDocsFromServer=getDocs;
+export const onSnapshot=(t,cb)=>{const fn=()=>cb(t.path?snap(t):list(t));listeners.add(fn);setTimeout(fn,0);return()=>listeners.delete(fn)};
+export const serverTimestamp=()=>1;export const deleteField=()=>null;export const setDoc=async(r,d)=>{rows[r.path]={...rows[r.path],...d};emit()};export const updateDoc=setDoc;export const deleteDoc=async r=>{delete rows[r.path];emit()};export const addDoc=async()=>{};
+export const writeBatch=()=>({delete(){},set(){},update(){},commit:async()=>{}});
+export const runTransaction=async(_d,fn)=>{const w=[];await fn({get:getDoc,set:(r,d)=>w.push(()=>rows[r.path]=d),update:(r,d)=>w.push(()=>rows[r.path]={...rows[r.path],...d}),delete:r=>w.push(()=>delete rows[r.path])});w.forEach(f=>f());emit()};`;
+const rows={'admins/admin':{},'settings/general':{}};
+const names=['林小姐','陳小姐','王小姐','張先生','李小姐'],statuses=['pending_confirmation','pending_payment','confirmed'];
+const add=(id,date,time,slots,extra)=>{const [h,m]=time.split(':').map(Number),lockTimes=Array.from({length:slots},(_,i)=>{const t=h*60+m+i*30;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}),lockIds=lockTimes.map(t=>date+'_'+t.replace(':',''));rows['bookings/'+id]={preferredDate:date,preferredTime:time,lockTimes,lockIds,durationMinutes:slots*30,bufferMinutes:0,customerPhone:'0900000000',serviceName:'女士熱蠟｜比基尼',isFirstVisit:true,...extra};lockIds.forEach((l,i)=>rows['availabilityLocks/'+l]={bookingId:id,date,time:lockTimes[i],state:'confirmed'})};
+for(let i=0;i<23;i++)add('f'+i,`2099-01-${String(i+2).padStart(2,'0')}`,'14:00',3,{customerName:names[i%5],status:statuses[i%3],isFirstVisit:i%2===0,serviceName:i%4?'女士熱蠟｜比基尼':'女士熱蠟｜全腿 + 腋下、肌膚管理｜CICA 深層修復',customerPhone:'09000000'+String(i).padStart(2,'0')});
+add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed'});add('near','2099-01-01','12:30',2,{customerName:'前一位',status:'confirmed'});add('past','2020-01-01','14:00',3,{customerName:'過去顧客',status:'completed'});
+(async()=>{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const browser=await chromium.launch({headless:true,...(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{})});
+  try{
+    const context=await browser.newContext({viewport:{width:1280,height:900},deviceScaleFactor:process.env.SHOTS?2:1}),errors=[];
+    await context.addInitScript(data=>{window.mockRows=data},rows);
+    await context.route(url=>url.protocol==='https:',route=>{const url=route.request().url();if(!url.includes('gstatic.com/firebasejs'))return process.env.SHOTS&&/fonts\.(googleapis|gstatic)/.test(url)?route.continue():route.abort();route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:url.includes('-app')?appStub:url.includes('-auth')?authStub:storeStub});});
+    const page=await context.newPage();page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
+    const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')})};
+    await page.goto(`http://127.0.0.1:${server.address().port}/77-waxing-site/admin/`);
+    await page.locator('.sidebar a',{hasText:'預約管理'}).click();
+    const tr=page.locator('[data-admin-rows] tr');
+    await page.locator('[data-booking-edit="edit"]').waitFor();
+    assert.equal(await tr.count(),10);
+    assert.match(await page.locator('[data-booking-pager]').innerText(),/第 1–10 筆，共 25 筆/);
+    await page.locator('.admin-delete-record').nth(9).waitFor();
+    const heights=await page.locator('.adminacts').evaluateAll(cells=>cells.map(cell=>new Set([...cell.querySelectorAll('button')].map(b=>b.offsetTop)).size));
+    assert.ok(heights.every(n=>n===1),'action buttons stay on one line');
+    assert.ok(await page.locator('.admin-table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth),'every action button is visible at 1280 without scrolling');
+    await page.waitForTimeout(900);await shot('預約管理');
+    await page.locator('[data-booking-page="3"]').first().click();assert.equal(await tr.count(),5);
+    await page.locator('[data-booking-filter="past"]').click();assert.equal(await tr.count(),1);
+    await page.locator('[data-booking-filter="upcoming"]').click();
+    // 14:00 起 1.5 小時 → 提早半小時、縮短成 1 小時；再早就撞到 12:30–13:30 的預約。
+    await page.locator('[data-booking-edit="edit"]').click();
+    const step=(name,dir)=>page.locator(`[data-editor-step="${name}"][data-step="${dir}"]`);
+    const range=page.locator('[data-editor-range]'),save=page.locator('[data-editor-save]');
+    await step('start',-1).click();await step('slots',-1).click();
+    assert.match(await range.innerText(),/原本 14:00–15:30，改成 13:30–14:30/);await shot('編輯預約時間');
+    await step('start',-1).click();assert.match(await range.innerText(),/13:00 已經有其他預約/);assert.equal(await save.isDisabled(),true);await shot('編輯預約-撞到其他預約');
+    await step('start',1).click();await save.click();
+    await page.waitForFunction(()=>window.mockRows['bookings/edit'].preferredTime==='13:30');
+    const saved=await page.evaluate(()=>window.mockRows['bookings/edit']);
+    assert.deepEqual([saved.lockTimes,saved.durationMinutes,saved.slotEnd],[['13:30','14:00'],60,'14:30']);
+    assert.equal(await page.evaluate(()=>Boolean(window.mockRows['availabilityLocks/2099-01-01_1430'])),false);
+    await page.locator('[data-booking-editor-modal]').waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.querySelector('[data-booking-id="edit"] .admin-time-range')?.textContent.includes('13:30–14:30'));
+    // 服務管理：分類列
+    await page.locator('.sidebar a',{hasText:'服務管理'}).click();
+    const cards=page.locator('.catalog-category-card'),tabs=page.locator('[data-category-tab]');
+    await tabs.first().waitFor();const all=await cards.count();assert.equal(await tabs.count(),all+1);
+    await shot('服務管理');
+    await tabs.nth(2).click();assert.equal(await cards.count(),1);
+    assert.equal(await cards.locator('h4').innerText(),await tabs.nth(2).innerText());await shot('服務管理-單一分類');
+    for(const width of [1280,390]){
+      await page.setViewportSize({width,height:850});await tabs.first().click();
+      await page.evaluate(()=>scrollTo(0,2500));await page.waitForTimeout(900);
+      assert.ok(Math.abs(await page.locator('.catalog-category-tabs').evaluate(el=>el.getBoundingClientRect().top))<2,'tabs stay on top while scrolling at '+width);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no sideways page scroll at '+width);
+      await shot('服務管理-捲動-'+width);
+      await tabs.nth(1).click();await page.waitForTimeout(900);const top=await cards.first().evaluate(el=>el.getBoundingClientRect().top);assert.ok(top>=0&&top<400,`category starts in view at ${width}: ${top}`);
+    }
+    await page.locator('.sidebar a',{hasText:'預約管理'}).click();await page.waitForTimeout(300);await shot('預約管理-手機');
+    await page.locator('[data-booking-edit="edit"]').evaluate(b=>b.click());await range.waitFor();await shot('編輯預約時間-手機');
+    assert.deepEqual(errors,[]);
+    console.log('PASS: admin bookings paging, one-line actions, time/length editing and service category tabs.');
+  }finally{await browser.close();server.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;server.close();});

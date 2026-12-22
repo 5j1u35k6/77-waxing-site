@@ -34,6 +34,13 @@ let adminUnsubscribe = null;
 let authPersistenceReady = Promise.resolve();
 let adminGeneration = 0;
 
+// 預約管理：一頁 10 筆，預設只看今天以後的預約。
+const BOOKINGS_PER_PAGE = 10;
+const BOOKING_FILTERS = [["upcoming", "今天以後"], ["pending", "待處理"], ["past", "過去"]];
+let bookingFilter = "upcoming";
+let bookingPage = 1;
+let bookingRows = [];
+
 if (firebaseConfigured) {
   app = initializeApp(firebaseConfig);
   auth = getAuth(app);
@@ -81,7 +88,7 @@ function notAdminMessage(uid) {
 }
 
 function adminShellMarkup() {
-  return `<aside class="sidebar"><h2><b>77</b>waxing</h2><a class="on" href="#dashboard">總覽</a><a href="#bookings">預約管理</a><a href="#calendar">預約行事曆</a><a href="#customers">顧客資料</a><a href="#audience">客群分析</a><a href="#services">服務功能</a><a href="#slots">時段功能</a><a href="#pricing">價格功能</a><a href="#settings">網站設定</a><a class="admin-site-link" href="/77-waxing-site/" data-admin-site-link>← 回到網站</a><button class="btn admin-logout" type="button" data-admin-logout>登出</button></aside><main class="dash"><div class="admin-topline"><div><span class="tag">ADMIN</span><h2>77 管理後台</h2></div><span class="firebase-live">● 即時同步</span></div><div class="metrics" data-metrics></div><div class="panel"><h3>預約與時段狀態</h3><div class="admin-table-scroll"><table><thead><tr><th>日期</th><th>時間</th><th>顧客</th><th>手機</th><th>服務</th><th>客別</th><th>狀態</th><th>操作</th></tr></thead><tbody data-admin-rows></tbody></table></div></div></main>`;
+  return `<aside class="sidebar"><h2><b>77</b>waxing</h2><a class="on" href="#dashboard">總覽</a><a href="#bookings">預約管理</a><a href="#calendar">預約行事曆</a><a href="#customers">顧客資料</a><a href="#audience">客群分析</a><a href="#services">服務功能</a><a href="#slots">時段功能</a><a href="#pricing">價格功能</a><a href="#settings">網站設定</a><a class="admin-site-link" href="/77-waxing-site/" data-admin-site-link>← 回到網站</a><button class="btn admin-logout" type="button" data-admin-logout>登出</button></aside><main class="dash"><div class="admin-topline"><div><span class="tag">ADMIN</span><h2>77 管理後台</h2></div><span class="firebase-live">● 即時同步</span></div><div class="metrics" data-metrics></div><div class="panel"><h3>預約與時段狀態</h3><div class="booking-filters" data-booking-filters></div><div class="admin-table-scroll"><table><thead><tr><th>日期</th><th>時間</th><th>顧客</th><th>手機</th><th>服務</th><th>客別</th><th>狀態</th><th>操作</th></tr></thead><tbody data-admin-rows></tbody></table></div><nav class="booking-pager" data-booking-pager aria-label="預約分頁"></nav></div></main>`;
 }
 
 async function verifyAdmin(user) {
@@ -154,7 +161,42 @@ async function applyBookingAction(bookingId, action) {
   });
 }
 
+const taipeiToday = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+
+function filterBookings(rows, filter, today = taipeiToday()) {
+  if (filter === "pending") return rows.filter((row) => ["pending_confirmation", "pending_payment"].includes(row.status));
+  // 沒有日期的預約放在「今天以後」，才不會被漏看。
+  const isPast = (row) => Boolean(row.preferredDate) && row.preferredDate < today;
+  return filter === "past" ? rows.filter(isPast).reverse() : rows.filter((row) => !isPast(row));
+}
+
+// 頁數多時只列第一頁、最後一頁和目前頁附近，中間用「…」。
+function pageNumbers(page, pages) {
+  const shown = [...new Set([1, page - 1, page, page + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  return shown.flatMap((n, index) => (index && n - shown[index - 1] > 1 ? [0, n] : [n]));
+}
+
+function renderBookingControls(root, total, pages) {
+  const rerender = () => renderAdminRows(root, bookingRows);
+  const filters = root.querySelector("[data-booking-filters]");
+  if (filters) {
+    filters.innerHTML = BOOKING_FILTERS.map(([key, label]) => `<button type="button" data-booking-filter="${key}" aria-pressed="${key === bookingFilter}">${label}<small>${filterBookings(bookingRows, key).length}</small></button>`).join("");
+    filters.querySelectorAll("[data-booking-filter]").forEach((button) => {
+      button.onclick = () => { bookingFilter = button.dataset.bookingFilter; bookingPage = 1; rerender(); };
+    });
+  }
+  const pager = root.querySelector("[data-booking-pager]");
+  if (!pager) return;
+  pager.hidden = pages < 2;
+  const first = (bookingPage - 1) * BOOKINGS_PER_PAGE + 1;
+  pager.innerHTML = pages < 2 ? "" : `<span>第 ${first}–${Math.min(total, first + BOOKINGS_PER_PAGE - 1)} 筆，共 ${total} 筆</span><div><button type="button" data-booking-page="${bookingPage - 1}" aria-label="上一頁"${bookingPage === 1 ? " disabled" : ""}>‹</button>${pageNumbers(bookingPage, pages).map((n) => (n ? `<button type="button" data-booking-page="${n}"${n === bookingPage ? ' aria-current="page"' : ""}>${n}</button>` : "<i>…</i>")).join("")}<button type="button" data-booking-page="${bookingPage + 1}" aria-label="下一頁"${bookingPage === pages ? " disabled" : ""}>›</button></div>`;
+  pager.querySelectorAll("[data-booking-page]").forEach((button) => {
+    button.onclick = () => { bookingPage = Number(button.dataset.bookingPage); rerender(); root.querySelector("[data-booking-filters]")?.scrollIntoView({ block: "nearest" }); };
+  });
+}
+
 function renderAdminRows(root, rows) {
+  bookingRows = rows;
   const active = rows.filter((row) => !["cancelled", "completed", "no_show"].includes(row.status));
   const counts = {
     pending: active.filter((row) => row.status === "pending_confirmation").length,
@@ -163,18 +205,22 @@ function renderAdminRows(root, rows) {
     newCustomers: active.filter((row) => row.isFirstVisit).length,
   };
   root.querySelector("[data-metrics]").innerHTML = `<div class="metric">待確認<b>${counts.pending}</b></div><div class="metric">待付款<b>${counts.payment}</b></div><div class="metric">已確認<b>${counts.confirmed}</b></div><div class="metric">新客<b>${counts.newCustomers}</b></div>`;
-  root.querySelector("[data-admin-rows]").innerHTML = rows.map((row) => {
+  const visible = filterBookings(rows, bookingFilter);
+  const pages = Math.max(1, Math.ceil(visible.length / BOOKINGS_PER_PAGE));
+  bookingPage = Math.min(Math.max(1, bookingPage), pages);
+  renderBookingControls(root, visible.length, pages);
+  root.querySelector("[data-admin-rows]").innerHTML = visible.slice((bookingPage - 1) * BOOKINGS_PER_PAGE, bookingPage * BOOKINGS_PER_PAGE).map((row) => {
     const id = escapeHtml(row.id);
     let actions = "—";
     if (row.status === "pending_confirmation") {
-      actions = `<button type="button" data-admin-action="deposit" data-id="${id}"${row.visitType === "returning" ? "" : ' class="admin-suggested" title="新客或查無到店紀錄，建議收定金"'}>確認＋收定金</button>${row.visitType === "new" ? "" : `<button type="button" data-admin-action="nodeposit" data-id="${id}">確認免定金</button>`}<button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
+      actions = `<button type="button" data-admin-action="deposit" data-id="${id}"${row.visitType === "returning" ? ' title="確認並通知顧客付定金"' : ' class="admin-suggested" title="確認並通知顧客付定金（新客或查無到店紀錄，建議收定金）"'}>收定金</button>${row.visitType === "new" ? "" : `<button type="button" data-admin-action="nodeposit" data-id="${id}" title="直接確認，不收定金">免定金</button>`}<button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
     } else if (row.status === "pending_payment") {
-      actions = `<button type="button" data-admin-action="paid" data-id="${id}">標記已付款</button><button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
+      actions = `<button type="button" data-admin-action="paid" data-id="${id}" title="標記已付款">已付款</button><button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
     } else if (row.status === "confirmed") {
       actions = `<button type="button" data-admin-action="complete" data-id="${id}">完成</button><button type="button" data-admin-action="no_show" data-id="${id}">未到店</button><button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
     }
     return `<tr data-booking-id="${id}"><td>${escapeHtml(row.preferredDate || "—")}</td><td>${escapeHtml(row.preferredTime || "—")}</td><td>${escapeHtml(row.customerName || "未命名")}</td><td>${escapeHtml(row.customerPhone || "—")}</td><td>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}${bookingExtrasMarkup(row)}</td><td>${escapeHtml(visitTypeLabel(row))}</td><td><span class="status-${escapeHtml(row.status)}">${escapeHtml(statusText(row.status))}</span></td><td class="adminacts">${actions}</td></tr>`;
-  }).join("") || '<tr><td colspan="8" class="muted">目前沒有預約資料。</td></tr>';
+  }).join("") || `<tr><td colspan="8" class="muted">${rows.length ? "這個分類目前沒有預約。" : "目前沒有預約資料。"}</td></tr>`;
 
   root.querySelectorAll("[data-admin-action]").forEach((button) => {
     button.onclick = async () => {
@@ -275,6 +321,15 @@ function mountCurrentPage() {
   const admin = document.querySelector("#admin-preview");
   if (admin) mountAdmin(admin);
 }
+
+// 總覽「待處理」的「前往處理」直接帶到待處理清單。
+document.addEventListener("click", (event) => {
+  if (!event.target.closest?.("[data-overview-bookings]")) return;
+  bookingFilter = "pending";
+  bookingPage = 1;
+  const admin = document.querySelector("#admin-preview");
+  if (admin?.querySelector("[data-admin-rows]")) renderAdminRows(admin, bookingRows);
+}, true);
 
 const appRoot = document.querySelector("#app");
 if (appRoot) {
