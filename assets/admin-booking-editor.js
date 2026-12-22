@@ -1,16 +1,26 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import { doc, getDoc, getFirestore, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, getFirestore, query, runTransaction, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
+import { appointmentStartMs } from "./deposit-rules.js?v=20261209-3";
 import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const addMinutes=(time,amount)=>{const [h,m]=String(time).split(':').map(Number);const total=h*60+m+amount;return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
-const MAX_LOCKS=24;
-// 往後增加：從最後一格之後，每小時加兩個半小時時段（不跨日）。
-const EXTRA_SLOTS=2;
-// 往後延長：最後一格之後的下一個小時（兩個半小時格），不跨日。
-function nextTimes(lastTime,count=EXTRA_SLOTS){const out=[];for(let i=1;i<=count;i++){const t=addMinutes(lastTime,30*i);if(t<=lastTime)break;out.push(t);}return out;}
-const hourLabel=minutes=>minutes%60?`${(minutes/60).toFixed(1).replace(/\.0$/,'')} 小時`:`${minutes/60} 小時`;
+const MAX_SLOTS=24;
+const DAY_SLOTS=48;
+const toSlot=time=>{const [h,m]=String(time||'').split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*2+Math.floor(m/30):NaN};
+const slotTime=slot=>addMinutes('00:00',slot*30);
+// 從第幾格開始、共幾格（一格半小時）→ 每一格的開始時間。
+const slotTimes=(start,count)=>Array.from({length:count},(_,i)=>slotTime(start+i));
+const lockIdFor=(date,time)=>`${date}_${time.replace(':','')}`;
+const validRange=(start,count)=>Number.isInteger(start)&&Number.isInteger(count)&&start>=0&&count>=1&&count<=MAX_SLOTS&&start+count<=DAY_SLOTS;
+const minutesText=minutes=>[Math.floor(minutes/60)?`${Math.floor(minutes/60)} 小時`:'',minutes%60?`${minutes%60} 分鐘`:''].filter(Boolean).join(' ');
+const slotsFor=minutes=>Math.min(MAX_SLOTS,Math.max(1,Math.ceil(minutes/30)));
+// 店家改了預約時長時，施作時間跟著改；沒有改就維持原本的施作時間。
+function durationFor(serviceMinutes,serviceSlots,slots){
+  if(slots===serviceSlots)return Math.min(serviceMinutes,slots*30);
+  return slots<serviceSlots?Math.min(serviceMinutes,slots*30):slots*30;
+}
 let db=null;
 function ensureDb(){if(db)return db;if(!getApps().length)return null;db=getFirestore(getApp());return db;}
 function modal(){let el=document.querySelector('[data-booking-editor-modal]');if(el)return el;el=document.createElement('div');el.className='booking-editor-modal';el.dataset.bookingEditorModal='1';el.hidden=true;document.body.appendChild(el);return el;}
@@ -28,12 +38,9 @@ function serviceOptions(current,currentDuration,catalog){
 function editorState(row){
   return JSON.stringify(['status','preferredDate','preferredTime','lockIds','lockTimes','serviceName','durationMinutes','actualDurationMinutes','bufferMinutes','depositRequired','depositAmount','paymentStatus'].map(key=>row[key]??null));
 }
-async function saveBookingEdit(firestore,id,original,{keepTimes,keepIds,serviceName,durationMinutes,depositMode,amountRaw,transferLast5,extraTimes=[]}){
-  const originalTimes=Array.isArray(original.lockTimes)?original.lockTimes:[];
-  const expected=nextTimes(originalTimes[originalTimes.length-1]||'',extraTimes.length);
-  if(extraTimes.some((time,i)=>time!==expected[i])||keepTimes.length+extraTimes.length>MAX_LOCKS)throw new Error('BOOKING_EXTEND_INVALID');
-  if(extraTimes.length&&keepIds.length!==(Array.isArray(original.lockIds)?original.lockIds.length:0))throw new Error('BOOKING_EXTEND_WITH_RELEASE');
-  const reservedMinutes=(keepTimes.length+extraTimes.length)*30;
+async function saveBookingEdit(firestore,id,original,{startTime,slots,serviceName,durationMinutes,depositMode,amountRaw,transferLast5}){
+  if(!validRange(toSlot(startTime),slots))throw new Error('BOOKING_TIME_INVALID');
+  const reservedMinutes=slots*30;
   if(!Number.isFinite(durationMinutes)||durationMinutes<=0||durationMinutes>reservedMinutes)throw new Error('BOOKING_DURATION_EXCEEDS_LOCKS');
   if(transferLast5&&!validTransferLast5(transferLast5))throw new Error('INVALID_TRANSFER_LAST5');
   if(amountRaw&&(!Number.isFinite(Number(amountRaw))||Number(amountRaw)<0||!Number.isInteger(Number(amountRaw))))throw new Error('INVALID_DEPOSIT_AMOUNT');
@@ -43,21 +50,20 @@ async function saveBookingEdit(firestore,id,original,{keepTimes,keepIds,serviceN
     if(!snapshot.exists())throw new Error('BOOKING_NOT_FOUND');
     const fresh=snapshot.data();
     if(!['pending_confirmation','pending_payment','confirmed'].includes(fresh.status)||editorState(fresh)!==editorState(original))throw new Error('BOOKING_STATUS_CHANGED');
-    const originalIds=Array.isArray(fresh.lockIds)?fresh.lockIds:[];
-    const originalTimes=Array.isArray(fresh.lockTimes)?fresh.lockTimes:[];
-    if(!keepIds.length||keepIds.some((lockId,index)=>lockId!==originalIds[index]||keepTimes[index]!==originalTimes[index]))throw new Error('BOOKING_STATUS_CHANGED');
     const locks=await readBookingLocks(tx,firestore,id,fresh,{requireOwned:true});
     const date=fresh.preferredDate;
-    const extraIds=extraTimes.map(time=>`${date}_${time.replace(':','')}`);
-    const extraRefs=extraIds.map(lockId=>doc(firestore,'availabilityLocks',lockId));
-    const extraSnaps=await Promise.all(extraRefs.map(ref=>tx.get(ref)));
-    if(extraSnaps.some(snap=>snap.exists()&&snap.data().bookingId!==id))throw new Error('BOOKING_SLOT_TAKEN');
-    const keep=new Set(keepIds);
+    const lockTimes=slotTimes(toSlot(startTime),slots),lockIds=lockTimes.map(time=>lockIdFor(date,time));
+    const ownedIds=new Set(locks.map(lock=>lock.ref.id)),keep=new Set(lockIds);
+    const added=lockTimes.map((time,i)=>({time,id:lockIds[i]})).filter(slot=>!ownedIds.has(slot.id)).map(slot=>({...slot,ref:doc(firestore,'availabilityLocks',slot.id)}));
+    const addedSnaps=await Promise.all(added.map(slot=>tx.get(slot.ref)));
+    if(addedSnaps.some(snap=>snap.exists()&&snap.data().bookingId!==id))throw new Error('BOOKING_SLOT_TAKEN');
     locks.filter(lock=>!keep.has(lock.ref.id)).forEach(lock=>tx.delete(lock.ref));
-    const lockState=fresh.status==='confirmed'?'confirmed':'held';
-    extraRefs.forEach((ref,index)=>tx.set(ref,{bookingId:id,date,time:extraTimes[index],state:lockState,createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
-    const allTimes=keepTimes.concat(extraTimes),allIds=keepIds.concat(extraIds);
-    const update={serviceName,durationMinutes,actualDurationMinutes:durationMinutes,bufferMinutes:reservedMinutes-durationMinutes,lockTimes:allTimes,lockIds:allIds,slotEnd:addMinutes(allTimes[allTimes.length-1],30),transferLast5:transferLast5||null,updatedAt:serverTimestamp()};
+    const lockState=fresh.status==='pending_confirmation'?'held':'confirmed';
+    added.forEach(slot=>tx.set(slot.ref,{bookingId:id,date,time:slot.time,state:lockState,createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+    const update={serviceName,preferredTime:startTime,durationMinutes,actualDurationMinutes:durationMinutes,bufferMinutes:reservedMinutes-durationMinutes,lockTimes,lockIds,slotEnd:addMinutes(startTime,reservedMinutes),transferLast5:transferLast5||null,updatedAt:serverTimestamp()};
+    // 定金期限不能晚於新的開始時間。
+    const startMs=appointmentStartMs(date,startTime);
+    if(fresh.status==='pending_payment'&&startMs>Date.now()&&Number(fresh.depositDueAtMs)>startMs)update.depositDueAtMs=startMs;
     if(depositMode==='no'){update.depositRequired=false;update.depositAmount=null;update.paymentStatus='not_requested';if(fresh.status==='pending_payment')update.status='confirmed';}
     else if(depositMode==='yes'){update.depositRequired=true;update.depositAmount=amountRaw?Number(amountRaw):null;if(fresh.paymentStatus!=='paid')update.paymentStatus='not_requested';}
     else if(depositMode==='paid'){update.depositRequired=true;update.depositAmount=amountRaw?Number(amountRaw):fresh.depositAmount??null;update.paymentStatus='paid';if(fresh.status==='pending_payment')update.status='confirmed';}
@@ -66,9 +72,85 @@ async function saveBookingEdit(firestore,id,original,{keepTimes,keepIds,serviceN
     tx.update(bookingRef,update);
   });
 }
-async function openEditor(id){const firestore=ensureDb();if(!firestore)return alert('後台資料尚未準備完成。');const snap=await getDoc(doc(firestore,'bookings',id));if(!snap.exists())return alert('找不到這筆預約。');const row={id,...snap.data()};if(!['pending_confirmation','pending_payment','confirmed'].includes(row.status))return alert('這筆預約已結束，無法再編輯。');let catalog=[];try{catalog=await loadCatalog();}catch(error){console.error(error);}const locks=Array.isArray(row.lockTimes)&&row.lockTimes.length?row.lockTimes:[row.preferredTime].filter(Boolean);const ids=Array.isArray(row.lockIds)?row.lockIds:locks.map(t=>`${row.preferredDate}_${String(t).replace(':','')}`);const extra=[];for(const time of locks.length+EXTRA_SLOTS<=MAX_LOCKS?nextTimes(locks[locks.length-1]):[]){let taken=false;try{const lock=await getDoc(doc(firestore,'availabilityLocks',`${row.preferredDate}_${time.replace(':','')}`));taken=lock.exists()&&lock.data().bookingId!==id;}catch(error){console.error(error);}extra.push({time,taken});}const host=modal();host.hidden=false;host.innerHTML=`<div class="booking-editor-backdrop" data-editor-close></div><section class="booking-editor-card" role="dialog" aria-modal="true"><header><div><span class="tag">EDIT BOOKING</span><h3>編輯預約</h3><p>${escapeHtml(row.customerName||'未命名')} · ${escapeHtml(row.preferredDate||'')} ${escapeHtml(row.preferredTime||'')}</p></div><button type="button" class="editor-x" data-editor-close>×</button></header><div class="booking-editor-grid"><label>操作項目<select data-editor-service>${serviceOptions(row.serviceName||'',row.actualDurationMinutes??row.durationMinutes,catalog)}</select></label><label>定金<select data-editor-deposit><option value="keep">維持目前</option><option value="no">不收定金</option><option value="yes">需收定金</option><option value="paid">已收定金</option></select></label><label>定金金額<input type="number" min="0" step="1" data-editor-deposit-amount value="${escapeHtml(row.depositAmount??'')}" placeholder="例如 500"></label><label>匯款帳號後五碼<input inputmode="numeric" maxlength="5" data-editor-transfer value="${escapeHtml(readBookingExtras(row).transferLast5)}" placeholder="例：12345"></label></div><div class="editor-slots"><b>保留時段</b><p>目前保留 ${escapeHtml(locks[0]||'')}–${escapeHtml(addMinutes(locks[locks.length-1]||'00:00',30))}，共 ${hourLabel(locks.length*30)}。要提早結束，從最後一格開始取消勾選；要延長，點後面的空白時段加上去。</p><div>${locks.map((time,i)=>`<label><input type="checkbox" data-editor-lock value="${escapeHtml(time)}" data-lock-id="${escapeHtml(ids[i]||`${row.preferredDate}_${String(time).replace(':','')}`)}" checked><span>${escapeHtml(time)}</span></label>`).join('')}${extra.map(slot=>`<label class="editor-extra${slot.taken?' taken':''}"><input type="checkbox" data-editor-extra value="${escapeHtml(slot.time)}"${slot.taken?' disabled':''}><span>${escapeHtml(slot.time)}${slot.taken?'<small>已預約</small>':''}</span></label>`).join('')}</div></div><p class="editor-message" data-editor-message></p><footer><button type="button" class="btn" data-editor-close>取消</button><button type="button" class="btn dark" data-editor-save>儲存修改</button></footer></section>`;
- host.querySelectorAll('[data-editor-close]').forEach(x=>x.onclick=()=>{host.hidden=true;host.innerHTML=''});
- host.querySelector('[data-editor-save]').onclick=async()=>{const button=host.querySelector('[data-editor-save]');const message=host.querySelector('[data-editor-message]');const checks=[...host.querySelectorAll('[data-editor-lock]')];const selected=checks.filter(x=>x.checked);if(!selected.length){message.textContent='至少要保留一個半小時時段。';return}const firstUnchecked=checks.findIndex(x=>!x.checked);if(firstUnchecked>=0&&checks.slice(firstUnchecked).some(x=>x.checked)){message.textContent='時段只能從最後一格往前釋出，不能在中間留下空洞。';return}const extraChecks=[...host.querySelectorAll('[data-editor-extra]')];const firstExtraOff=extraChecks.findIndex(x=>!x.checked);if(firstExtraOff>=0&&extraChecks.slice(firstExtraOff).some(x=>x.checked)){message.textContent='延長的時段要接在最後一格後面，不能跳格。';return}const extraTimes=extraChecks.filter(x=>x.checked).map(x=>x.value);if(extraTimes.length&&firstUnchecked>=0){message.textContent='延長時，原本的時段要全部保留。';return}button.disabled=true;button.textContent='儲存中…';message.textContent='';try{const keepTimes=selected.map(x=>x.value);const keepIds=selected.map(x=>x.dataset.lockId);const serviceSelect=host.querySelector('[data-editor-service]');const serviceName=serviceSelect.value;const durationMinutes=Number(serviceSelect.selectedOptions[0]?.dataset.duration||row.durationMinutes||90);const depositMode=host.querySelector('[data-editor-deposit]').value;const amountRaw=host.querySelector('[data-editor-deposit-amount]').value.trim();const transferLast5=host.querySelector('[data-editor-transfer]').value.trim();await saveBookingEdit(firestore,id,row,{keepTimes,keepIds,serviceName,durationMinutes,depositMode,amountRaw,transferLast5,extraTimes});message.textContent=extraTimes.length?`已儲存，時段延長到 ${addMinutes(extraTimes[extraTimes.length-1],30)}。`:'已儲存，取消勾選的尾端時段已釋出。';setTimeout(()=>{host.hidden=true;host.innerHTML=''},650)}catch(error){console.error(error);message.textContent=error.message==='BOOKING_DURATION_EXCEEDS_LOCKS'?'保留時段不足以完成此項服務，請保留足夠時段或重新安排預約。':error.message==='INVALID_TRANSFER_LAST5'?'匯款帳號後五碼請填 5 位數字，或留空。':error.message==='INVALID_DEPOSIT_AMOUNT'?'定金金額請填寫零以上的整數。':error.message==='BOOKING_SLOT_TAKEN'?'延長的時段已經有其他預約，請重新開啟後再選。':error.message==='BOOKING_EXTEND_WITH_RELEASE'?'往後增加時，原本的時段要全部保留。':error.message==='BOOKING_EXTEND_INVALID'?'延長的時段不正確，請關閉後重新開啟。':['BOOKING_STATUS_CHANGED','BOOKING_LOCK_CONFLICT'].includes(error.message)?'這筆預約或保留時段已變更，請關閉後重新開啟。':'儲存失敗，請稍後再試。'}finally{button.disabled=false;button.textContent='儲存修改'}};
+const SAVE_ERRORS={
+  BOOKING_DURATION_EXCEEDS_LOCKS:'預約時長不足以完成這項服務，請把時長加長。',
+  BOOKING_TIME_INVALID:'預約時間不正確，請重新調整。',
+  BOOKING_SLOT_TAKEN:'這個時間剛剛被其他預約占用，請換一個時間。',
+  INVALID_TRANSFER_LAST5:'匯款帳號後五碼請填 5 位數字，或留空。',
+  INVALID_DEPOSIT_AMOUNT:'定金金額請填寫零以上的整數。',
+  BOOKING_STATUS_CHANGED:'這筆預約或保留時段已變更，請關閉後重新開啟。',
+  BOOKING_LOCK_CONFLICT:'這筆預約或保留時段已變更，請關閉後重新開啟。',
+};
+// 當天其他預約占用的時段，以及店家自己關閉的時段。讀不到時先不擋，儲存時還會再檢查一次。
+async function loadDaySlots(firestore,id,date){
+  const [locks,manual]=await Promise.all([
+    getDocs(query(collection(firestore,'availabilityLocks'),where('date','==',date))).catch(error=>{console.error(error);return {docs:[]};}),
+    getDoc(doc(firestore,'settings',`availability_${date}`)).catch(error=>{console.error(error);return null;}),
+  ]);
+  const blocked=manual?.exists()?manual.data().blockedTimes:[];
+  return {taken:new Set(locks.docs.map(row=>row.data()).filter(lock=>lock.bookingId!==id).map(lock=>lock.time)),blocked:new Set(Array.isArray(blocked)?blocked.map(String):[])};
+}
+async function openEditor(id){
+  const firestore=ensureDb();
+  if(!firestore)return alert('後台資料尚未準備完成。');
+  const snap=await getDoc(doc(firestore,'bookings',id));
+  if(!snap.exists())return alert('找不到這筆預約。');
+  const row={id,...snap.data()};
+  if(!['pending_confirmation','pending_payment','confirmed'].includes(row.status))return alert('這筆預約已結束，無法再編輯。');
+  const [catalog,day]=await Promise.all([loadCatalog().catch(error=>{console.error(error);return [];}),loadDaySlots(firestore,id,row.preferredDate)]);
+  const lockTimes=Array.isArray(row.lockTimes)?row.lockTimes:[];
+  const originalDuration=Number(row.actualDurationMinutes??row.durationMinutes)||lockTimes.length*30||90;
+  const original={start:toSlot(lockTimes[0]||row.preferredTime),slots:lockTimes.length||slotsFor(originalDuration)};
+  let {start,slots}=original,service={minutes:originalDuration,slots:original.slots};
+  const rangeText=(from,count)=>`${slotTime(from)}–${slotTime(from+count)}`;
+  const stepper=(name,label,less,more)=>`<div class="editor-stepper"><small>${label}</small><div><button type="button" data-editor-step="${name}" data-step="-1">${less}</button><output data-editor-value="${name}"></output><button type="button" data-editor-step="${name}" data-step="1">${more}</button></div></div>`;
+  const host=modal();
+  host.hidden=false;
+  host.innerHTML=`<div class="booking-editor-backdrop" data-editor-close></div><section class="booking-editor-card" role="dialog" aria-modal="true"><header><div><span class="tag">EDIT BOOKING</span><h3>編輯預約</h3><p>${escapeHtml(row.customerName||'未命名')} · ${escapeHtml(row.preferredDate||'')} ${escapeHtml(row.preferredTime||'')}</p></div><button type="button" class="editor-x" data-editor-close>×</button></header><div class="editor-slots"><b>預約時間</b><div class="editor-steppers">${stepper('start','開始時間','提早 30 分','延後 30 分')}${stepper('slots','預約時長','減 30 分','加 30 分')}</div><p class="editor-range" data-editor-range aria-live="polite"></p></div><div class="booking-editor-grid"><label>操作項目<select data-editor-service>${serviceOptions(row.serviceName||'',originalDuration,catalog)}</select></label><label>定金<select data-editor-deposit><option value="keep">維持目前</option><option value="no">不收定金</option><option value="yes">需收定金</option><option value="paid">已收定金</option></select></label><label>定金金額<input type="number" min="0" step="1" data-editor-deposit-amount value="${escapeHtml(row.depositAmount??'')}" placeholder="例如 500"></label><label>匯款帳號後五碼<input inputmode="numeric" maxlength="5" data-editor-transfer value="${escapeHtml(readBookingExtras(row).transferLast5)}" placeholder="例：12345"></label></div><p class="editor-message" data-editor-message></p><footer><button type="button" class="btn" data-editor-close>取消</button><button type="button" class="btn dark" data-editor-save>儲存修改</button></footer></section>`;
+  const find=selector=>host.querySelector(selector);
+  const close=()=>{host.hidden=true;host.innerHTML='';};
+  const save=find('[data-editor-save]'),message=find('[data-editor-message]'),range=find('[data-editor-range]');
+  const update=()=>{
+    const times=slotTimes(start,slots),conflict=times.find(time=>day.taken.has(time)),closed=times.some(time=>day.blocked.has(time));
+    const changed=start!==original.start||slots!==original.slots;
+    find('[data-editor-value="start"]').textContent=slotTime(start);
+    find('[data-editor-value="slots"]').textContent=minutesText(slots*30);
+    host.querySelectorAll('[data-editor-step]').forEach(button=>{
+      const step=Number(button.dataset.step);
+      button.disabled=button.dataset.editorStep==='start'?!validRange(start+step,slots):!validRange(start,slots+step);
+    });
+    range.classList.toggle('error',Boolean(conflict));
+    range.textContent=conflict?`${rangeText(start,slots)} 不能預約：${conflict} 已經有其他預約。`
+      :`${changed?`原本 ${rangeText(original.start,original.slots)}，改成 ${rangeText(start,slots)}。`:`目前 ${rangeText(start,slots)}。`}${closed?'這段時間包含店家自己關閉的時段，仍然可以儲存。':''}${changed?'系統不會自動通知顧客，請記得告訴顧客新的時間。':''}`;
+    save.disabled=Boolean(conflict);
+  };
+  host.querySelectorAll('[data-editor-close]').forEach(button=>button.onclick=close);
+  host.querySelectorAll('[data-editor-step]').forEach(button=>button.onclick=()=>{
+    const step=Number(button.dataset.step);
+    if(button.dataset.editorStep==='start')start+=step;else slots+=step;
+    update();
+  });
+  // 換項目時，時長先帶入該項目的施作時間，再由店家調整。
+  const serviceSelect=find('[data-editor-service]');
+  serviceSelect.onchange=()=>{
+    const minutes=Number(serviceSelect.selectedOptions[0]?.dataset.duration)||originalDuration;
+    service=serviceSelect.selectedIndex===0?{minutes:originalDuration,slots:original.slots}:{minutes,slots:slotsFor(minutes)};
+    slots=Math.min(service.slots,DAY_SLOTS-start);
+    update();
+  };
+  save.onclick=async()=>{
+    save.disabled=true;save.textContent='儲存中…';message.textContent='';
+    try{
+      await saveBookingEdit(firestore,id,row,{startTime:slotTime(start),slots,serviceName:serviceSelect.value,durationMinutes:durationFor(service.minutes,service.slots,slots),depositMode:find('[data-editor-deposit]').value,amountRaw:find('[data-editor-deposit-amount]').value.trim(),transferLast5:find('[data-editor-transfer]').value.trim()});
+      message.textContent=`已儲存，預約時間 ${rangeText(start,slots)}。`;
+      setTimeout(close,650);
+    }catch(error){
+      console.error(error);
+      message.textContent=SAVE_ERRORS[error.message]||'儲存失敗，請稍後再試。';
+      save.disabled=false;
+    }finally{save.textContent='儲存修改';}
+  };
+  update();
 }
 function enhanceRows(){document.querySelectorAll('.adminacts').forEach(cell=>{if(cell.querySelector('[data-booking-edit]'))return;const source=cell.querySelector('[data-id]');if(!source)return;const button=document.createElement('button');button.type='button';button.textContent='編輯';button.dataset.bookingEdit=source.dataset.id;button.className='admin-edit-button';button.onclick=()=>openEditor(button.dataset.bookingEdit);cell.prepend(button)});}
 new MutationObserver(()=>queueMicrotask(enhanceRows)).observe(document.querySelector('#app')||document.body,{childList:true,subtree:true});
