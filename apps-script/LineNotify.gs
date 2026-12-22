@@ -15,7 +15,8 @@ function lineNotifyBooking_(b, s, dispatchKey) {
     if (!token) return false;
     const status = String(b.status || '');
     if (status === 'pending_confirmation') {
-      if (lineNotifyStore_(dispatchKey, lineStoreText_(b), token, [lineRelayFor_(b)])) sent = true;
+      // 店家收到附按鈕的卡片，可以直接確認／收定金／婉拒（LineStoreActions.gs）。
+      if (lineNotifyStore_(dispatchKey, lineStoreBookingCard_(b), token)) sent = true;
     }
     const text = lineCustomerText_(b, s);
     const customerUserId = text ? lineCustomerUserId_(b) : '';
@@ -73,9 +74,9 @@ function lineCustomerText_(b, s) {
 }
 
 function lineStoreText_(b) {
-  const health = [b.customerPregnancy ? `懷孕：${({ no:'沒有懷孕', yes:'懷孕中', unsure:'不確定' })[b.customerPregnancy] || b.customerPregnancy}` : '', b.customerPeriodOnDay ? `當天生理期：${({ no:'不會', maybe:'可能會', unsure:'不確定' })[b.customerPeriodOnDay] || b.customerPeriodOnDay}` : ''].filter(Boolean).join('｜');
-  return `新預約待確認\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n匯款後五碼：${b.transferLast5 || '—'}${health ? `\n${health}` : ''}\n${lineBookingLines_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/${lineCustomerUserId_(b) ? `\n${LINE_RELAY_HINT}` : ''}`;
+  return `新預約待確認\n\n${lineStoreDetailText_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/`;
 }
+
 
 // 去重：同一筆預約／訂單、同一狀態、同一對象只送一次。
 // text 可以是文字，也可以是 LINE 訊息物件（或陣列，例如 Flex 按鈕訊息）。
