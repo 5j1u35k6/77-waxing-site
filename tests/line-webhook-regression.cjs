@@ -10,6 +10,7 @@ class FakeDate extends Date { constructor(...a){ super(...(a.length?a:[NOW])); }
 function test(name, fn) { try { fn(); console.log('PASS', name); } catch (e) { failures++; console.error('FAIL', name, e.stack); } }
 const STORE='U'+'a'.repeat(32), CUSTOMER='U'+'b'.repeat(32), STRANGER='U'+'d'.repeat(32);
 const booking={id:'b1',status:'confirmed',ownerUid:'line_'+CUSTOMER,customerName:'小美',customerPhone:'0912',preferredDate:'2026-12-22',preferredTime:'16:00',durationMinutes:60,serviceName:'腋下'};
+const r_commits=[];
 function runtime(){
   const props=new Map([['LINE_CHANNEL_ACCESS_TOKEN','t'],['LINE_STORE_USER_ID',STORE]]), cache=new Map(), docs=new Map([['bookings/b1',{...booking}]]), calls=[];
   let nextId=100;
@@ -17,23 +18,32 @@ function runtime(){
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
     LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
     CacheService:{getScriptCache:()=>({get:k=>cache.has(k)?cache.get(k):null,put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},
-    Utilities:{formatDate:(d,_tz,f)=>{const t=new Date(d.getTime()+8*3600000),p=n=>String(n).padStart(2,'0');return f.replace('yyyy',t.getUTCFullYear()).replace('MM',p(t.getUTCMonth()+1)).replace('dd',p(t.getUTCDate())).replace('HH',p(t.getUTCHours())).replace('mm',p(t.getUTCMinutes())).replace(/^H$/,String(t.getUTCHours())).replace('M/d',`${t.getUTCMonth()+1}/${t.getUTCDate()}`);}},
+    Utilities:{getUuid:()=>Math.random().toString(36).slice(2),formatDate:(d,_tz,f)=>{const t=new Date(d.getTime()+8*3600000),p=n=>String(n).padStart(2,'0');return f.replace('yyyy',t.getUTCFullYear()).replace('MM',p(t.getUTCMonth()+1)).replace('dd',p(t.getUTCDate())).replace('HH',p(t.getUTCHours())).replace('mm',p(t.getUTCMinutes())).replace(/^H$/,String(t.getUTCHours())).replace('M/d',`${t.getUTCMonth()+1}/${t.getUTCDate()}`);}},
     UrlFetchApp:{fetch:(url,o)=>{const body=o.payload?JSON.parse(o.payload):{};calls.push({url,body});const sent=(body.messages||[]).map(()=>({id:String(nextId++)}));return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sentMessages:sent})};}},
   });
-  for(const f of ['IdentityLink.gs','Code.gs','LineNotify.gs','LineReminder.gs','LineWebhook.gs','LineStoreActions.gs','DepositTimeout.gs']) vm.runInContext(fs.readFileSync(path.join(root,'apps-script',f),'utf8'),c);
+  for(const f of ['IdentityLink.gs','Code.gs','LineNotify.gs','LineReminder.gs','LineWebhook.gs','LineStoreActions.gs','ShopStoreActions.gs','DepositTimeout.gs']) vm.runInContext(fs.readFileSync(path.join(root,'apps-script',f),'utf8'),c);
   c.json_=x=>x; c.lineAdminUserIds_=()=>[];
   c.identityAdminGetDoc_=(col,id)=>docs.has(`${col}/${id}`)?{...docs.get(`${col}/${id}`)}:null;
   c.identityAdminPatchDoc_=(col,id,data)=>docs.set(`${col}/${id}`,{...(docs.get(`${col}/${id}`)||{}),...data});
   c.FIRESTORE_ADMIN_BASE='https://fs.test';
   c.identityAdminDeleteDoc_=(col,id)=>docs.delete(`${col}/${id}`);
-  c.identityAdminFetch_=(url,o)=>{const id=decodeURIComponent(url.split('/bookings/')[1].split('?')[0]);const cur=docs.get('bookings/'+id);
-    if(o.method==='get')return {getResponseCode:()=>cur?200:404,getContentText:()=>JSON.stringify({name:'projects/p/databases/(default)/documents/bookings/'+id,updateTime:'u1',createTime:'2026-12-20T02:00:00Z',fields:Object.fromEntries(Object.entries(cur).map(([k,v])=>[k,Array.isArray(v)?{arrayValue:{values:v.map(x=>({stringValue:x}))}}:typeof v==='number'?{integerValue:String(v)}:typeof v==='boolean'?{booleanValue:v}:{stringValue:String(v)}]))})};
-    const f=JSON.parse(o.payload).fields,next={...cur};for(const[k,v]of Object.entries(f))next[k]=v.stringValue??(v.integerValue!=null?Number(v.integerValue):v.booleanValue??v.timestampValue);docs.set('bookings/'+id,next);return {getResponseCode:()=>200};};
+  const versions=new Map(); const ver=k=>versions.get(k)||'v0'; const bump=k=>versions.set(k,'v'+(Number(ver(k).slice(1))+1));
+  r_commits.length=0;
+  c.identityAdminFetch_=(url,o)=>{
+    const rel=url.slice(url.indexOf('/documents')+'/documents'.length);
+    if(rel===':commit'){const writes=JSON.parse(o.payload).writes;
+      for(const w of writes){const k=w.update.name.split('/documents/')[1];if(w.currentDocument?.updateTime&&w.currentDocument.updateTime!==ver(k))return {getResponseCode:()=>409,getContentText:()=>'FAILED_PRECONDITION'};}
+      for(const w of writes){const k=w.update.name.split('/documents/')[1];docs.set(k,{...(docs.get(k)||{}),...c.identityDecodeMap_(w.update.fields)});bump(k);}
+      r_commits.push(writes);return {getResponseCode:()=>200,getContentText:()=>'{}'};}
+    const [path,query='']=rel.slice(1).split('?');const k=path.split('/').map(decodeURIComponent).join('/');const cur=docs.get(k);
+    if(o.method==='get')return {getResponseCode:()=>cur?200:404,getContentText:()=>JSON.stringify({name:'projects/p/databases/(default)/documents/'+k,updateTime:ver(k),createTime:'2026-12-20T02:00:00Z',fields:c.identityEncodeValue_(cur).mapValue.fields})};
+    const m=query.match(/currentDocument\.updateTime=([^&]+)/);if(m&&decodeURIComponent(m[1])!==ver(k))return {getResponseCode:()=>409};
+    docs.set(k,{...cur,...c.identityDecodeMap_(JSON.parse(o.payload).fields)});bump(k);return {getResponseCode:()=>200};};
   c.identityAdminQuery_=(col,field,value)=>col==='bookings'&&(value===booking.ownerUid||value===booking.preferredDate)?[{...docs.get('bookings/b1')}]:[];
   const pushes=()=>calls.filter(x=>x.url.endsWith('/push')).map(x=>x.body);
   const replies=()=>calls.filter(x=>x.url.endsWith('/reply')).map(x=>x.body);
   const hook=ev=>c.doPost({postData:{contents:JSON.stringify({destination:'x',events:[{webhookEventId:String(Math.random()),replyToken:'r',source:{type:'user',userId:ev.from},...ev}]})}});
-  return {c,docs,calls,pushes,replies,hook};
+  return {c,docs,calls,pushes,replies,hook,commits:r_commits};
 }
 test('day-before reminder: customer gets two buttons, staff get the booking',()=>{
   const r=runtime(); r.c.sendTomorrowLineReminders();
@@ -125,5 +135,74 @@ test('no 1-hour card when the day-before reminder was already sent',()=>{
   r.c.sendTomorrowLineReminders(); const before=r.pushes().length;
   NOW=Date.UTC(2026,11,22,7,5);
   try { r.c.sendSoonLineReminders(); assert.equal(r.pushes().length,before); } finally { NOW=realNow; }
+});
+// ---------- 77select 訂單卡片 ----------
+const order={status:'pending',ownerUid:'line_'+CUSTOMER,customerName:'阿芳',phone:'0988',orderNo:'S001',deliveryMethod:'pickup',shippingFee:0,subtotal:1000,total:1000,
+  items:[{productId:'p1',variantId:'v1',name:'精華',quantity:2,unitPrice:500,region:'TW'},{productId:'bundle',variantId:'default',name:'組合',quantity:1,unitPrice:0,region:'TW',isGift:true,promotionId:'x'}]};
+function shopRuntime(o){const r=runtime();
+  r.docs.set('shopOrders/o1',JSON.parse(JSON.stringify(o||{...order,items:[order.items[0]]})));
+  r.docs.set('shopProducts/p1',{name:'精華',active:true,price:500,stock:5,variants:[{id:'v1',name:'30ml',priceTWD:500,stock:5}]});
+  r.docs.set('shopSettings/public',{});
+  return r;}
+const shopTap=(r,data,from=STORE)=>r.hook({type:'postback',from,postback:{data}});
+test('new 77select order: store gets a card with 接單 / 取消訂單',()=>{
+  const r=shopRuntime(); r.c.fetchDocs_=()=>[{...order,items:[order.items[0]]},{}];
+  r.c.handleShopOrderPost_({orderId:'o1',idToken:'x'});
+  const card=r.pushes().find(p=>p.to===STORE).messages[0];
+  assert.equal(card.type,'flex');
+  assert.deepEqual(card.contents.footer.contents.map(b=>b.action.label),['接單','取消訂單','開啟商店後台']);
+  assert.equal(card.contents.footer.contents[0].action.data,'a=shop&do=confirm&o=o1');
+});
+test('store taps 接單: stock deducted like the shop admin, customer told, next-step card',()=>{
+  const r=shopRuntime(); shopTap(r,'a=shop&do=confirm&o=o1');
+  const o=r.docs.get('shopOrders/o1'); assert.equal(o.status,'confirmed'); assert.equal(o.inventoryCommitted,true); assert.equal(o.total,1000);
+  const p=r.docs.get('shopProducts/p1'); assert.equal(p.variants[0].stock,3); assert.equal(p.stock,3);
+  assert.match(r.pushes().find(x=>x.to===CUSTOMER).messages[0].text,/已接單/);
+  const reply=r.replies()[0].messages; assert.match(reply[0].text,/已接單 ✓/);
+  assert.equal(reply[1].contents.footer.contents[0].action.label,'處理中');
+  assert.ok([...r.docs.keys()].some(k=>k.startsWith('shopAuditLogs/line_')),'audit log written');
+});
+test('接單 refuses when stock is short and changes nothing',()=>{
+  const r=shopRuntime(); r.docs.get('shopProducts/p1').variants[0].stock=1;
+  shopTap(r,'a=shop&do=confirm&o=o1');
+  assert.equal(r.docs.get('shopOrders/o1').status,'pending'); assert.match(r.replies()[0].messages[0].text,/庫存不足，目前 1 件/);
+});
+test('bundle confirm deducts component stock',()=>{
+  const r=shopRuntime({...order,items:[{productId:'b1',variantId:'default',name:'組合',quantity:2,unitPrice:900,region:'TW'}],subtotal:1800,total:1800});
+  r.docs.set('shopProducts/b1',{name:'組合',active:true,price:900,stock:0,store:{bundle:true,components:{default:[{productId:'p1',variantId:'v1',qty:2}]}}});
+  shopTap(r,'a=shop&do=confirm&o=o1');
+  assert.equal(r.docs.get('shopProducts/p1').variants[0].stock,1);
+  assert.equal(r.docs.get('shopOrders/o1').items[0].components[0].qty,2);
+});
+test('pickup order walks 處理中 → 待取貨 → 完成',()=>{
+  const r=shopRuntime(); shopTap(r,'a=shop&do=confirm&o=o1');
+  shopTap(r,'a=shop&do=packing&o=o1'); assert.equal(r.docs.get('shopOrders/o1').status,'packing');
+  assert.equal(r.replies().at(-1).messages[1].contents.footer.contents[0].action.label,'已準備完成・待取貨');
+  shopTap(r,'a=shop&do=ready&o=o1'); assert.equal(r.docs.get('shopOrders/o1').status,'ready');
+  shopTap(r,'a=shop&do=complete&o=o1'); assert.equal(r.docs.get('shopOrders/o1').status,'completed');
+  shopTap(r,'a=shop&do=complete&o=o1'); assert.match(r.replies().at(-1).messages[0].text,/已經處理過了/);
+});
+test('取消訂單 after 接單 puts stock back and saves the reason',()=>{
+  const r=shopRuntime(); shopTap(r,'a=shop&do=confirm&o=o1');
+  shopTap(r,'a=shop&do=reject&o=o1'); assert.equal(r.replies().at(-1).messages[0].contents.footer.contents[0].action.data,'a=shop&do=cancel&o=o1&r=stock');
+  shopTap(r,'a=shop&do=cancel&o=o1&r=customer');
+  const o=r.docs.get('shopOrders/o1'); assert.equal(o.status,'cancelled'); assert.equal(o.cancellationReason,'顧客要求取消'); assert.equal(o.inventoryCommitted,false);
+  assert.equal(r.docs.get('shopProducts/p1').variants[0].stock,5);
+  assert.match(r.pushes().filter(x=>x.to===CUSTOMER).at(-1).messages[0].text,/顧客要求取消/);
+});
+test('only store recipients can use the order card',()=>{
+  const r=shopRuntime(); shopTap(r,'a=shop&do=confirm&o=o1',CUSTOMER);
+  assert.equal(r.docs.get('shopOrders/o1').status,'pending');
+});
+test('接單 re-checks promotions like the shop admin',()=>{
+  const summary={adjustments:[{id:'promo-1',type:'any_qty_bundle',setCount:1,amount:100,regularTotal:1000}],gifts:[],subtotalBeforePromotions:1000,discountTotal:100};
+  const promoOrder={...order,subtotal:900,total:900,items:[{...order.items[0],promotionSummary:summary}]};
+  const promo={id:'promo-1',active:true,promotionType:'any_qty_bundle',groups:[{minQty:2,items:[{productId:'p1',variantId:'v1'}]}],discount:{bundlePriceTWD:900}};
+  let r=shopRuntime(promoOrder); r.docs.set('shopSettings/public',{promotions:[promo]});
+  shopTap(r,'a=shop&do=confirm&o=o1');
+  assert.equal(r.docs.get('shopOrders/o1').status,'confirmed'); assert.equal(r.docs.get('shopOrders/o1').total,900);
+  r=shopRuntime(promoOrder); r.docs.set('shopSettings/public',{promotions:[{...promo,discount:{bundlePriceTWD:800}}]});
+  shopTap(r,'a=shop&do=confirm&o=o1');
+  assert.equal(r.docs.get('shopOrders/o1').status,'pending'); assert.match(r.replies()[0].messages[0].text,/促銷內容已變更/);
 });
 if(failures) process.exitCode=1;
