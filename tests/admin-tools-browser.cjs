@@ -31,6 +31,7 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
   const category=(key,name,groups)=>({key,slug:key,name,en:'TEST',enabled:true,notes:[],groups});
   const groupsOf=site=>site.g.map((g,i)=>({id:'g'+i,title:g.h,kind:'main',items:g.r.map((r,j)=>({id:`i${i}-${j}`,name:r[0],durationMinutes:90,priceLabel:'$'+r[2]}))}));
   rows['services/catalog-main']={categories:[...['women','men','skin','face','bust'].map((key,i)=>category(key,SITE_PRICES[i].k,groupsOf(SITE_PRICES[i]))),...[['cat-mu5773d2-br28n','臉部保養'],['cat-mu9lwcd4-6dpw8','臉部放鬆'],['cat-muc3atzf-uiczz','身體放鬆'],['cat-new','新分類']].map(([key,name])=>category(key,name,groupsOf(SITE_PRICES[4])))]};
+  {const cats=rows['services/catalog-main'].categories,by=key=>cats.find(c=>c.key===key);by('skin').groups[0].items[0].priceLabel='$1';by('women').groups[1].items[0].durationMinutes=30;by('women').groups[2].items[0].durationMinutes=0;by('cat-mu9lwcd4-6dpw8').groups.push({id:'x',title:'臉部鬆筋加購',kind:'addon',items:[{id:'y',name:'3D提亮更新',durationMinutes:0,priceLabel:'$399'}]});}
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const browser=await chromium.launch({headless:true,...(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{})});
   try{
@@ -77,6 +78,18 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     await shot('服務管理');
     await tabs.nth(2).click();assert.equal(await cards.count(),1);
     assert.equal(await cards.locator('h4').innerText(),await tabs.nth(2).innerText());await shot('服務管理-單一分類');
+    // 跟首頁同步：價格改回首頁、施作時間不變、加購搬進臉部鬆筋、重複的三類隱藏；按第二次結果一樣。
+    page.on('dialog',dialog=>dialog.accept());
+    for(let round=0;round<2;round++){
+      await page.locator('[data-apply-site-prices]').click();
+      await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories.filter(c=>c.enabled===false).length===3&&document.querySelector('[data-catalog-admin-busy]')?.hidden);
+      const cats=await page.evaluate(()=>window.mockRows['services/catalog-main'].categories),by=key=>cats.find(c=>c.key===key);
+      assert.deepEqual(cats.filter(c=>c.enabled!==false).map(c=>c.key),['women','men','skin','face','bust','cat-new']);
+      SITE_PRICES.forEach((site,i)=>site.g.forEach((g,j)=>g.r.forEach((r,k)=>assert.equal(cats[i].groups[j].items[k].priceLabel,'$'+r[2],r[0]))));
+      assert.deepEqual([by('women').groups[1].items[0].durationMinutes,by('women').groups[2].items[0].durationMinutes,by('face').groups[0].items[0].durationMinutes],[30,0,90]);
+      assert.deepEqual(by('face').groups.filter(g=>g.title==='臉部鬆筋加購').map(g=>[g.kind,g.items.map(i=>i.name+i.priceLabel+i.durationMinutes)]),[['addon',['3D提亮更新$3990']]]);
+      assert.equal(by('cat-mu9lwcd4-6dpw8').groups.length,3,'hidden categories keep their data');
+    }
     for(const width of [1280,390]){
       await page.setViewportSize({width,height:850});await tabs.first().click();
       await page.evaluate(()=>scrollTo(0,2500));await page.waitForTimeout(900);
