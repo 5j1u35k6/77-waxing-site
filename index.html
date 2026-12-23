@@ -8,7 +8,7 @@
 <meta name="google-site-verification" content="a64uZ2p1oSNbWl7PnMahJ1s7qrTK0q4cPipr9jXqGzc" />
 <link rel="icon" type="image/png" href="/77-waxing-site/assets/favicon-77waxing.png?v=20261210-t1"><link rel="apple-touch-icon" href="/77-waxing-site/assets/apple-touch-icon-77waxing.png?v=20261210-t1">
 <script>(()=>{/* Old page addresses (/about/, /menu/ …) open the matching section of this page. */const p=new URLSearchParams(location.search).get('p');if(!p)return;const map={'/about/':'#about','/first-visit/':'#about','/space/':'#space','/beginner/':'#notice','/menu/':'#services','/services/':'#services','/courses/':'#cat-course'};history.replaceState(null,'',location.pathname+(map[p]||location.hash));})();</script>
-<link rel="stylesheet" href="/77-waxing-site/assets/home-reviews.css?v=20261208-art2">
+<link rel="stylesheet" href="/77-waxing-site/assets/home-reviews.css?v=20261223-dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Jost:wght@300;400&display=swap" rel="stylesheet">
@@ -297,12 +297,12 @@ body.lock{overflow:hidden}
 .hp-log{flex:1;overflow-y:auto;padding:16px 16px 6px;display:flex;flex-direction:column;gap:10px}
 .hp-m{max-width:86%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.8;letter-spacing:.04em}
 .hp-m.bot{align-self:flex-start;background:var(--card,#fffaf3);border:1px solid var(--line);border-top-left-radius:4px}
-.hp-m.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-top-right-radius:4px}
+.hp-m.me{align-self:flex-end;background:var(--coral);color:var(--coral-ink);border-top-right-radius:4px}
 .hp-m a{color:inherit;font-weight:500}
 .hp-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--line);max-height:150px;overflow-y:auto}
 .hp-chips button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}
 .hp-chips button:hover{border-color:var(--ink)}
-.hp-line{display:block;text-align:center;padding:12px;font-size:13px;letter-spacing:.1em;color:var(--bg);background:var(--ink);text-decoration:none}
+.hp-line{display:block;text-align:center;padding:12px;font-size:13px;letter-spacing:.1em;color:var(--coral-ink);background:var(--coral);text-decoration:none}
 
 
 .nt-box{max-width:760px;margin:0 auto;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:26px 22px}
@@ -411,38 +411,22 @@ details.pc-d p{padding:4px 0 6px;color:var(--soft)}
 .pm-back:after,.pm-back::after{content:none!important;display:none!important}
 .hp-inline{border:0;background:none;padding:0 2px;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
-.st-say{position:relative;z-index:1;display:grid;gap:12px;max-width:900px;margin:36px auto 0;padding:0 20px}
-.st-say blockquote{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 88%,transparent);text-align:center}
-.st-tag{display:inline-block;font-size:11.5px;letter-spacing:.18em;color:var(--wood);margin-bottom:6px}
-.st-say p{margin:0;font-size:14.5px;line-height:1.9;letter-spacing:.06em}
-.st-say cite{display:block;margin-top:6px;font-style:normal;font-size:12px;color:var(--soft);letter-spacing:.12em}
-@media(min-width:760px){.st-say{grid-template-columns:repeat(3,1fr)}}
 
-.st-say{display:block;max-width:none;margin:0 auto;padding:0}
-.rv-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px calc(50% - min(40vw,170px)) 4px;overscroll-behavior-x:contain}
-.rv-track::-webkit-scrollbar{display:none}
-.rv-c{flex:0 0 min(80vw,340px);scroll-snap-align:center;margin:0;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 90%,transparent);text-align:center;display:flex;flex-direction:column;justify-content:center}
-.rv-c p{margin:0;font-size:14px;line-height:1.9;letter-spacing:.05em}
-.rv-c cite{display:block;margin-top:10px;font-style:normal;font-size:11.5px;color:var(--soft);letter-spacing:.1em}
-#rvDots{margin-top:12px}
-@media(min-width:760px){.st-say{grid-template-columns:none}}
 
-.rv-c{align-self:center}
-.rv-c img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;margin-top:4px}
-.rv-c figcaption{margin-top:10px;font-size:11.5px;color:var(--soft);letter-spacing:.1em}
-.rv-track{align-items:center}
 
 .hp-cats{display:flex;justify-content:center;gap:6px;padding:10px 16px 0;border-top:1px solid var(--line)}
 .hp-cats button{flex:1;border:1px solid var(--line);background:none;color:var(--soft);border-radius:999px;padding:6px 8px;font:inherit;font-size:12.5px;letter-spacing:.06em;cursor:pointer;min-height:34px}
-.hp-cats button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.hp-cats button.on{background:var(--coral);border-color:var(--coral);color:var(--coral-ink)}
 .hp-cats+.hp-chips{border-top:0}
 
-.hp-btn{height:52px;gap:0;background:#8a6542;color:#fffaf2;border-color:#8a6542;padding:0 12px;box-shadow:0 8px 24px rgba(60,40,25,.28)}
+/* helper accent: the coral orange of the earlier footer */
+.hp-btn,.hp{--coral:#e9b399;--coral-ink:#43342a}
+.hp-btn{height:52px;gap:0;background:var(--coral);color:var(--coral-ink);border-color:var(--coral);padding:0 12px;box-shadow:0 8px 24px rgba(60,40,25,.28)}
 .hp-btn b{max-width:10em;padding:0 8px;overflow:hidden;white-space:nowrap;font-size:13.5px;letter-spacing:.1em;transition:max-width .5s ease,padding .5s ease,opacity .3s ease}
 .hp-btn.mini b{max-width:0;padding:0;opacity:0}
 @media(prefers-reduced-motion:reduce){.hp-btn b{transition:none}.hp-btn:after{animation:none!important}}
 .hp-ic{display:grid;place-items:center;width:26px;height:26px}
-.hp-btn:after{content:"";position:absolute;inset:-4px;border-radius:999px;border:2px solid var(--wood);opacity:0;animation:hpPulse 2.6s ease-out 1.5s 1}
+.hp-btn:after{content:"";position:absolute;inset:-4px;border-radius:999px;border:2px solid var(--coral);opacity:0;animation:hpPulse 2.6s ease-out 1.5s 1}
 @keyframes hpPulse{0%{opacity:.6;transform:scale(.96)}100%{opacity:0;transform:scale(1.12)}}
 
 .more-qa{margin:28px auto 0;max-width:420px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}
@@ -559,14 +543,8 @@ details.pc-d p{padding:4px 0 6px;color:var(--soft)}
   </button>
 </section>
 
-<section class="sec slot-sec" id="voices">
-  <h2>客人怎麼說</h2>
-  <p class="slot-sub">挑幾則客人留下的評論</p>
-  <div class="st-say"><div class="rv-track" id="rvTrack"><figure class="rv-c"><span class="st-tag">孕婦客人</span><img src="/77-waxing-site/assets/home/rv-1.jpg" alt="Google 評論截圖：孕婦客人" loading="lazy"><figcaption>Google 評論・1 星期前</figcaption></figure><figure class="rv-c"><span class="st-tag">男士熱蠟</span><img src="/77-waxing-site/assets/home/rv-2.jpg" alt="Google 評論截圖：男士熱蠟" loading="lazy"><figcaption>Google 評論・1 年前</figcaption></figure><figure class="rv-c"><span class="st-tag">孕期 37 週</span><img src="/77-waxing-site/assets/home/rv-3.jpg" alt="Google 評論截圖：孕期 37 週" loading="lazy"><figcaption>Google 評論・2 年前</figcaption></figure><figure class="rv-c"><span class="st-tag">孕婦客人</span><img src="/77-waxing-site/assets/home/rv-4.jpg" alt="Google 評論截圖：孕婦客人" loading="lazy"><figcaption>Google 評論・1 年前</figcaption></figure></div><div class="pc-dots" id="rvDots"><i class=on></i><i></i><i></i><i></i></div></div>
-</section>
-
 <section class="sec slot-sec" id="reviews">
-  <p class="en">Reviews</p><h2>Google 評論</h2>
+  <p class="en">Reviews</p><h2>客人怎麼說</h2>
   <p class="slot-sub">來自 Google 的真實評價</p>
   <div class="rv-slot" id="google-reviews" data-home-recommend-slot aria-label="Google 顧客評論"></div>
   
@@ -756,7 +734,49 @@ const go=d=>vt.scrollBy({left:d*vt.clientWidth,behavior:'smooth'});
 viewer.querySelector('.v-prev').addEventListener('click',()=>go(-1));viewer.querySelector('.v-next').addEventListener('click',()=>go(1));
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeEnv();closeMenu()}if(!viewer.hidden){if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)}});
 
-const HP={"熱蠟": [["做熱蠟會不舒服嗎？", "我們使用低溫熱蠟和低感手法，過程中是短暫的拉扯感，會有感但很快就過去，大多數人都覺得比想像中輕鬆。77 也會先告訴你下一步要做哪裡，讓你有心理準備。"], ["熱蠟和刮毛有什麼不同？", "刮毛只處理表面，毛很快又冒出來；熱蠟是把毛連根帶走，可以維持比較久，所以一般建議 4–6 週做一次就好。"], ["毛要留多長？", "毛髮至少留 0.5 公分，大約一粒米的長度。太短的話熱蠟抓不住，預約完成後就請不要再刮毛、剃毛了。"], ["熱蠟前要準備什麼？", "來之前一週先暫停去角質、酸類及美白產品；有玩水、泡湯計畫的話，建議提前 5 天來做。未滿 18 歲需由家長簽署同意書。"], ["熱蠟後怎麼照顧？", "4–6 小時內先不要碰水，避免泡熱水澡；一週內不要游泳、泡湯，避開日曬及酸類、美白產品。穿寬鬆透氣的衣物，洗澡後擦保濕乳液（不含美白、酸類）。"], ["做完會紅嗎？", "微紅或小紅點是正常的，約 1–2 天就會退，請不用擔心。"], ["怎麼減少內生毛？", "第 3 天起開始去角質，固定每週三、週日，不用另外記；每天做好保濕，讓毛髮更順利長出來，減少內生毛的現象。"], ["多久做一次？", "一般建議約 4–6 週一次，固定週期做，毛髮生長會比較一致。"], ["第一次做私密處會尷尬嗎？", "很多人第一次都會緊張，這很正常。操作的空間是一對一的獨立空間，77 會先跟你聊聊，過程中也會告訴你每一步，讓你安心放鬆。"], ["生理期可以做嗎？", "私密處如果無法使用棉條，請避開生理期預約；其他部位可以，皮膚比較敏感的話先告訴 77。"], ["懷孕可以做熱蠟嗎？", "可以，也服務過很多孕媽咪。孕期未滿 12 週或孕期不穩定時，暫時不適合；其他週數請預約時先告訴我們目前週數。"], ["男生可以做嗎？", "可以！我們也有男士熱蠟，價目請看服務項目裡的「男士熱蠟」。<a href=\\\"#services\\\" data-hp-close>看服務項目與價目</a>"], ["什麼情況不適合做？", "傷口、疤痕、曬傷或靜脈炎；剛做完果酸煥膚；正在服用痘痘藥或接受癌症治療；嚴重靜脈曲張；懷孕未滿 12 週或胎兒不穩定，暫時不適合熱蠟。有糖尿病、蟹足腫體質、異位性皮膚炎、蠶豆症或正在服用抗生素，請先問問醫生，並在預約時告訴我們。"]], "肌膚管理": [["肌膚管理是什麼？", "新式的肌膚管理：專業級水飛梭深層清潔、低感手工清粉刺，再依你的膚況搭配客製化的保養，大約 90–120 分鐘。"], ["我適合哪一種？", "不知道選哪一個也沒關係，預約時選「肌膚管理」就好。當天 77 會先看你的皮膚，再一起決定適合的做法。<a href=\\\"#services\\\" data-hp-close>看服務項目與價目</a>"], ["清粉刺會不舒服嗎？", "我們使用低感手法手工清粉刺，過程中有任何不舒服，都可以隨時告訴 77。"], ["做完會冒痘嗎？", "剛開始的 1–2 週，肌膚還不穩定，偶爾冒痘、冒粉刺是正常的；穩定之後就會好很多。"], ["多久做一次？", "前 1–2 週密集保養，穩定後每 4–5 週固定保養。做臉不是一勞永逸，多一點耐心，肌膚才能長久維持好狀態。"], ["做臉前要注意什麼？", "做過雷射、果酸、微整等醫美，請務必先告訴我們。做臉前一週暫停去角質、酸類產品，當天請素顏前來。"], ["做完要注意什麼？", "做完 6 小時後再碰水；盡量避開日曬、吹風，騎車戴口罩，回家做好保濕與防曬；一週內避免酸類、酒精等刺激性保養品。"], ["敏感肌可以做嗎？", "可以，請先告訴我們有沒有過敏、皮膚炎、酒糟肌等狀況，我們會依膚況安排；情況嚴重的話請先就醫。"], ["懷孕可以做臉嗎？", "可以，請先告訴我們，產品會換成孕婦適用的。"], ["有重要場合前可以做嗎？", "要出席重要場合、宴客或拍攝的話，請提前告訴我們，一起討論適合的時間和安排。"]], "預約・其他": [["怎麼預約？", "全預約制喔！可預約的時段會放在 <a href=\"https://www.instagram.com/77waxing/\">Instagram</a>，看好時間後 LINE 告訴我們想做的項目，77 會回覆可以的時段。"], ["營業時間？", "每週一公休，其他時間不固定，全預約制。可預約的時段請看 Instagram，或直接 LINE 詢問。"], ["地址在哪裡？", "基隆市中正區義一路 56 號 2 樓，王立文婦產科對面、小峨眉川菜館旁邊。看到「中華海員總工會 基隆分會」直立招牌，直上 2 樓就到了。<a href=\"https://maps.app.goo.gl/jbWisTEqHiHM8kCt7\">打開 Google Map</a>"], ["怎麼過去？停車？", "公車：二信循環站（廟口附近）走路約 7 分鐘，從台北可搭 2088。機車：樓下巷子無劃線區可以停。汽車：附近停車場走路約 5–7 分鐘，例如信二立體、東岸、皇冠大樓、俥亭義一路。"], ["價目多少？", "每個服務項目點「了解更多」，就可以看到介紹和價目，女士、男士熱蠟分開列。<a href=\"#services\" data-hp-close>看服務項目</a>"], ["有哪些服務？", "熱蠟、肌膚管理、臉部鬆筋、胸腹保養和私密保養。不確定哪一項適合你，可以 LINE 跟 77 聊聊。<a href=\"#services\" data-hp-close>看服務項目</a>"], ["要付定金嗎？", "首次來店或店家通知需要定金時，才需要付定金 $1000，到店時多退少補。收到 LINE 付款通知後請在 6 小時內匯款；當天預約，或晚上 10 點後才預約隔天的，請在 1 小時內匯款。期限內沒有收到，預約會自動取消、時段釋出。"], ["可以改期或取消嗎？", "可以，請用 LINE 告訴我們。取消或改期，定金都可以退。"], ["遲到會怎樣？", "遲到 15 分鐘以上或未能前來，定金將無法退還。真的趕不上，請盡早 LINE 告訴我們，我們一起想辦法。"], ["可以刷卡嗎？", "定金請以線上轉帳支付；當天尾款可以轉帳或付現，目前沒有刷卡和 LINE Pay。"]]};
+/* Short answers only: booking terms (deposit, late arrival …) are listed in the booking flow, not here. */
+const BOOK='<a href="/77-waxing-site/booking/" target="_blank" rel="noopener">線上預約</a>',LINE='<a href="https://line.me/R/ti/p/@517qsogs">LINE 問 77</a>',SVC='<a href="#services" data-hp-close>看服務項目與價目</a>';
+const HP={
+  "熱蠟":[
+    ["做熱蠟會不舒服嗎？",`會有短暫的拉扯感，很快就過去，大多數人都覺得比想像中輕鬆。`],
+    ["熱蠟和刮毛有什麼不同？",`刮毛只處理表面；熱蠟是把毛連根帶走，可以維持比較久。`],
+    ["毛要留多長？",`至少留 0.5 公分，大約一粒米的長度，來之前先不要刮毛。`],
+    ["熱蠟前要準備什麼？",`來之前先不要刮毛，前一週暫停去角質。完整的注意事項，${BOOK}選項目時會列出來。`],
+    ["熱蠟後怎麼照顧？",`當天 77 會告訴你回家怎麼照顧。回家後有疑問，隨時 ${LINE}。`],
+    ["做完會紅嗎？",`微紅或小紅點是正常的，約 1–2 天就會退。如果不放心，可以直接 ${LINE}。`],
+    ["怎麼減少內生毛？",`做好保濕、定期溫和去角質。當天 77 會教你怎麼做。`],
+    ["多久做一次？",`一般建議約 4–6 週一次。`],
+    ["第一次做私密處會尷尬嗎？",`第一次會緊張很正常。這裡是一對一的獨立空間，77 會先跟你聊聊，再慢慢開始。`],
+    ["生理期可以做嗎？",`私密處如果無法使用棉條，請避開生理期；其他部位可以。`],
+    ["懷孕可以做熱蠟嗎？",`未滿 12 週或孕期不穩定時，暫時不適合。其他週數請先 ${LINE}，確認後再安排。`],
+    ["男生可以做嗎？",`可以！我們也有男士熱蠟。${SVC}`],
+    ["什麼情況不適合做？",`有傷口、曬傷、慢性疾病，或正在用藥、接受治療，請先 ${LINE}，確認適合再預約。`]
+  ],
+  "肌膚管理":[
+    ["肌膚管理是什麼？",`水飛梭清潔、手工清粉刺，再依你的膚況搭配保養。${SVC}`],
+    ["我適合哪一種？",`不確定也沒關係，當天 77 會先看你的皮膚，再一起決定。`],
+    ["清粉刺會不舒服嗎？",`我們使用低感手法，過程中有任何不舒服，都可以隨時告訴 77。`],
+    ["做完會冒痘嗎？",`剛開始的 1–2 週，偶爾冒痘、冒粉刺是正常的。如果不放心，可以直接 ${LINE}。`],
+    ["多久做一次？",`依膚況安排，當天 77 會跟你討論適合的頻率。`],
+    ["做臉前要注意什麼？",`前一週暫停去角質、酸類產品；做過醫美請先告訴我們。完整的注意事項，${BOOK}選項目時會列出來。`],
+    ["做完要注意什麼？",`當天 77 會告訴你回家怎麼照顧。回家後有疑問，隨時 ${LINE}。`],
+    ["敏感肌可以做嗎？",`可以，請先告訴 77 你的膚況，我們會依狀況安排。`],
+    ["懷孕可以做臉嗎？",`可以，請先告訴 77，產品會換成孕婦適用的。`],
+    ["有重要場合前可以做嗎？",`可以，請提前 ${LINE}，一起討論適合的時間。`]
+  ],
+  "預約・其他":[
+    ["怎麼預約？",`選好項目和時間，就可以${BOOK}；也可以直接 ${LINE}。`],
+    ["預約須知在哪裡看？",`${BOOK}時，送出前會列出完整的預約須知。想先了解，直接 ${LINE} 就可以囉。`],
+    ["營業時間？",`全預約制，每週一公休。可預約的時段請看${BOOK}。`],
+    ["地址在哪裡？",`基隆市中正區義一路 56 號 2 樓，王立文婦產科對面。<a href="https://maps.app.goo.gl/jbWisTEqHiHM8kCt7">打開 Google Map</a>`],
+    ["怎麼過去？停車？",`廟口走路約 5 分鐘，附近也有停車場。<a href="#visit" data-hp-close>看交通方式</a>`],
+    ["價目多少？",`每個服務點「了解更多」就能看到價目。${SVC}`],
+    ["有哪些服務？",`熱蠟、肌膚管理、臉部鬆筋、胸腹保養和私密保養。${SVC}`],
+    ["可以改期或取消嗎？",`可以，請直接 ${LINE}，我們會幫你安排。`],
+    ["會晚到怎麼辦？",`請先 ${LINE}，讓我們知道你大概幾點到。`],
+    ["可以刷卡嗎？",`目前可以轉帳或付現，沒有刷卡和 LINE Pay。`]
+  ]
+};
 const hp=document.getElementById('hp'),hpBtn=document.getElementById('hpBtn'),hpLog=document.getElementById('hpLog'),hpChips=document.getElementById('hpChips');
 const say=(t,who)=>{const d=document.createElement('div');d.className='hp-m '+who;d.innerHTML=t;hpLog.appendChild(d);hpLog.scrollTop=hpLog.scrollHeight};
 const hpCats=document.getElementById('hpCats');let hpCat=Object.keys(HP)[0];
@@ -787,9 +807,6 @@ pm.querySelectorAll('[data-pm-close]').forEach(b=>b.addEventListener('click',clo
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!pm.hidden)close()});})();
 
 document.querySelectorAll('[data-open-hp]').forEach(b=>b.addEventListener('click',()=>{if(typeof hpOpen==='function')hpOpen();else document.getElementById('hpBtn').click()}));
-
-(()=>{const t=document.getElementById('rvTrack');if(!t)return;const S=[...t.children],D=[...document.querySelectorAll('#rvDots i')];let cur=0,r=0;
-t.addEventListener('scroll',()=>{if(r)return;r=requestAnimationFrame(()=>{r=0;const tr=t.getBoundingClientRect(),c=tr.left+tr.width/2;let b=0,d=1e9;S.forEach((x,i)=>{const q=x.getBoundingClientRect(),m=Math.abs(q.left+q.width/2-c);if(m<d){d=m;b=i}});if(b!==cur){D[cur].classList.remove('on');D[b].classList.add('on');cur=b}})},{passive:true});})();
 
 /* The helper button shows its label on arrival, then folds to the question-mark icon. */
 setTimeout(()=>hpBtn.classList.add('mini'),5000);
