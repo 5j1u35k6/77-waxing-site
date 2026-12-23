@@ -10,7 +10,18 @@ let hydrated = false;
 let hydrating = false;
 let unsubCatalog = null;
 let actionBusy = false;
-// 服務管理上方選的分類；空字串代表「全部」。
+// 服務管理上方的分類跟網站首頁「服務價目」的五類一致（店家 2026-12-23）。
+const SITE_TAB_KEYS = ["women", "men", "skin", "face", "bust"];
+// 首頁沒有、但後台另外建立的分類，歸到內容相同的那一類；其他沒列到的歸「其他」。
+const EXTRA_CATEGORY_TABS = {
+  "cat-mu5773d2-br28n": "skin", // 臉部保養
+  "cat-mu9lwcd4-6dpw8": "face", // 臉部放鬆
+  "cat-muc3atzf-uiczz": "bust", // 身體放鬆
+};
+const OTHER_TAB = "other";
+const isSiteCategory = (key) => SITE_TAB_KEYS.includes(key);
+const tabFor = (key) => (isSiteCategory(key) ? key : EXTRA_CATEGORY_TABS[key] || OTHER_TAB);
+// 上方選的分類；空字串代表「全部」。
 let selectedCategory = "";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -84,14 +95,17 @@ function openForm({ title, fields, submitText = "儲存" }) {
   });
 }
 
+const siteTabName = (key) => categoryAt(key)?.name || Object.values(SITE_CATEGORY_MAP).find((meta) => meta.key === key)?.name || key;
+const visibleTabs = () => [...SITE_TAB_KEYS, OTHER_TAB].filter((key) => catalog.some((category) => tabFor(category.key) === key));
+
 function categoryTabs() {
   const tab = (key, label) => `<button type="button" data-category-tab="${esc(key)}" aria-pressed="${key === selectedCategory}">${esc(label)}</button>`;
-  return `<nav class="catalog-category-tabs" aria-label="服務分類">${tab("", "全部")}${catalog.map((category) => tab(category.key, category.name)).join("")}</nav>`;
+  return `<nav class="catalog-category-tabs" aria-label="服務分類">${tab("", "全部")}${visibleTabs().map((key) => tab(key, key === OTHER_TAB ? "其他" : siteTabName(key))).join("")}</nav>`;
 }
 
 function servicesMarkup() {
-  if (!categoryAt(selectedCategory)) selectedCategory = "";
-  return `<div class="catalog-admin-shell" data-dynamic-catalog-view="services" data-catalog-version="${VERSION}"><div class="catalog-admin-head"><div><span class="tag">SERVICES</span><h3>服務管理</h3><p class="catalog-admin-note">變更會同步顯示於網站的服務選單、服務頁、價目表及預約選項。</p></div><div class="catalog-category-actions"><button class="catalog-mini-btn" type="button" data-apply-site-prices>套用網站價目</button><button class="catalog-mini-btn primary" type="button" data-add-category>＋ 新增服務分類</button></div></div>${categoryTabs()}${catalog.map((category, categoryIndex) => selectedCategory && category.key !== selectedCategory ? "" : `<section class="catalog-category-card" data-category="${esc(category.key)}"><div class="catalog-category-head"><div><h4>${esc(category.name)}</h4><small>${esc(category.en)} · /services/${esc(category.slug)}/</small></div><div class="catalog-category-actions"><span class="catalog-order-actions" aria-label="分類排序"><button class="catalog-mini-btn" type="button" data-move-category="-1" title="上移分類" ${categoryIndex === 0 ? "disabled" : ""}>↑ 上移</button><button class="catalog-mini-btn" type="button" data-move-category="1" title="下移分類" ${categoryIndex === catalog.length - 1 ? "disabled" : ""}>↓ 下移</button></span><label class="catalog-toggle"><input type="checkbox" data-category-toggle ${category.enabled !== false ? "checked" : ""}> 在網站顯示</label><button class="catalog-mini-btn" type="button" data-edit-category>編輯</button><button class="catalog-mini-btn" type="button" data-add-group>＋ 新增區塊</button><button class="catalog-mini-btn danger" type="button" data-delete-category>刪除分類</button></div></div>${category.groups.map((group, groupIndex) => `<div class="catalog-group-card" data-group="${esc(group.id)}"><div class="catalog-group-head"><div><h5>${esc(group.title)}</h5><span class="catalog-kind">${group.kind === "addon" ? "ADD-ON 加購" : "SERVICE 一般服務"}</span></div><div class="catalog-group-actions"><span class="catalog-order-actions" aria-label="區塊排序"><button class="catalog-mini-btn" type="button" data-move-group="-1" title="上移區塊" ${groupIndex === 0 ? "disabled" : ""}>↑ 上移</button><button class="catalog-mini-btn" type="button" data-move-group="1" title="下移區塊" ${groupIndex === category.groups.length - 1 ? "disabled" : ""}>↓ 下移</button></span><button class="catalog-mini-btn" type="button" data-add-item>＋ ${group.kind === "addon" ? "新增加購項目" : "新增服務項目"}</button><button class="catalog-mini-btn danger" type="button" data-delete-group>刪除區塊</button></div></div><div class="catalog-item-list">${group.items.length ? group.items.map((item, itemIndex) => `<div class="catalog-item-row" data-item="${esc(item.id)}"><div><b>${esc(item.name)}</b><small>${esc(item.description || "尚未填寫服務說明")}</small></div><div><b>${esc(item.durationLabel)}</b><small>${esc(item.durationMinutes)} 分鐘</small></div><div class="price">${esc(item.priceLabel || "尚未設定價格")}</div><div class="catalog-item-actions"><span class="catalog-order-actions" aria-label="項目排序"><button class="catalog-mini-btn" type="button" data-move-item="-1" title="上移項目" ${itemIndex === 0 ? "disabled" : ""}>↑</button><button class="catalog-mini-btn" type="button" data-move-item="1" title="下移項目" ${itemIndex === group.items.length - 1 ? "disabled" : ""}>↓</button></span><label class="catalog-toggle"><input type="checkbox" data-item-toggle ${item.enabled !== false ? "checked" : ""}> 開放</label><button class="catalog-mini-btn" type="button" data-edit-item>編輯</button><button class="catalog-mini-btn danger" type="button" data-delete-item>刪除</button></div></div>`).join("") : `<div class="catalog-admin-empty">這個區塊目前沒有項目。</div>`}</div></div>`).join("")}</section>`).join("")}</div>`;
+  if (!visibleTabs().includes(selectedCategory)) selectedCategory = "";
+  return `<div class="catalog-admin-shell" data-dynamic-catalog-view="services" data-catalog-version="${VERSION}"><div class="catalog-admin-head"><div><span class="tag">SERVICES</span><h3>服務管理</h3><p class="catalog-admin-note">變更會同步顯示於網站的服務選單、服務頁、價目表及預約選項。</p></div><div class="catalog-category-actions"><button class="catalog-mini-btn" type="button" data-apply-site-prices>套用網站價目</button><button class="catalog-mini-btn primary" type="button" data-add-category>＋ 新增服務分類</button></div></div>${categoryTabs()}${catalog.map((category, categoryIndex) => selectedCategory && tabFor(category.key) !== selectedCategory ? "" : `<section class="catalog-category-card" data-category="${esc(category.key)}"><div class="catalog-category-head"><div><h4>${esc(category.name)}${isSiteCategory(category.key) ? "" : `<span class="catalog-extra-badge">首頁沒有這個分類</span>`}</h4><small>${esc(category.en)} · /services/${esc(category.slug)}/</small></div><div class="catalog-category-actions"><span class="catalog-order-actions" aria-label="分類排序"><button class="catalog-mini-btn" type="button" data-move-category="-1" title="上移分類" ${categoryIndex === 0 ? "disabled" : ""}>↑ 上移</button><button class="catalog-mini-btn" type="button" data-move-category="1" title="下移分類" ${categoryIndex === catalog.length - 1 ? "disabled" : ""}>↓ 下移</button></span><label class="catalog-toggle"><input type="checkbox" data-category-toggle ${category.enabled !== false ? "checked" : ""}> 在網站顯示</label><button class="catalog-mini-btn" type="button" data-edit-category>編輯</button><button class="catalog-mini-btn" type="button" data-add-group>＋ 新增區塊</button><button class="catalog-mini-btn danger" type="button" data-delete-category>刪除分類</button></div></div>${category.groups.map((group, groupIndex) => `<div class="catalog-group-card" data-group="${esc(group.id)}"><div class="catalog-group-head"><div><h5>${esc(group.title)}</h5><span class="catalog-kind">${group.kind === "addon" ? "ADD-ON 加購" : "SERVICE 一般服務"}</span></div><div class="catalog-group-actions"><span class="catalog-order-actions" aria-label="區塊排序"><button class="catalog-mini-btn" type="button" data-move-group="-1" title="上移區塊" ${groupIndex === 0 ? "disabled" : ""}>↑ 上移</button><button class="catalog-mini-btn" type="button" data-move-group="1" title="下移區塊" ${groupIndex === category.groups.length - 1 ? "disabled" : ""}>↓ 下移</button></span><button class="catalog-mini-btn" type="button" data-add-item>＋ ${group.kind === "addon" ? "新增加購項目" : "新增服務項目"}</button><button class="catalog-mini-btn danger" type="button" data-delete-group>刪除區塊</button></div></div><div class="catalog-item-list">${group.items.length ? group.items.map((item, itemIndex) => `<div class="catalog-item-row" data-item="${esc(item.id)}"><div><b>${esc(item.name)}</b><small>${esc(item.description || "尚未填寫服務說明")}</small></div><div><b>${esc(item.durationLabel)}</b><small>${esc(item.durationMinutes)} 分鐘</small></div><div class="price">${esc(item.priceLabel || "尚未設定價格")}</div><div class="catalog-item-actions"><span class="catalog-order-actions" aria-label="項目排序"><button class="catalog-mini-btn" type="button" data-move-item="-1" title="上移項目" ${itemIndex === 0 ? "disabled" : ""}>↑</button><button class="catalog-mini-btn" type="button" data-move-item="1" title="下移項目" ${itemIndex === group.items.length - 1 ? "disabled" : ""}>↓</button></span><label class="catalog-toggle"><input type="checkbox" data-item-toggle ${item.enabled !== false ? "checked" : ""}> 開放</label><button class="catalog-mini-btn" type="button" data-edit-item>編輯</button><button class="catalog-mini-btn danger" type="button" data-delete-item>刪除</button></div></div>`).join("") : `<div class="catalog-admin-empty">這個區塊目前沒有項目。</div>`}</div></div>`).join("")}</section>`).join("")}</div>`;
 }
 
 function pricingMarkup() {
@@ -251,7 +265,7 @@ async function handleClick(event) {
       const slug = makeSlug(values.slug);
       if (next.some((category) => category.slug === slug)) { alert("這個網址代碼已經存在，請換一個。"); return false; }
       const newKey = makeCatalogId("cat");
-      selectedCategory = newKey;
+      selectedCategory = tabFor(newKey);
       next.push({ key: newKey, slug, name: values.name.trim(), en: values.en.trim() || "SERVICE", intro: values.intro.trim(), enabled: true, groups: [
         { id: makeCatalogId("group"), title: "服務項目", priceTitle: "服務項目", kind: "main", desc: "", items: [] },
         { id: makeCatalogId("addon"), title: "加購項目", priceTitle: "加購項目", kind: "addon", desc: "", items: [] },
