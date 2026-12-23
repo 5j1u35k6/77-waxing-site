@@ -105,7 +105,7 @@ function categoryTabs() {
 
 function servicesMarkup() {
   if (!visibleTabs().includes(selectedCategory)) selectedCategory = "";
-  return `<div class="catalog-admin-shell" data-dynamic-catalog-view="services" data-catalog-version="${VERSION}"><div class="catalog-admin-head"><div><span class="tag">SERVICES</span><h3>服務管理</h3><p class="catalog-admin-note">變更會同步顯示於網站的服務選單、服務頁、價目表及預約選項。</p></div><div class="catalog-category-actions"><button class="catalog-mini-btn" type="button" data-apply-site-prices>套用網站價目</button><button class="catalog-mini-btn primary" type="button" data-add-category>＋ 新增服務分類</button></div></div>${categoryTabs()}${catalog.map((category, categoryIndex) => selectedCategory && tabFor(category.key) !== selectedCategory ? "" : `<section class="catalog-category-card" data-category="${esc(category.key)}"><div class="catalog-category-head"><div><h4>${esc(category.name)}${isSiteCategory(category.key) ? "" : `<span class="catalog-extra-badge">首頁沒有這個分類</span>`}</h4><small>${esc(category.en)} · /services/${esc(category.slug)}/</small></div><div class="catalog-category-actions"><span class="catalog-order-actions" aria-label="分類排序"><button class="catalog-mini-btn" type="button" data-move-category="-1" title="上移分類" ${categoryIndex === 0 ? "disabled" : ""}>↑ 上移</button><button class="catalog-mini-btn" type="button" data-move-category="1" title="下移分類" ${categoryIndex === catalog.length - 1 ? "disabled" : ""}>↓ 下移</button></span><label class="catalog-toggle"><input type="checkbox" data-category-toggle ${category.enabled !== false ? "checked" : ""}> 在網站顯示</label><button class="catalog-mini-btn" type="button" data-edit-category>編輯</button><button class="catalog-mini-btn" type="button" data-add-group>＋ 新增區塊</button><button class="catalog-mini-btn danger" type="button" data-delete-category>刪除分類</button></div></div>${category.groups.map((group, groupIndex) => `<div class="catalog-group-card" data-group="${esc(group.id)}"><div class="catalog-group-head"><div><h5>${esc(group.title)}</h5><span class="catalog-kind">${group.kind === "addon" ? "ADD-ON 加購" : "SERVICE 一般服務"}</span></div><div class="catalog-group-actions"><span class="catalog-order-actions" aria-label="區塊排序"><button class="catalog-mini-btn" type="button" data-move-group="-1" title="上移區塊" ${groupIndex === 0 ? "disabled" : ""}>↑ 上移</button><button class="catalog-mini-btn" type="button" data-move-group="1" title="下移區塊" ${groupIndex === category.groups.length - 1 ? "disabled" : ""}>↓ 下移</button></span><button class="catalog-mini-btn" type="button" data-add-item>＋ ${group.kind === "addon" ? "新增加購項目" : "新增服務項目"}</button><button class="catalog-mini-btn danger" type="button" data-delete-group>刪除區塊</button></div></div><div class="catalog-item-list">${group.items.length ? group.items.map((item, itemIndex) => `<div class="catalog-item-row" data-item="${esc(item.id)}"><div><b>${esc(item.name)}</b><small>${esc(item.description || "尚未填寫服務說明")}</small></div><div><b>${esc(item.durationLabel)}</b><small>${esc(item.durationMinutes)} 分鐘</small></div><div class="price">${esc(item.priceLabel || "尚未設定價格")}</div><div class="catalog-item-actions"><span class="catalog-order-actions" aria-label="項目排序"><button class="catalog-mini-btn" type="button" data-move-item="-1" title="上移項目" ${itemIndex === 0 ? "disabled" : ""}>↑</button><button class="catalog-mini-btn" type="button" data-move-item="1" title="下移項目" ${itemIndex === group.items.length - 1 ? "disabled" : ""}>↓</button></span><label class="catalog-toggle"><input type="checkbox" data-item-toggle ${item.enabled !== false ? "checked" : ""}> 開放</label><button class="catalog-mini-btn" type="button" data-edit-item>編輯</button><button class="catalog-mini-btn danger" type="button" data-delete-item>刪除</button></div></div>`).join("") : `<div class="catalog-admin-empty">這個區塊目前沒有項目。</div>`}</div></div>`).join("")}</section>`).join("")}</div>`;
+  return `<div class="catalog-admin-shell" data-dynamic-catalog-view="services" data-catalog-version="${VERSION}"><div class="catalog-admin-head"><div><span class="tag">SERVICES</span><h3>服務管理</h3><p class="catalog-admin-note">變更會同步顯示於網站的服務選單、服務頁、價目表及預約選項。</p></div><div class="catalog-category-actions"><button class="catalog-mini-btn" type="button" data-apply-site-prices>跟首頁價目同步</button><button class="catalog-mini-btn primary" type="button" data-add-category>＋ 新增服務分類</button></div></div>${categoryTabs()}${catalog.map((category, categoryIndex) => selectedCategory && tabFor(category.key) !== selectedCategory ? "" : `<section class="catalog-category-card" data-category="${esc(category.key)}"><div class="catalog-category-head"><div><h4>${esc(category.name)}${isSiteCategory(category.key) ? "" : `<span class="catalog-extra-badge">首頁沒有這個分類</span>`}</h4><small>${esc(category.en)} · /services/${esc(category.slug)}/</small></div><div class="catalog-category-actions"><span class="catalog-order-actions" aria-label="分類排序"><button class="catalog-mini-btn" type="button" data-move-category="-1" title="上移分類" ${categoryIndex === 0 ? "disabled" : ""}>↑ 上移</button><button class="catalog-mini-btn" type="button" data-move-category="1" title="下移分類" ${categoryIndex === catalog.length - 1 ? "disabled" : ""}>↓ 下移</button></span><label class="catalog-toggle"><input type="checkbox" data-category-toggle ${category.enabled !== false ? "checked" : ""}> 在網站顯示</label><button class="catalog-mini-btn" type="button" data-edit-category>編輯</button><button class="catalog-mini-btn" type="button" data-add-group>＋ 新增區塊</button><button class="catalog-mini-btn danger" type="button" data-delete-category>刪除分類</button></div></div>${category.groups.map((group, groupIndex) => `<div class="catalog-group-card" data-group="${esc(group.id)}"><div class="catalog-group-head"><div><h5>${esc(group.title)}</h5><span class="catalog-kind">${group.kind === "addon" ? "ADD-ON 加購" : "SERVICE 一般服務"}</span></div><div class="catalog-group-actions"><span class="catalog-order-actions" aria-label="區塊排序"><button class="catalog-mini-btn" type="button" data-move-group="-1" title="上移區塊" ${groupIndex === 0 ? "disabled" : ""}>↑ 上移</button><button class="catalog-mini-btn" type="button" data-move-group="1" title="下移區塊" ${groupIndex === category.groups.length - 1 ? "disabled" : ""}>↓ 下移</button></span><button class="catalog-mini-btn" type="button" data-add-item>＋ ${group.kind === "addon" ? "新增加購項目" : "新增服務項目"}</button><button class="catalog-mini-btn danger" type="button" data-delete-group>刪除區塊</button></div></div><div class="catalog-item-list">${group.items.length ? group.items.map((item, itemIndex) => `<div class="catalog-item-row" data-item="${esc(item.id)}"><div><b>${esc(item.name)}</b><small>${esc(item.description || "尚未填寫服務說明")}</small></div><div><b>${esc(item.durationLabel)}</b><small>${esc(item.durationMinutes)} 分鐘</small></div><div class="price">${esc(item.priceLabel || "尚未設定價格")}</div><div class="catalog-item-actions"><span class="catalog-order-actions" aria-label="項目排序"><button class="catalog-mini-btn" type="button" data-move-item="-1" title="上移項目" ${itemIndex === 0 ? "disabled" : ""}>↑</button><button class="catalog-mini-btn" type="button" data-move-item="1" title="下移項目" ${itemIndex === group.items.length - 1 ? "disabled" : ""}>↓</button></span><label class="catalog-toggle"><input type="checkbox" data-item-toggle ${item.enabled !== false ? "checked" : ""}> 開放</label><button class="catalog-mini-btn" type="button" data-edit-item>編輯</button><button class="catalog-mini-btn danger" type="button" data-delete-item>刪除</button></div></div>`).join("") : `<div class="catalog-admin-empty">這個區塊目前沒有項目。</div>`}</div></div>`).join("")}</section>`).join("")}</div>`;
 }
 
 function pricingMarkup() {
@@ -177,9 +177,24 @@ function siteDuration(label) {
   const numbers = String(label || "").match(/\d+/g);
   return numbers ? Math.min(180, Math.max(...numbers.map(Number))) : 0;
 }
+// 後台另外建立的「臉部放鬆」裡，首頁沒有的加購；同步時搬進「臉部鬆筋」。
+const CARRIED_ADDON_ID = "face-carried-addon";
+const CARRIED_ADDON_SOURCE = { category: "cat-mu9lwcd4-6dpw8", title: "臉部鬆筋加購" };
+function carriedAddon(draft) {
+  const kept = groupAt(categoryAt("face", draft), CARRIED_ADDON_ID);
+  if (kept) return kept;
+  const source = categoryAt(CARRIED_ADDON_SOURCE.category, draft)?.groups.find((group) => group.title === CARRIED_ADDON_SOURCE.title);
+  return source ? { ...clone(source), id: CARRIED_ADDON_ID } : null;
+}
+// 五類的項目與價格以首頁為準；重複的三個分類只隱藏，不刪除。
 export function applySitePrices(draft) {
+  const addon = carriedAddon(draft);
   const existingItems = new Map();
-  draft.forEach((category) => category.groups.forEach((group) => group.items.forEach((item) => existingItems.set(`${category.key}|${item.name}`, item))));
+  draft.forEach((category) => category.groups.forEach((group) => group.items.forEach((item) => {
+    // 同名項目可能同時在「小部位」和「加購」，施作時間不同，所以先比對區塊。
+    existingItems.set(`${category.key}|${group.title}|${item.name}`, item);
+    existingItems.set(`${category.key}|${item.name}`, item);
+  })));
   const used = new Set();
   const converted = SITE_PRICES.map((site) => {
     const meta = SITE_CATEGORY_MAP[site.k] || { key: makeSlug(site.k), slug: makeSlug(site.k), en: "SERVICE", name: site.k };
@@ -195,8 +210,8 @@ export function applySitePrices(draft) {
         kind: /加購/.test(group.h) ? "addon" : "main",
         desc: group.s || "",
         items: group.r.map(([name, time, price, description], itemIndex) => {
-          const old = existingItems.get(`${meta.key}|${name}`);
-          const minutes = siteDuration(time) || Number(old?.durationMinutes) || 90;
+          const old = existingItems.get(`${meta.key}|${group.h}|${name}`) || existingItems.get(`${meta.key}|${name}`);
+          const minutes = old ? normalizeDurationMinutes(old.durationMinutes) : siteDuration(time) || 90;
           return {
             id: old?.id || `${meta.key}-g${groupIndex + 1}-i${itemIndex + 1}`,
             name,
@@ -209,6 +224,7 @@ export function applySitePrices(draft) {
         }),
       };
     });
+    if (meta.key === "face" && addon) groups.push(addon);
     return {
       key: meta.key,
       slug: previous?.slug || meta.slug,
@@ -220,7 +236,7 @@ export function applySitePrices(draft) {
       notes,
     };
   });
-  const rest = draft.filter((category) => !used.has(category.key));
+  const rest = draft.filter((category) => !used.has(category.key)).map((category) => (EXTRA_CATEGORY_TABS[category.key] ? { ...category, enabled: false } : category));
   draft.splice(0, draft.length, ...converted, ...rest);
   return true;
 }
@@ -248,8 +264,8 @@ async function handleClick(event) {
   }
 
   if (button.matches("[data-apply-site-prices]")) {
-    if (!confirm("要把網站首頁「服務價目」的分類、項目與價格套用到服務管理嗎？\n\n同名項目會保留原本的施作時間；網站沒有列出的分類會保留在最後。")) return;
-    commitChange((draft) => applySitePrices(draft), "正在套用網站價目…");
+    if (!confirm("要讓服務管理和預約頁跟首頁價目一致嗎？\n\n・五類的項目與價格以首頁為準，施作時間不變\n・「臉部鬆筋加購」搬到臉部鬆筋\n・臉部保養、臉部放鬆、身體放鬆會從網站隱藏，不會刪除")) return;
+    commitChange((draft) => applySitePrices(draft), "正在跟首頁價目同步…");
     return;
   }
 
