@@ -26,6 +26,11 @@ const add=(id,date,time,slots,extra)=>{const [h,m]=time.split(':').map(Number),l
 for(let i=0;i<23;i++)add('f'+i,`2099-01-${String(i+2).padStart(2,'0')}`,'14:00',3,{customerName:names[i%5],status:statuses[i%3],isFirstVisit:i%2===0,serviceName:i%4?'女士熱蠟｜比基尼':'女士熱蠟｜全腿 + 腋下、肌膚管理｜CICA 深層修復',customerPhone:'09000000'+String(i).padStart(2,'0')});
 add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed'});add('near','2099-01-01','12:30',2,{customerName:'前一位',status:'confirmed'});add('past','2020-01-01','14:00',3,{customerName:'過去顧客',status:'completed'});
 (async()=>{
+  // 首頁五類，加上三個後台另外建立的分類和一個新分類。
+  const {SITE_PRICES}=await import('../assets/site-price-data.js');
+  const category=(key,name,groups)=>({key,slug:key,name,en:'TEST',enabled:true,notes:[],groups});
+  const groupsOf=site=>site.g.map((g,i)=>({id:'g'+i,title:g.h,kind:'main',items:g.r.map((r,j)=>({id:`i${i}-${j}`,name:r[0],durationMinutes:90,priceLabel:'$'+r[2]}))}));
+  rows['services/catalog-main']={categories:[...['women','men','skin','face','bust'].map((key,i)=>category(key,SITE_PRICES[i].k,groupsOf(SITE_PRICES[i]))),...[['cat-mu5773d2-br28n','臉部保養'],['cat-mu9lwcd4-6dpw8','臉部放鬆'],['cat-muc3atzf-uiczz','身體放鬆'],['cat-new','新分類']].map(([key,name])=>category(key,name,groupsOf(SITE_PRICES[4])))]};
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const browser=await chromium.launch({headless:true,...(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{})});
   try{
@@ -65,7 +70,10 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     // 服務管理：分類列
     await page.locator('.sidebar a',{hasText:'服務管理'}).click();
     const cards=page.locator('.catalog-category-card'),tabs=page.locator('[data-category-tab]');
-    await tabs.first().waitFor();const all=await cards.count();assert.equal(await tabs.count(),all+1);
+    await page.waitForFunction(()=>document.querySelectorAll('.catalog-category-card').length===9);
+    assert.deepEqual(await tabs.allInnerTexts(),['全部','女士熱蠟','男士熱蠟','肌膚管理','臉部鬆筋','身體保養','其他']);
+    for(const [i,names] of [[3,['肌膚管理','臉部保養']],[4,['臉部鬆筋','臉部放鬆']],[5,['身體保養','身體放鬆']],[6,['新分類']]]){await tabs.nth(i).click();assert.deepEqual(await cards.locator('h4').evaluateAll(els=>els.map(el=>el.firstChild.textContent)),names);assert.equal(await page.locator('.catalog-extra-badge').count(),1);if(i===3)await shot('服務管理-五類');}
+    await tabs.first().click();
     await shot('服務管理');
     await tabs.nth(2).click();assert.equal(await cards.count(),1);
     assert.equal(await cards.locator('h4').innerText(),await tabs.nth(2).innerText());await shot('服務管理-單一分類');
