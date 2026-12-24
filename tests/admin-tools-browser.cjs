@@ -111,6 +111,12 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories[3].groups[0].items[0].durationLabel==='80 分鐘');await idle();
     await page.locator('[data-add-category]').click();await field('name').fill('頭皮保養');await field('slug').fill('scalp');await field('intro').fill('頭皮的一句介紹');await submit();
     await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories.some(c=>c.name==='頭皮保養'));await idle();
+    // 刪掉身體保養、重新開放身體放鬆：不算重複，首頁由身體放鬆接手。
+    await tabs.first().click();await page.locator('[data-category="bust"] [data-delete-category]').click();
+    await page.waitForFunction(()=>!window.mockRows['services/catalog-main'].categories.some(c=>c.key==='bust'));await idle();
+    await page.locator('[data-category="cat-muc3atzf-uiczz"] [data-category-toggle]').check();
+    await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories.find(c=>c.key==='cat-muc3atzf-uiczz').enabled);await idle();
+    assert.equal(await page.locator('[data-merge-categories]').count(),0);assert.equal(await page.locator('[data-category="cat-muc3atzf-uiczz"] [data-home-card="bust"]').count(),1);
     const live=await page.evaluate(()=>window.mockRows);
     for(const fail of [false,true]){
       const homeContext=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce',deviceScaleFactor:process.env.SHOTS?2:1});
@@ -122,12 +128,12 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
       await home.locator('#services').scrollIntoViewIfNeeded();
       await openPrice('women');const body=home.locator('#pmBody');
       const titles=()=>home.locator('#svc details b').allInnerTexts();
-      if(fail)assert.deepEqual(await titles(),['熱蠟','肌膚管理','臉部鬆筋','胸腹保養','私密保養']);
+      if(fail)assert.deepEqual(await titles(),['熱蠟','肌膚管理','臉部鬆筋','身體放鬆','私密保養']);
       if(fail){await home.waitForFunction(()=>document.querySelector('#pmBody').textContent.includes('價目暫時載入不了'));await homeContext.close();continue;}
       await body.locator('.pc-r').first().waitFor();
       const text=await body.innerText();
       await home.waitForFunction(()=>document.querySelectorAll('#svc details').length===7);
-      assert.deepEqual(await titles(),['熱蠟','肌膚管理','臉部鬆筋','胸腹保養','新分類','頭皮保養','私密保養']);
+      assert.deepEqual(await titles(),['熱蠟','肌膚管理','臉部鬆筋','身體放鬆','新分類','頭皮保養','私密保養']);
       const card=id=>home.locator(`[data-card="${id}"]`).evaluate(el=>el.textContent);
       const wax=await card('wax');assert.match(wax,/新的熱蠟介紹<img/);assert.doesNotMatch(wax,/適合誰/);assert.match(wax,/大約多久/);assert.equal(await home.locator('#svc img').count(),0);
       assert.match(await card('face'),/臉部鬆筋主部位1：80 分鐘/);assert.match(await card('intimate'),/私密新內容/);

@@ -3,12 +3,15 @@
 export const HOME_CARDS_DOC_ID = "home-cards";
 export const DEFAULT_DURATION_LABEL = "約 90 分鐘"; // 後台沒填時間時的預設文字，不當成實際時間顯示。
 
-// 後台另外建立、內容跟首頁分類重複的分類：不在首頁顯示，後台歸到右邊那一類。
+// 後台另外建立、內容跟右邊那一類相同的分類。兩個都開放時算重複，首頁只顯示右邊那一類；
+// 右邊那一類刪除或關閉後，就由它接手同一張首頁卡片。
 export const EXTRA_CATEGORY_TABS = {
   "cat-mu5773d2-br28n": "skin", // 臉部保養
   "cat-mu9lwcd4-6dpw8": "face", // 臉部放鬆
   "cat-muc3atzf-uiczz": "bust", // 身體放鬆
 };
+
+export const isDuplicate = (key, categories) => categories.some((category) => category.key === EXTRA_CATEGORY_TABS[key] && category.enabled !== false);
 
 export const INTIMATE_CARD = "intimate"; // 只在首頁介紹，沒有價目分類。
 const LINE_URL = "https://line.me/R/ti/p/@517qsogs";
@@ -45,14 +48,14 @@ const TEXT_FIELDS = ["title", "summary", "who", "what"];
 
 // 後台資料還沒載入（或載入失敗）時先顯示的分類。
 export const FALLBACK_CATEGORIES = [
-  ["women", "女士熱蠟", ""], ["men", "男士熱蠟", ""], ["skin", "肌膚管理", "SKIN CARE"], ["face", "臉部鬆筋", "FACE RELAX"], ["bust", "身體保養", "BODY CARE"],
+  ["women", "女士熱蠟", ""], ["men", "男士熱蠟", ""], ["skin", "肌膚管理", "SKIN CARE"], ["face", "臉部鬆筋", "FACE RELAX"], ["cat-muc3atzf-uiczz", "身體放鬆", "Body Relaxation"],
 ].map(([key, name, en]) => ({ key, name, en, groups: null }));
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lines = (value) => esc(value).replace(/\r?\n/g, "<br>");
 
 // 女士、男士熱蠟在首頁共用一張「熱蠟」卡片。
-export const homeCardId = (categoryKey) => (["women", "men"].includes(categoryKey) ? "wax" : categoryKey);
+export const homeCardId = (categoryKey) => (["women", "men"].includes(categoryKey) ? "wax" : EXTRA_CATEGORY_TABS[categoryKey] || categoryKey);
 
 function defaultTexts(id, category) {
   const texts = { en: category?.en || "", title: category?.name || "", summary: category?.intro || "", who: "", what: "", ...DEFAULT_TEXTS[id] };
@@ -88,7 +91,7 @@ function priceLinks(id, categories) {
 export function homeCardsMarkup(categories, saved = {}) {
   const cards = new Map();
   for (const category of categories) {
-    if (EXTRA_CATEGORY_TABS[category.key]) continue;
+    if (isDuplicate(category.key, categories)) continue;
     const id = homeCardId(category.key);
     cards.set(id, [...(cards.get(id) || []), category]);
   }
