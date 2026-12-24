@@ -71,9 +71,9 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     // 服務管理：分類列
     await page.locator('.sidebar a',{hasText:'服務管理'}).click();
     const cards=page.locator('.catalog-category-card'),tabs=page.locator('[data-category-tab]');
-    await page.waitForFunction(()=>document.querySelectorAll('.catalog-category-card').length===9);
-    assert.deepEqual(await tabs.allInnerTexts(),['全部','女士熱蠟','男士熱蠟','肌膚管理','臉部鬆筋','身體保養','其他']);
-    for(const [i,names] of [[3,['肌膚管理','臉部保養']],[4,['臉部鬆筋','臉部放鬆']],[5,['身體保養','身體放鬆']],[6,['新分類']]]){await tabs.nth(i).click();assert.deepEqual(await cards.locator('h4').evaluateAll(els=>els.map(el=>el.firstChild.textContent)),names);assert.equal(await page.locator('.catalog-extra-badge').count(),1);if(i===3)await shot('服務管理-五類');}
+    await page.waitForFunction(()=>document.querySelectorAll('.catalog-category-card').length===10);
+    assert.deepEqual(await tabs.allInnerTexts(),['全部','女士熱蠟','男士熱蠟','肌膚管理','臉部鬆筋','身體保養','新分類']);
+    for(const [i,names] of [[3,['肌膚管理','臉部保養']],[4,['臉部鬆筋','臉部放鬆']],[5,['身體保養','身體放鬆']],[6,['新分類']]]){await tabs.nth(i).click();assert.deepEqual(await cards.locator('h4').evaluateAll(els=>els.map(el=>el.firstChild.textContent)),names);assert.equal(await page.locator('.catalog-extra-badge').count(),i<6?1:0);if(i===3)await shot('服務管理-五類');}
     await tabs.first().click();
     await shot('服務管理');
     await tabs.nth(2).click();assert.equal(await cards.count(),1);
@@ -97,6 +97,20 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories[0].groups[0].items.length===3&&document.querySelector('[data-catalog-admin-busy]').hidden);
     await women.locator('[data-add-item]').first().click();await page.locator('.catalog-admin-form [name="name"]').fill('新項目');await page.locator('.catalog-admin-form [name="priceLabel"]').fill('$2500');await page.locator('[data-modal-submit]').click();
     await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories[0].groups[0].items.length===4&&document.querySelector('[data-catalog-admin-busy]').hidden);
+    // 首頁介紹：改文字、改時間、新增分類，首頁卡片都跟著變。
+    const idle=()=>page.waitForFunction(()=>document.querySelector('[data-catalog-admin-busy]').hidden&&document.querySelector('[data-catalog-admin-modal]').hidden);
+    const field=name=>page.locator(`.catalog-admin-form [name="${name}"]`),submit=()=>page.locator('[data-modal-submit]').click();
+    await women.locator('[data-home-card="wax"]').click();assert.equal(await field('title').inputValue(),'熱蠟');
+    await field('summary').fill('新的熱蠟介紹<img src=x onerror=alert(1)>');await field('who').fill('');await shot('首頁介紹');await submit();
+    await page.waitForFunction(()=>window.mockRows['services/home-cards']);await idle();
+    assert.deepEqual(await page.evaluate(()=>window.mockRows['services/home-cards'].cards),{wax:{summary:'新的熱蠟介紹<img src=x onerror=alert(1)>',who:''}},'only changed fields are stored');
+    await tabs.first().click();await page.locator('[data-home-card="intimate"]').click();await field('what').fill('私密新內容');await submit();
+    await page.waitForFunction(()=>window.mockRows['services/home-cards'].cards.intimate);await idle();
+    assert.deepEqual(await page.evaluate(()=>Object.keys(window.mockRows['services/home-cards'].cards)),['wax','intimate']);
+    await tabs.nth(4).click();await page.locator('[data-category="face"] [data-edit-item]').first().click();await field('durationLabel').fill('80 分鐘');await submit();
+    await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories[3].groups[0].items[0].durationLabel==='80 分鐘');await idle();
+    await page.locator('[data-add-category]').click();await field('name').fill('頭皮保養');await field('slug').fill('scalp');await field('intro').fill('頭皮的一句介紹');await submit();
+    await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories.some(c=>c.name==='頭皮保養'));await idle();
     const live=await page.evaluate(()=>window.mockRows);
     for(const fail of [false,true]){
       const homeContext=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce',deviceScaleFactor:process.env.SHOTS?2:1});
@@ -105,10 +119,20 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
       const home=await homeContext.newPage();home.setDefaultTimeout(8000);home.on('pageerror',e=>errors.push('home: '+e.message));
       await home.goto(`http://127.0.0.1:${server.address().port}/77-waxing-site/`,{waitUntil:'domcontentloaded'});
       const openPrice=async key=>{await home.locator(`[data-price="${key}"]`).evaluate(a=>{a.closest('details').open=true;a.click()});};
+      await home.locator('#services').scrollIntoViewIfNeeded();
       await openPrice('women');const body=home.locator('#pmBody');
+      const titles=()=>home.locator('#svc details b').allInnerTexts();
+      if(fail)assert.deepEqual(await titles(),['熱蠟','肌膚管理','臉部鬆筋','胸腹保養','私密保養']);
       if(fail){await home.waitForFunction(()=>document.querySelector('#pmBody').textContent.includes('價目暫時載入不了'));await homeContext.close();continue;}
       await body.locator('.pc-r').first().waitFor();
       const text=await body.innerText();
+      await home.waitForFunction(()=>document.querySelectorAll('#svc details').length===7);
+      assert.deepEqual(await titles(),['熱蠟','肌膚管理','臉部鬆筋','胸腹保養','新分類','頭皮保養','私密保養']);
+      const card=id=>home.locator(`[data-card="${id}"]`).evaluate(el=>el.textContent);
+      const wax=await card('wax');assert.match(wax,/新的熱蠟介紹<img/);assert.doesNotMatch(wax,/適合誰/);assert.match(wax,/大約多久/);assert.equal(await home.locator('#svc img').count(),0);
+      assert.match(await card('face'),/臉部鬆筋主部位1：80 分鐘/);assert.match(await card('intimate'),/私密新內容/);
+      assert.match(await home.locator('#svc').innerText(),/頭皮的一句介紹/);
+      if(process.env.SHOTS){await home.locator('.pm-back').click();for(const theme of ['light','dark']){await home.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});await home.locator('#services').evaluate(el=>{el.classList.add('in');el.querySelector('[data-card="face"]').open=true});await home.locator('#services').screenshot({path:path.join(process.env.SHOTS,`首頁服務-${theme}.png`)});}await openPrice('women');await body.locator('.pc-r').first().waitFor();}
       assert.match(text,/\$1,888/);assert.match(text,/75 分鐘/);assert.match(text,/新項目/);assert.match(text,/\$2,500/);
       assert.doesNotMatch(text,/女士熱蠟主部位2|約 90 分鐘/);assert.equal(await body.locator('.warn').innerText(),'敏感肌不適用');assert.equal(await body.locator('img').count(),0);
       if(process.env.SHOTS){await home.waitForTimeout(600);await home.screenshot({path:path.join(process.env.SHOTS,'首頁價目.png')});}
