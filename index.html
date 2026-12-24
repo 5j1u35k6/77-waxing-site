@@ -166,7 +166,6 @@ nav a:hover{color:var(--ink)}
 .pr .warn{color:var(--wood)}
 .pbox{background:var(--bg2);padding:14px 18px;border-radius:12px;font-size:14px;color:var(--soft);margin:14px 0 0}
 .pbox b{color:var(--ink);font-weight:500}
-@media(min-width:860px){#ppanel{columns:2;column-gap:56px}#ppanel .pg{break-inside:avoid}}
 /* space */
 .space{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .space figure{margin:0}
@@ -557,15 +556,6 @@ details.pc-d p{padding:4px 0 6px;color:var(--soft)}
   
 </section>
 
-<section class="sec" id="price" hidden>
-  <div class="sh" style="text-align:center"><p class="en">Menu</p><h2>服務價目</h2><p>價格皆為新台幣。不確定適合哪一項，可以先 LINE 問 77。</p></div>
-  <div class="pc-tabs"><button type="button" data-i="0" class=on>女士熱蠟</button><button type="button" data-i="1">男士熱蠟</button><button type="button" data-i="2">肌膚管理</button><button type="button" data-i="3">臉部鬆筋</button><button type="button" data-i="4">身體保養</button></div>
-  <div class="pc-track" id="pcTrack"></div>
-  <div class="pc-dots" id="pcDots"><i class=on></i><i></i><i></i><i></i><i></i></div>
-  
-  <div hidden><div id="ptabs"></div><div id="ppanel"></div></div>
-</section>
-
 <div class="cat" id="cat-book"><span class="cat-n">03</span><h2>預約與交通</h2><p>預約前想知道的事，都在這裡</p></div>
 <section class="sec" id="notice">
   <div class="nt-box">
@@ -648,64 +638,29 @@ const svc=[
   {e:"WAXING",t:"熱蠟",d:"國際熱蠟品牌，低溫、低感手法，女士、男士都可以做。",f:1,
    who:"想讓肌膚乾淨光滑、不想天天自己處理的人，女士、男士都可以。",
    what:"使用國際熱蠟品牌，以低溫、低感手法進行，依部位預約，從腋下、手腳到私密處都可以做。結束後會告訴你回家怎麼照顧，讓毛髮更順利長出來，減少內生毛的現象。",
-   go:[["看女士價目",0],["看男士價目",1]]},
+   go:[["看女士價目","women"],["看男士價目","men"]]},
   {e:"SKIN CARE",t:"肌膚管理",d:"專業級水飛梭、低感手工清粉刺，搭配客製化的肌膚保養。",f:1,
    who:"有粉刺、顆粒困擾，膚色暗沉、乾燥，或想讓肌膚好好被照顧的人。",
    what:"新式的肌膚管理：先用專業級水飛梭深層清潔，再以低感手法手工清粉刺，最後依你的膚況搭配客製化的保養。每一次都會先看你的皮膚，再決定怎麼做。大約 90–120 分鐘。",
-   go:[["看這項的價目",2]]},
+   go:[["看這項的價目","skin"]]},
   {e:"FACE",t:"臉部鬆筋",d:"放鬆臉部緊繃，表情更柔和。",
    who:"臉部容易緊繃、常不自覺咬緊牙，或想好好放鬆一下的人。",
    what:"臉部清潔、手技放鬆、肩頸放鬆、臉部鬆筋，最後到頭皮放鬆，大約 75 分鐘。也可以搭配清粉刺一起做。",
-   go:[["看這項的價目",3]]},
+   go:[["看這項的價目","face"]]},
   {e:"BODY CARE",t:"胸腹保養",d:"胸部放鬆、腹部緊實，可以分開做，也可以一起做。",
    who:"想放鬆上半身、肩頸容易緊繃；產後、體重變化較大後，或比較在意腹部線條與保養的人。",
    what:"胸部放鬆：從胸部延伸到肩頸、手部，大約 60–75 分鐘。腹部緊實：腹部按摩搭配保養手法，大約 40 分鐘。也可以選胸腹全方位放鬆，一次完整照顧上半身，大約 90 分鐘。",
-   go:[["看這項的價目",4]]},
+   go:[["看這項的價目","bust"]]},
   {e:"INTIMATE",t:"私密保養",d:"私密肌膚的溫和保養，乾淨、舒適。",
    who:"想讓私密肌膚保持乾淨、舒適，或熱蠟後想多照顧一下的人。",
    what:"依你的肌膚狀態，用溫和的手法和保養品照顧私密肌膚。細節可以先 LINE 聊聊，我們會依你的需要安排。",
-   go:[["LINE 聊聊",-1]]}
+   go:[["LINE 聊聊",""]]}
 ];
-document.getElementById('svc').innerHTML=svc.map(o=>`<details class="svc${o.f?' feat':''}"><summary><small>${o.e}</small><b>${o.t}</b><p>${o.d}</p><span class="svc-more">了解更多</span></summary><div class="svc-x"><h4>適合誰</h4><p>${o.who}</p><h4>做些什麼</h4><p>${o.what}</p><div class="svc-go">${o.go.map(([l,i])=>i<0?`<a href="https://line.me/R/ti/p/@517qsogs">${l} →</a>`:`<a href="#services" data-tab="${i}">${l} →</a>`).join('')}</div></div></details>`).join('');
+document.getElementById('svc').innerHTML=svc.map(o=>`<details class="svc${o.f?' feat':''}"><summary><small>${o.e}</small><b>${o.t}</b><p>${o.d}</p><span class="svc-more">了解更多</span></summary><div class="svc-x"><h4>適合誰</h4><p>${o.who}</p><h4>做些什麼</h4><p>${o.what}</p><div class="svc-go">${o.go.map(([l,k])=>!k?`<a href="https://line.me/R/ti/p/@517qsogs">${l} →</a>`:`<a href="#services" data-price="${k}">${l} →</a>`).join('')}</div></div></details>`).join('');
 
-const P=[
- {k:"女士熱蠟",g:[
-  {h:"主部位",r:[["私密處 VIO 全除","","1,599"],["全腹部","","1,099"],["全腿","","1,699"],["半腿","","999"],["全手","","1,499"],["半手","","899"]]},
-  {h:"小部位",r:[["腋下｜小腹線｜小鬍子","","399"],["下腹部","","599"],["手／腳趾","","199"],["臉部熱蠟","","499–1,699","視毛量而定。敏感肌不適用",1]]},
-  {h:"加購",r:[["腋下｜小腹線｜小鬍子","","299"],["私密／腋下亮白軟膜","","299"],["頭肩頸放鬆","15 分鐘","399"]]}]},
- {k:"男士熱蠟",g:[
-  {h:"主部位",r:[["私密處 VBO 全除","","2,399"],["胸腹","","1,499"],["全腿","","1,999"],["半腿","","1,199"],["全手","","1,699"],["半手","","999"]]},
-  {h:"小部位",r:[["腋下｜小腹線","","599"],["下腹部","","799"],["胸部","","699"],["鬍子","","699–1,899","視毛量而定。敏感肌不適用",1]]},
-  {h:"加購",r:[["腋下｜小腹線","","399"],["私密／腋下亮白軟膜","","399"],["頭肩頸放鬆","15 分鐘","399"]]}]},
- {k:"肌膚管理",g:[
-  {h:"清粉刺保養",r:[["日常清粉刺","90 分鐘","1,680","適合初次體驗、粉刺量較少。清粉刺約 30 分鐘，以 T 字、鼻翼、下巴等容易堆積的部位為重點。"],["全臉細緻清潔","120 分鐘","1,980","適合粉刺量多、有增生物與顆粒困擾的人。全臉分區細緻檢視，清粉刺約 60 分鐘。"]]},
-  {h:"初階肌膚保養",s:"含細緻清粉刺",r:[["CICA 修護保養","","2,099","適合肌膚較敏弱、乾燥、曬後或醫美前後的保養。"],["原液穩膚保養","","2,099","依膚況搭配保養原液加強，維持肌膚柔嫩穩定。"],["肌泌新生保養","","2,199","著重肌膚滋養與修護，適合乾燥、需要加強保養的膚況。"]]},
-  {h:"進階肌膚保養",s:"含細緻清粉刺＋水飛梭",r:[["黑溜溜矽晶煥膚","","2,399","適合膚觸粗糙、毛孔感較明顯、缺乏光澤的肌膚。"],["杜鵑花煥膚","","2,599","適合暗沉、膚色不均、油脂較旺的膚況。"],["6 小時美白管理","","2,899","以傳明酸亮白保養為主，讓肌膚透亮有光澤。"]]}]},
- {k:"臉部鬆筋",g:[
-  {h:"臉部鬆筋",r:[["全方位臉部鬆筋","75 分鐘","1,499","臉部清潔 → 手技放鬆 → 肩頸放鬆 → 臉部鬆筋 → 頭皮放鬆"],["臉部鬆筋＋日常清粉刺","120 分鐘","2,499"],["臉部鬆筋＋全臉細緻清粉刺","150–170 分鐘","2,799"]],
-   x:"<b>鬆筋加購</b>　CICA／原液／肌泌新生 $299・3D 提亮 $399・黑溜溜矽晶 $499・杜鵑花煥膚 $699・6 小時美白 $999"},
-  {h:"加購",r:[["頸部緊緻保養","","699","頸部乾燥粗糙，提升肌膚細緻度與光澤感。"],["臉部毛髮整理","","399–1,599","細毛拋光，肌膚光澤透亮。"],["頭肩頸加強","15 分鐘","399","針對頭部、肩頸放鬆。"],["眼部鬆筋","10 分鐘","399","放鬆眼部肌肉。"]]}]},
- {k:"身體保養",g:[
-  {h:"胸部保護系列",r:[["胸部基礎放鬆","60 分鐘","1,399","從胸部延伸到肩頸、手部的基礎放鬆，適合初次體驗及日常定期保養。胸部・肩頸・手部"],["胸部深層放鬆","75 分鐘","1,699","延續基礎放鬆，增加重點部位的操作時間，搭配頭肩頸及頭部刮撥，讓上半身更完整地放鬆。胸部・頭肩頸・手部・頭部刮撥"]]},
-  {h:"腹部保護系列",r:[["腹部緊實管理","40 分鐘","1,680","透過腹部按摩與保養手法，增加整體舒適感。適合產後、體重變化較大後，或平時較在意腹部線條與保養的人。"],["胸腹全方位放鬆","90 分鐘","2,299","結合胸部、腹部，搭配頭肩頸、手部及頭部刮撥，適合想一次完整照顧胸腹與上半身的人。"]],
-   x:"＊放鬆項目會依每位客人的身體狀況與當日需求，彈性調整操作部位及手法。"}]}
-];
-const tabs=document.getElementById('ptabs'),panel=document.getElementById('ppanel');
-tabs.innerHTML=P.map((c,i)=>`<button type="button" role="tab" id="pt${i}" aria-selected="${i===0}">${c.k}</button>`).join('');
-const row=([n,t,p,d,w])=>`<div class="pr"><b>${n}${t?`<i>${t}</i>`:''}</b><em>$${p}</em>${d?`<p${w?' class="warn"':''}>${d}</p>`:''}</div>`;
-const show=i=>{window.pcGo&&window.pcGo(i);
-  [...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));
-  panel.setAttribute('aria-labelledby','pt'+i);
-  panel.innerHTML=P[i].g.map(g=>`<div class="pg"><h3>${g.h}${g.s?`<small>${g.s}</small>`:''}</h3>${g.r.map(row).join('')}${g.x?`<p class="pbox" style="margin-top:14px">${g.x}</p>`:''}</div>`).join('');
-};
-tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show([...tabs.children].indexOf(b))});
-tabs.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const c=[...tabs.children],i=(c.findIndex(b=>b.getAttribute('aria-selected')==='true')+k+c.length)%c.length;show(i);c[i].focus()});
-window.PDATA=P;
-show(0);
 document.querySelectorAll('.reveal').forEach(el=>{if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){el.classList.add('in');o.disconnect()}})},{threshold:.15});o.observe(el)}else el.classList.add('in')});
 const st=document.querySelector('.story'),stp=document.querySelector('.st-ph');
 if(st){if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){st.classList.add('in');io.disconnect()}})},{threshold:.35});io.observe(stp||st)}else st.classList.add('in')}
-document.getElementById('svc').addEventListener('click',e=>{const a=e.target.closest('a[data-tab]');if(!a)return;e.preventDefault();show(+a.dataset.tab);window.pmOpen&&window.pmOpen(+a.dataset.tab)});
 
 
 {
@@ -791,26 +746,12 @@ hpLog.addEventListener('click',e=>{if(e.target.closest('[data-hp-close]'))hpClos
 
 
 
-(()=>{const t=document.getElementById('pcTrack');const P=window.PDATA;if(!t||!P)return;const en=['Women wax','Men wax','Skin care','Face relax','Body relax'];
-const r=([n,tm,pr,d,w])=>d&&!w?`<details class="pc-r pc-d"><summary><b>${n}${tm?`<i>${tm}</i>`:''}<span class="pc-i">說明</span></b><em>$${pr}</em></summary><p>${d}</p></details>`:`<div class="pc-r"><b>${n}${tm?`<i>${tm}</i>`:''}</b><em>$${pr}</em>${d?`<p class="warn">${d}</p>`:''}</div>`;
-t.innerHTML=P.map((c,i)=>`<article class="pc-card"><h3>${c.k}${i<2?'價目':''}</h3><p class="pc-en">${en[i]}</p>${c.g.map(g=>`<div class="pc-g"><h4>${g.h}${g.s?`<small>${g.s}</small>`:''}</h4>${g.r.map(r).join('')}${g.x?`<p class="pc-x">${g.x}</p>`:''}</div>`).join('')}</article>`).join('');})();
-(()=>{const t=document.getElementById('pcTrack');if(!t)return;const S=[...t.children],B=[...document.querySelectorAll('.pc-tabs button')],D=[...document.querySelectorAll('#pcDots i')];let cur=0,lock=0;
-const mark=i=>{if(i===cur)return;[B,D].forEach(L=>{L[cur].classList.remove('on');L[i].classList.add('on')});cur=i};
-const to=i=>{const sl=S[i];const tr=t.getBoundingClientRect(),sr=sl.getBoundingClientRect();t.scrollTo({left:t.scrollLeft+sr.left-tr.left-(tr.width-sr.width)/2,behavior:'smooth'});mark(i);lock=Date.now()+1500};
-window.pcGo=to;t.addEventListener('scrollend',()=>{lock=0;t.dispatchEvent(new Event('scroll'))});B.forEach((b,i)=>b.addEventListener('click',()=>to(i)));
-let r=0;t.addEventListener('scroll',()=>{if(r||Date.now()<lock)return;r=requestAnimationFrame(()=>{r=0;const tr=t.getBoundingClientRect(),c=tr.left+tr.width/2;let best=0,d=1e9;S.forEach((sl,i)=>{const q=sl.getBoundingClientRect(),m=Math.abs(q.left+q.width/2-c);if(m<d){d=m;best=i}});mark(best)})},{passive:true});})();
-
-(()=>{const pm=document.getElementById('pm'),body=document.getElementById('pmBody');if(!pm)return;let last=null;
-window.pmOpen=i=>{const c=document.querySelectorAll('#pcTrack .pc-card')[i];if(!c)return;last=document.activeElement;body.innerHTML='';body.appendChild(c.cloneNode(true));body.scrollTop=0;pm.hidden=false;document.body.classList.add('lock');pm.querySelector('.pm-back').focus()};
-const close=()=>{pm.hidden=true;document.body.classList.remove('lock');last&&last.focus&&last.focus()};
-pm.querySelectorAll('[data-pm-close]').forEach(b=>b.addEventListener('click',close));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!pm.hidden)close()});})();
-
 document.querySelectorAll('[data-open-hp]').forEach(b=>b.addEventListener('click',()=>{if(typeof hpOpen==='function')hpOpen();else document.getElementById('hpBtn').click()}));
 
 /* The helper button shows its label on arrival, then folds to the question-mark icon. */
 setTimeout(()=>hpBtn.classList.add('mini'),5000);
 </script>
+<script type="module" src="/77-waxing-site/assets/home-prices.js?v=20261224-1"></script>
 <script src="/77-waxing-site/assets/home-qa-videos.js?v=20261208-art2" defer></script>
 <script src="/77-waxing-site/assets/home-reviews.js?v=20261208-art2" defer></script>
 </body>
