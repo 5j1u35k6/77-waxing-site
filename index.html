@@ -634,30 +634,6 @@ details.pc-d p{padding:4px 0 6px;color:var(--soft)}
 </div>
 <script>
 {
-const svc=[
-  {e:"WAXING",t:"熱蠟",d:"國際熱蠟品牌，低溫、低感手法，女士、男士都可以做。",f:1,
-   who:"想讓肌膚乾淨光滑、不想天天自己處理的人，女士、男士都可以。",
-   what:"使用國際熱蠟品牌，以低溫、低感手法進行，依部位預約，從腋下、手腳到私密處都可以做。結束後會告訴你回家怎麼照顧，讓毛髮更順利長出來，減少內生毛的現象。",
-   go:[["看女士價目","women"],["看男士價目","men"]]},
-  {e:"SKIN CARE",t:"肌膚管理",d:"專業級水飛梭、低感手工清粉刺，搭配客製化的肌膚保養。",f:1,
-   who:"有粉刺、顆粒困擾，膚色暗沉、乾燥，或想讓肌膚好好被照顧的人。",
-   what:"新式的肌膚管理：先用專業級水飛梭深層清潔，再以低感手法手工清粉刺，最後依你的膚況搭配客製化的保養。每一次都會先看你的皮膚，再決定怎麼做。大約 90–120 分鐘。",
-   go:[["看這項的價目","skin"]]},
-  {e:"FACE",t:"臉部鬆筋",d:"放鬆臉部緊繃，表情更柔和。",
-   who:"臉部容易緊繃、常不自覺咬緊牙，或想好好放鬆一下的人。",
-   what:"臉部清潔、手技放鬆、肩頸放鬆、臉部鬆筋，最後到頭皮放鬆，大約 75 分鐘。也可以搭配清粉刺一起做。",
-   go:[["看這項的價目","face"]]},
-  {e:"BODY CARE",t:"胸腹保養",d:"胸部放鬆、腹部緊實，可以分開做，也可以一起做。",
-   who:"想放鬆上半身、肩頸容易緊繃；產後、體重變化較大後，或比較在意腹部線條與保養的人。",
-   what:"胸部放鬆：從胸部延伸到肩頸、手部，大約 60–75 分鐘。腹部緊實：腹部按摩搭配保養手法，大約 40 分鐘。也可以選胸腹全方位放鬆，一次完整照顧上半身，大約 90 分鐘。",
-   go:[["看這項的價目","bust"]]},
-  {e:"INTIMATE",t:"私密保養",d:"私密肌膚的溫和保養，乾淨、舒適。",
-   who:"想讓私密肌膚保持乾淨、舒適，或熱蠟後想多照顧一下的人。",
-   what:"依你的肌膚狀態，用溫和的手法和保養品照顧私密肌膚。細節可以先 LINE 聊聊，我們會依你的需要安排。",
-   go:[["LINE 聊聊",""]]}
-];
-document.getElementById('svc').innerHTML=svc.map(o=>`<details class="svc${o.f?' feat':''}"><summary><small>${o.e}</small><b>${o.t}</b><p>${o.d}</p><span class="svc-more">了解更多</span></summary><div class="svc-x"><h4>適合誰</h4><p>${o.who}</p><h4>做些什麼</h4><p>${o.what}</p><div class="svc-go">${o.go.map(([l,k])=>!k?`<a href="https://line.me/R/ti/p/@517qsogs">${l} →</a>`:`<a href="#services" data-price="${k}">${l} →</a>`).join('')}</div></div></details>`).join('');
-
 document.querySelectorAll('.reveal').forEach(el=>{if('IntersectionObserver' in window){const o=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){el.classList.add('in');o.disconnect()}})},{threshold:.15});o.observe(el)}else el.classList.add('in')});
 const st=document.querySelector('.story'),stp=document.querySelector('.st-ph');
 if(st){if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){st.classList.add('in');io.disconnect()}})},{threshold:.35});io.observe(stp||st)}else st.classList.add('in')}
@@ -751,7 +727,7 @@ document.querySelectorAll('[data-open-hp]').forEach(b=>b.addEventListener('click
 /* The helper button shows its label on arrival, then folds to the question-mark icon. */
 setTimeout(()=>hpBtn.classList.add('mini'),5000);
 </script>
-<script type="module" src="/77-waxing-site/assets/home-prices.js?v=20261224-1"></script>
+<script type="module" src="/77-waxing-site/assets/home-prices.js?v=20261224-2"></script>
 <script src="/77-waxing-site/assets/home-qa-videos.js?v=20261208-art2" defer></script>
 <script src="/77-waxing-site/assets/home-reviews.js?v=20261208-art2" defer></script>
 </body>

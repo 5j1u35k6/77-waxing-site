@@ -1,7 +1,8 @@
-// 首頁「看價目」視窗：直接讀後台「服務管理」的資料（services/catalog-main），
-// 後台改價格、新增或刪除項目，首頁就跟著變。首頁不另外存一份價目（店家 2026-12-24）。
+// 首頁服務卡片與「看價目」視窗：直接讀後台「服務管理」的資料（services/catalog-main），
+// 後台改價格、時間、介紹，新增或刪除項目與分類，首頁就跟著變。首頁不另外存一份價目（店家 2026-12-24）。
+import { DEFAULT_DURATION_LABEL, FALLBACK_CATEGORIES, HOME_CARDS_DOC_ID, homeCardsMarkup } from "./home-cards.js?v=20261224-1";
+
 const EN_NAMES = { women: "Women wax", men: "Men wax", skin: "Skin care", face: "Face relax", bust: "Body relax" };
-const DEFAULT_DURATION_LABEL = "約 90 分鐘"; // 後台沒填時間時的預設文字，不當成實際時間顯示。
 const LINE_URL = "https://line.me/R/ti/p/@517qsogs";
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -38,11 +39,35 @@ function loadPrices() {
   return loading;
 }
 
+// 店家在後台改過的介紹文字；讀不到時用預設文字，不影響價目。
+async function loadCardTexts() {
+  try {
+    const [{ getPublicFirebase }, { doc, getDoc }] = await Promise.all([
+      import("./public-firebase.js?v=20261026-audit1"),
+      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js"),
+    ]);
+    const snapshot = await getDoc(doc(getPublicFirebase().db, "services", HOME_CARDS_DOC_ID));
+    return snapshot.exists() ? snapshot.data().cards || {} : {};
+  } catch (error) {
+    console.error("home card texts load failed", error);
+    return {};
+  }
+}
+
+async function refreshCards(services) {
+  const categories = await loadPrices(); // 先登入（匿名）才讀得到介紹文字
+  const html = homeCardsMarkup(categories, await loadCardTexts());
+  const opened = [...services.querySelectorAll("details[open]")].map((card) => card.dataset.card);
+  services.innerHTML = html;
+  services.querySelectorAll("details").forEach((card) => { card.open = opened.includes(card.dataset.card); });
+}
+
 function mount() {
   const dialog = document.getElementById("pm");
   const body = document.getElementById("pmBody");
   const services = document.getElementById("svc");
   if (!dialog || !body || !services) return;
+  services.innerHTML = homeCardsMarkup(FALLBACK_CATEGORIES);
   let lastFocus = null;
   let openKey = "";
 
@@ -79,13 +104,14 @@ function mount() {
   dialog.querySelectorAll("[data-pm-close]").forEach((button) => button.addEventListener("click", close));
   addEventListener("keydown", (event) => { if (event.key === "Escape" && !dialog.hidden) close(); });
 
-  // 快捲到服務區時先載入，點開就能直接看到價目。
-  if (!("IntersectionObserver" in window)) return;
+  // 快捲到服務區時先載入，卡片換成後台最新內容，點開也能直接看到價目。
+  const refresh = () => refreshCards(services).catch((error) => console.error("home cards refresh failed", error));
+  if (!("IntersectionObserver" in window)) return void refresh();
   const observer = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
     observer.disconnect();
-    loadPrices().catch(() => {});
-  }, { rootMargin: "600px" });
+    refresh();
+  }, { rootMargin: "1200px" });
   observer.observe(services);
 }
 
