@@ -42,7 +42,6 @@ const DEFAULT_TEXTS = {
   },
 };
 const TEXT_FIELDS = ["title", "summary", "who", "what"];
-const FEATURED = ["wax", "skin"];
 
 // 後台資料還沒載入（或載入失敗）時先顯示的分類。
 export const FALLBACK_CATEGORIES = [
@@ -101,6 +100,6 @@ export function homeCardsMarkup(categories, saved = {}) {
     const texts = cardTexts(id, members[0], saved);
     const times = cardTimes(members);
     const block = (title, html) => (html ? `<h4>${title}</h4><p>${html}</p>` : "");
-    return `<details class="svc${FEATURED.includes(id) ? " feat" : ""}" data-card="${esc(id)}"><summary><small>${esc(texts.en)}</small><b>${esc(texts.title)}</b><p>${lines(texts.summary)}</p><span class="svc-more">了解更多</span></summary><div class="svc-x">${block("適合誰", lines(texts.who))}${block("做些什麼", lines(texts.what))}${block("大約多久", times.map((item) => `${esc(item.name)}：${esc(item.durationLabel)}`).join("<br>"))}<div class="svc-go">${priceLinks(id, members)}</div></div></details>`;
+    return `<details class="svc" data-card="${esc(id)}"><summary><small>${esc(texts.en)}</small><b>${esc(texts.title)}</b><p>${lines(texts.summary)}</p><span class="svc-more">了解更多</span></summary><div class="svc-x">${block("適合誰", lines(texts.who))}${block("做些什麼", lines(texts.what))}${block("大約多久", times.map((item) => `${esc(item.name)}：${esc(item.durationLabel)}`).join("<br>"))}<div class="svc-go">${priceLinks(id, members)}</div></div></details>`;
   }).join("");
 }
