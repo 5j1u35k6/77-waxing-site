@@ -1,6 +1,6 @@
 // 首頁服務卡片與「看價目」視窗：直接讀後台「服務管理」的資料（services/catalog-main），
 // 後台改價格、時間、介紹，新增或刪除項目與分類，首頁就跟著變。首頁不另外存一份價目（店家 2026-12-24）。
-import { DEFAULT_DURATION_LABEL, FALLBACK_CATEGORIES, HOME_CARDS_DOC_ID, homeCardsMarkup } from "./home-cards.js?v=20261224-2";
+import { DEFAULT_DURATION_LABEL, FALLBACK_CATEGORIES, HOME_CARDS_DOC_ID, homeCardsMarkup } from "./home-cards.js?v=20261224-3";
 
 const EN_NAMES = { women: "Women wax", men: "Men wax", skin: "Skin care", face: "Face relax", bust: "Body relax" };
 const LINE_URL = "https://line.me/R/ti/p/@517qsogs";
