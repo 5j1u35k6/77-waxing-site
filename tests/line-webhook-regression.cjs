@@ -21,7 +21,7 @@ function runtime(){
     Utilities:{getUuid:()=>Math.random().toString(36).slice(2),formatDate:(d,_tz,f)=>{const t=new Date(d.getTime()+8*3600000),p=n=>String(n).padStart(2,'0');return f.replace('yyyy',t.getUTCFullYear()).replace('MM',p(t.getUTCMonth()+1)).replace('dd',p(t.getUTCDate())).replace('HH',p(t.getUTCHours())).replace('mm',p(t.getUTCMinutes())).replace(/^H$/,String(t.getUTCHours())).replace('M/d',`${t.getUTCMonth()+1}/${t.getUTCDate()}`);}},
     UrlFetchApp:{fetch:(url,o)=>{const body=o.payload?JSON.parse(o.payload):{};calls.push({url,body});const sent=(body.messages||[]).map(()=>({id:String(nextId++)}));return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sentMessages:sent})};}},
   });
-  for(const f of ['IdentityLink.gs','Code.gs','LineNotify.gs','LineReminder.gs','LineWebhook.gs','LineStoreActions.gs','ShopStoreActions.gs','DepositTimeout.gs']) vm.runInContext(fs.readFileSync(path.join(root,'apps-script',f),'utf8'),c);
+  for(const f of ['IdentityLink.gs','Code.gs','LineNotify.gs','LineReminder.gs','ServiceCare.gs','LineAftercare.gs','LineWebhook.gs','LineStoreActions.gs','ShopStoreActions.gs','DepositTimeout.gs']) vm.runInContext(fs.readFileSync(path.join(root,'apps-script',f),'utf8'),c);
   c.json_=x=>x; c.lineAdminUserIds_=()=>[];
   c.identityAdminGetDoc_=(col,id)=>docs.has(`${col}/${id}`)?{...docs.get(`${col}/${id}`)}:null;
   c.identityAdminPatchDoc_=(col,id,data)=>docs.set(`${col}/${id}`,{...(docs.get(`${col}/${id}`)||{}),...data});
@@ -135,6 +135,29 @@ test('no 1-hour card when the day-before reminder was already sent',()=>{
   r.c.sendTomorrowLineReminders(); const before=r.pushes().length;
   NOW=Date.UTC(2026,11,22,7,5);
   try { r.c.sendSoonLineReminders(); assert.equal(r.pushes().length,before); } finally { NOW=realNow; }
+});
+// ---------- 熱蠟施作後的去角質提醒 ----------
+function aftercareAt(day,rows){
+  const r=runtime(); const realNow=NOW;
+  r.c.identityAdminQuery_=(_col,_field,value)=>rows.filter(b=>b.preferredDate===value);
+  NOW=Date.UTC(2026,11,22+day,3,0); // 台北 11:00，施作日 12/22
+  try { r.c.sendLineAftercare(); r.c.sendLineAftercare(); } finally { NOW=realNow; }
+  return r.pushes();
+}
+const waxed={...booking,status:'completed',serviceName:'女性熱蠟｜腋下'};
+test('completed waxing: exfoliation card on day 1 and day 2 only, once each',()=>{
+  assert.equal(aftercareAt(0,[waxed]).length,0); assert.equal(aftercareAt(3,[waxed]).length,0);
+  for(const [day,when] of [[1,/，12\/25 起可以開始溫和去角質/],[2,/，明天（12\/25）起可以開始溫和去角質/]]){
+    const pushes=aftercareAt(day,[waxed,{...waxed,id:'b2',serviceName:'女性熱蠟｜全腿'}]);
+    assert.deepEqual(pushes.map(p=>p.to),[CUSTOMER],'one card to the customer only');
+    assert.equal(pushes[0].messages[0].type,'flex');
+    assert.match(pushes[0].messages[0].contents.body.contents[1].text,when);
+  }
+});
+test('no exfoliation card unless the booking is completed waxing',()=>{
+  for(const change of [{status:'confirmed'},{status:'no_show'},{status:'cancelled'},{serviceName:'臉部保養｜原液穩膚保養'},{ownerUid:'anon'}])
+    assert.equal(aftercareAt(1,[{...waxed,...change}]).length,0,JSON.stringify(change));
+  assert.equal(aftercareAt(1,[{...waxed,serviceName:'臉部保養｜原液穩膚保養',note:'[加購項目] 臉部熱蠟'}]).length,1,'waxing add-on counts');
 });
 // ---------- 77select 訂單卡片 ----------
 const order={status:'pending',ownerUid:'line_'+CUSTOMER,customerName:'阿芳',phone:'0988',orderNo:'S001',deliveryMethod:'pickup',shippingFee:0,subtotal:1000,total:1000,

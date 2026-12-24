@@ -63,6 +63,13 @@
 - 想先看明天會提醒誰、不真的送出：執行 `testTomorrowLineReminders`，在「執行記錄」查看。
 - 需要 LINE 登入用的服務帳號設定（與 `LineAuth.gs` 共用），才能讀取預約資料。
 
+## 5-2. 熱蠟施作後的去角質提醒（2026-12-24 新增）
+
+- `apps-script/LineAftercare.gs`：每天台北時間 11 點，對施作後第 1、2 天（當天不算）的熱蠟預約，各傳一張卡片給顧客。
+- 只有後台已按「完成」的預約才會送；未到、取消、還停在「已確認」的都不送。顧客需有 LINE 登入並加好友。
+- 第一次使用：在編輯器選 `setupLineAftercareTrigger` →「執行」一次。想先看今天會送給誰、不真的送出：執行 `testLineAftercare`。
+- 可以開始去角質的天數是 `LINE_EXFOLIATION_START_DAY`，要跟 `ServiceCare.gs` 的熱蠟施作後說明一致。
+
 ## 6. 重新部署 Apps Script
 
 1. 在 Apps Script 新增檔案 `LineNotify.gs`、`LineReminder.gs`，貼上 repo 裡同名檔案的內容；`Code.gs`、`LineAuth.gs` 也換成最新版本。
