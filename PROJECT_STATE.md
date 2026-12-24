@@ -19,7 +19,7 @@
 - `line-auth/` 回呼頁允許回到 `77-waxing-site/` 或 `77select/`，以本機保存的返回頁為優先（伺服器端只認得 77waxing 網址）。
 - LINE 推播：`apps-script/LineNotify.gs`（指令碼屬性 `LINE_CHANNEL_ACCESS_TOKEN`、`LINE_STORE_USER_ID`）；網站以 `assets/notify-dispatch.js` 觸發，網址存在 `settings/general.appsScriptUrl`（77select 為 `shopSettings/public.appsScriptUrl`）。LINE 登入網址帶 `bot_prompt=aggressive`。
 - 預約通知對象（店家 2026-12-09 確認）：只有「送出預約」店家與顧客都收到；「待付定金」「預約已確認」「前一天提醒」只通知顧客。前一天提醒在 `apps-script/LineReminder.gs`（每天台北 10 點，需執行一次 `setupLineReminderTrigger()`）。
-- 熱蠟施作後去角質提醒（店家 2026-12-24）：後台標「完成」後，施作隔天與後天各一張卡片，只傳顧客。`apps-script/LineAftercare.gs`（每天台北 11 點，需執行一次 `setupLineAftercareTrigger()`）。回除與回來保養的提醒等店家給時間再做。
+- 施作後提醒（店家 2026-12-24）：後台標「完成」後，熱蠟隔天問皮膚狀況並寫明去角質日期（週六日一施作→週三，週二到五→週日），當天再提醒一次。`apps-script/LineAftercare.gs`（每天台北 11 點，需執行一次 `setupLineAftercareTrigger()`）。滿 4 週提醒熱蠟回除（4–6 週）與臉部保養，已有之後同類預約的不送。
 - 77select 訂單通知：新訂單店家＋顧客，之後每次狀態更新只通知顧客。
 - 顧客必須用 LINE 登入並加官方帳號好友才收得到推播。
 - 新預約建立後以實際 `bookingId` 立即觸發 dispatch，Apps Script 以 bookingId + status + 對象去重。

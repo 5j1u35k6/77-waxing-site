@@ -136,28 +136,60 @@ test('no 1-hour card when the day-before reminder was already sent',()=>{
   NOW=Date.UTC(2026,11,22,7,5);
   try { r.c.sendSoonLineReminders(); assert.equal(r.pushes().length,before); } finally { NOW=realNow; }
 });
-// ---------- 熱蠟施作後的去角質提醒 ----------
-function aftercareAt(day,rows){
-  const r=runtime(); const realNow=NOW;
-  r.c.identityAdminQuery_=(_col,_field,value)=>rows.filter(b=>b.preferredDate===value);
-  NOW=Date.UTC(2026,11,22+day,3,0); // 台北 11:00，施作日 12/22
-  try { r.c.sendLineAftercare(); r.c.sendLineAftercare(); } finally { NOW=realNow; }
-  return r.pushes();
-}
+// ---------- 熱蠟施作後的關心與去角質提醒 ----------
 const waxed={...booking,status:'completed',serviceName:'女性熱蠟｜腋下'};
-test('completed waxing: exfoliation card on day 1 and day 2 only, once each',()=>{
-  assert.equal(aftercareAt(0,[waxed]).length,0); assert.equal(aftercareAt(3,[waxed]).length,0);
-  for(const [day,when] of [[1,/，12\/25 起可以開始溫和去角質/],[2,/，明天（12\/25）起可以開始溫和去角質/]]){
-    const pushes=aftercareAt(day,[waxed,{...waxed,id:'b2',serviceName:'女性熱蠟｜全腿'}]);
-    assert.deepEqual(pushes.map(p=>p.to),[CUSTOMER],'one card to the customer only');
-    assert.equal(pushes[0].messages[0].type,'flex');
-    assert.match(pushes[0].messages[0].contents.body.contents[1].text,when);
+// 從施作當天起連續跑 8 天（每天跑兩次），回傳每天送出的推播。
+function aftercareWeek(rows,offsets=[0,1,2,3,4,5,6,7]){
+  const realNow=NOW, [y,m,d]=rows[0].preferredDate.split('-').map(Number), out=[];
+  const r=runtime(); r.c.identityAdminQuery_=(_col,_field,value)=>rows.filter(b=>b.preferredDate===value);
+  try { for(const day of offsets){ NOW=Date.UTC(y,m-1,d+day,3,30); const before=r.pushes().length; r.c.sendLineAftercare(); r.c.sendLineAftercare(); for(const p of r.pushes().slice(before)) out.push({day,to:p.to,title:p.messages[0].altText,text:p.messages[0].contents.body.contents[1].text,footer:p.messages[0].contents.footer}); } }
+  finally { NOW=realNow; }
+  return out;
+}
+test('waxing aftercare: next day asks about skin with the Wed/Sun date, then a card on that day',()=>{
+  // 2026-12-26 是週六；跨年也要算對。
+  for(const [date,label,day] of [['2026-12-26','週三（12/30）',4],['2026-12-27','週三（12/30）',3],['2026-12-28','週三（12/30）',2],
+    ['2026-12-29','週日（1/3）',5],['2026-12-30','週日（1/3）',4],['2026-12-31','週日（1/3）',3],['2027-01-01','週日（1/3）',2]]){
+    const sent=aftercareWeek([{...waxed,preferredDate:date},{...waxed,id:'b2',preferredDate:date,serviceName:'女性熱蠟｜全腿'}]);
+    assert.deepEqual(sent.map(p=>[p.day,p.to]),[[1,CUSTOMER],[day,CUSTOMER]],date);
+    assert.ok(sent[0].text.includes(`${label}可以開始去角質`),date+sent[0].text);
+    assert.ok(sent[1].text.includes(`今天是${label}`),date);
+    assert.deepEqual(sent[0].footer.contents.map(b=>b.action.data),['a=aftercare&r=ok&b=b1','a=aftercare&r=issue&b=b1']);
   }
 });
-test('no exfoliation card unless the booking is completed waxing',()=>{
+test('no aftercare cards unless the booking is completed waxing; skin trouble stops the exfoliation card',()=>{
   for(const change of [{status:'confirmed'},{status:'no_show'},{status:'cancelled'},{serviceName:'臉部保養｜原液穩膚保養'},{ownerUid:'anon'}])
-    assert.equal(aftercareAt(1,[{...waxed,...change}]).length,0,JSON.stringify(change));
-  assert.equal(aftercareAt(1,[{...waxed,serviceName:'臉部保養｜原液穩膚保養',note:'[加購項目] 臉部熱蠟'}]).length,1,'waxing add-on counts');
+    assert.equal(aftercareWeek([{...waxed,...change}]).length,0,JSON.stringify(change));
+  assert.equal(aftercareWeek([{...waxed,serviceName:'臉部保養｜原液穩膚保養',note:'[加購項目] 臉部熱蠟'}]).length,2,'waxing add-on counts');
+  assert.deepEqual(aftercareWeek([waxed,{...waxed,id:'b2',aftercareResponse:'issue'}]).map(p=>p.day),[1]);
+});
+test('4 weeks later: re-wax / face care reminder, unless already booked again',()=>{
+  const at28=(rows,later=[])=>{const r=runtime(),realNow=NOW;
+    r.c.identityAdminQuery_=(_c,field,value)=>[...rows,...later].filter(b=>b[field]===value);
+    NOW=Date.UTC(2027,0,19,3,30); // 12/22 + 28 天
+    try { r.c.sendLineAftercare(); r.c.sendLineAftercare(); } finally { NOW=realNow; }
+    return r.pushes().map(p=>p.messages[0]);};
+  const face={...waxed,id:'f1',serviceName:'肌膚管理｜原液穩膚保養'}, text=m=>m.contents.body.contents[1].text;
+  let sent=at28([waxed]); assert.equal(sent.length,1); assert.match(text(sent[0]),/4–6 週就可以回除，建議安排在 1\/19–2\/2 之間/);
+  assert.match(sent[0].contents.footer.contents[0].action.uri,/\/booking\/$/);
+  sent=at28([face]); assert.equal(sent.length,1); assert.equal(sent[0].altText,'該回來保養了'); assert.doesNotMatch(text(sent[0]),/回除/);
+  for(const rows of [[waxed,face],[{...waxed,serviceName:'女士熱蠟｜全腿 + 腋下｜小腹線、肌膚管理｜原液穩膚保養'}]]){
+    sent=at28(rows); assert.equal(sent.length,1); assert.equal(sent[0].altText,'可以回除和保養了'); }
+  const later={...waxed,id:'n',status:'confirmed',preferredDate:'2027-01-25'};
+  assert.equal(at28([waxed],[later]).length,0); assert.equal(at28([waxed],[{...later,status:'cancelled'}]).length,1);
+  assert.equal(at28([waxed,face],[later])[0].altText,'該回來保養了');
+  for(const serviceName of ['臉部鬆筋｜全方位臉部鬆筋','肌膚管理｜全方位臉部撥筋','肌膚管理｜果酸美背','身體放鬆｜基礎胸部放鬆']) assert.equal(at28([{...waxed,serviceName}]).length,0,serviceName);
+});
+test('customer answers the skin question: saved, replied, staff told only about trouble',()=>{
+  const r=runtime(); r.docs.set('bookings/b1',{...waxed});
+  const tap=(answer,from=CUSTOMER)=>r.hook({type:'postback',from,postback:{data:`a=aftercare&r=${answer}&b=b1`}});
+  tap('issue',STRANGER); assert.equal(r.docs.get('bookings/b1').aftercareResponse,undefined);
+  tap('ok'); assert.equal(r.docs.get('bookings/b1').aftercareResponse,'ok'); assert.equal(r.pushes().length,0);
+  assert.match(r.replies().at(-1).messages[0].text,/週日（12\/27）可以開始去角質/);
+  tap('issue'); tap('issue');
+  assert.equal(r.docs.get('bookings/b1').aftercareResponse,'issue');
+  assert.deepEqual(r.pushes().map(p=>p.to),[STORE],'staff told once');
+  assert.match(r.pushes()[0].messages[0].text,/皮膚不舒服[\s\S]*小美[\s\S]*長按/);
 });
 // ---------- 77select 訂單卡片 ----------
 const order={status:'pending',ownerUid:'line_'+CUSTOMER,customerName:'阿芳',phone:'0988',orderNo:'S001',deliveryMethod:'pickup',shippingFee:0,subtotal:1000,total:1000,
