@@ -66,7 +66,8 @@
 - 預約管理的顧客姓名可點擊，顯示：姓名／電話／性別／LINE 綁定、過去預約紀錄、備註。後台各處都不顯示顧客 Email（舊 Email 資料已於 2026-12-09 清除）。
 - 預約行事曆：月檢視每格顯示前 3 位顧客（時間＋姓名），點整格或姓名進入該日「日」檢視；日／週檢視的顧客姓名可點擊，開啟 CUSTOMER HISTORY。
 - CUSTOMER HISTORY 依序為：基本資料 → 預約歷史 → 備註（顯示最新備註，可展開編輯歷史）→ 資料表。
-- 首頁和後台的價格要一樣，預約頁只留首頁五類（店家 2026-12-23）。服務管理的「跟首頁價目同步」把首頁價目（`assets/site-price-data.js`，與 `index.html` 的 `const P` 同步）套進 `services/catalog-main`：項目與價格以首頁為準，已有的項目保留 id／施作時間／啟用狀態，「臉部鬆筋加購」保留在臉部鬆筋，臉部保養／臉部放鬆／身體放鬆只隱藏不刪除。首頁價目改動時 `index.html` 和 `site-price-data.js` 要一起改，再按一次同步。
+- 價目只有一份（店家 2026-12-24）：後台「服務管理」的 `services/catalog-main`。後台改價格、新增／刪除／關閉項目，首頁價目視窗（`assets/home-prices.js`）、服務頁和預約頁都直接讀這份，不得在首頁另外寫死價目。說明含「不適用」的直接顯示，其他說明點開才看；時間是預設「約 90 分鐘」時首頁不顯示。
+- 網站只留首頁五類（店家 2026-12-23）。重複的臉部保養／臉部放鬆／身體放鬆還開放時，服務管理會出現「只留首頁五類」按鈕：隱藏這三類（不刪除），並把「臉部鬆筋加購」搬進臉部鬆筋。
 - 客別只顯示 `新` 或 `舊`。
 - 「預約概況 > 待確認」只計算 `pending_confirmation`；「營運總覽 > 待處理」包含待確認與待付款。
 - 總覽不顯示版型／資料狀態等系統說明文案；保留指標與圖表本身，空資料直接以 0 或空圖表呈現。
@@ -78,7 +79,7 @@
 
 ## 首頁（單頁式，2026-12-08 起）
 
-- 首頁 `index.html` 整頁直接採用店家的 artifact「77waxing 沉浸式預覽」（claude.ai/artifact/QdUHR8LAFQBeU9C2qkweWc）原始 HTML／CSS／JS，版面、文案、服務介紹、價目與 77 小幫手內容都以該稿為準；之後店家更新 artifact 時，以新版整頁替換。
+- 首頁 `index.html` 整頁直接採用店家的 artifact「77waxing 沉浸式預覽」（claude.ai/artifact/QdUHR8LAFQBeU9C2qkweWc）原始 HTML／CSS／JS，版面、文案、服務介紹與 77 小幫手內容都以該稿為準；之後店家更新 artifact 時，以新版整頁替換，但價目要保留讀後台資料的做法（`assets/home-prices.js`，稿中的 `const P` 不要放回來）。
 - 圖片放在 `assets/home/`（與 artifact 同檔名），HTML／CSS 內以 `/77-waxing-site/assets/home/` 絕對路徑引用。
 - 稿中兩個預留位置已接上：「客人怎麼說」`#google-reviews` 使用店家專屬 Featurable Google 評論元件（`assets/home-reviews.js`，掛載點 `[data-home-recommend-slot]`）；「服務 Q&A」`#ig-videos` 使用 16 支 @77waxing Instagram Reel（`assets/home-qa-videos.js`，可左右滑動，點播放鈕才可操作該支影片）。
 - 2026-12-09 店家指示：首頁所有「LINE 預約」改成「預約」（連到網站預約頁 `/booking/`），另加「LINE 聯絡」按鈕（官方帳號 `https://line.me/R/ti/p/@517qsogs`）；頁首、選單、主視覺、「準備好了嗎？」區都有兩個按鈕（手機頁首只放「預約」，LINE 聯絡在選單裡）。之後店家更新 artifact 整頁替換時要保留這個改動。

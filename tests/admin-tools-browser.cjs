@@ -27,11 +27,11 @@ for(let i=0;i<23;i++)add('f'+i,`2099-01-${String(i+2).padStart(2,'0')}`,'14:00',
 add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed'});add('near','2099-01-01','12:30',2,{customerName:'前一位',status:'confirmed'});add('past','2020-01-01','14:00',3,{customerName:'過去顧客',status:'completed'});
 (async()=>{
   // 首頁五類，加上三個後台另外建立的分類和一個新分類。
-  const {SITE_PRICES}=await import('../assets/site-price-data.js');
+  const SITE_PRICES=['女士熱蠟','男士熱蠟','肌膚管理','臉部鬆筋','身體保養'].map(k=>({k,g:['主部位','小部位','加購'].map((h,i)=>({h,r:Array.from({length:4},(_,j)=>[`${k}${h}${j+1}`,'',`${i+1},${j}99`])}))}));
   const category=(key,name,groups)=>({key,slug:key,name,en:'TEST',enabled:true,notes:[],groups});
   const groupsOf=site=>site.g.map((g,i)=>({id:'g'+i,title:g.h,kind:'main',items:g.r.map((r,j)=>({id:`i${i}-${j}`,name:r[0],durationMinutes:90,priceLabel:'$'+r[2]}))}));
   rows['services/catalog-main']={categories:[...['women','men','skin','face','bust'].map((key,i)=>category(key,SITE_PRICES[i].k,groupsOf(SITE_PRICES[i]))),...[['cat-mu5773d2-br28n','臉部保養'],['cat-mu9lwcd4-6dpw8','臉部放鬆'],['cat-muc3atzf-uiczz','身體放鬆'],['cat-new','新分類']].map(([key,name])=>category(key,name,groupsOf(SITE_PRICES[4])))]};
-  {const cats=rows['services/catalog-main'].categories,by=key=>cats.find(c=>c.key===key);by('skin').groups[0].items[0].priceLabel='$1';by('women').groups[1].items[0].durationMinutes=30;by('women').groups[2].items[0].durationMinutes=0;by('cat-mu9lwcd4-6dpw8').groups.push({id:'x',title:'臉部鬆筋加購',kind:'addon',items:[{id:'y',name:'3D提亮更新',durationMinutes:0,priceLabel:'$399'}]});}
+  {const cats=rows['services/catalog-main'].categories,by=key=>cats.find(c=>c.key===key);by('face').notes=['鬆筋加購 3D 提亮 $399','＊其他說明'];Object.assign(by('women').groups[0].items[0],{description:'說明<img src=x onerror=alert(1)>',durationLabel:'75 分鐘'});Object.assign(by('women').groups[1].items[0],{description:'敏感肌不適用',durationMinutes:30});by('women').groups[2].items[0].durationMinutes=0;by('cat-mu9lwcd4-6dpw8').groups.push({id:'x',title:'臉部鬆筋加購',kind:'addon',items:[{id:'y',name:'3D提亮更新',durationMinutes:0,priceLabel:'$399'}]});}
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const browser=await chromium.launch({headless:true,...(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{})});
   try{
@@ -78,17 +78,44 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     await shot('服務管理');
     await tabs.nth(2).click();assert.equal(await cards.count(),1);
     assert.equal(await cards.locator('h4').innerText(),await tabs.nth(2).innerText());await shot('服務管理-單一分類');
-    // 跟首頁同步：價格改回首頁、施作時間不變、加購搬進臉部鬆筋、重複的三類隱藏；按第二次結果一樣。
+    // 只留首頁五類：重複的三類隱藏、加購搬進臉部鬆筋，價格和施作時間不變；整理完按鈕消失。
     page.on('dialog',dialog=>dialog.accept());
-    for(let round=0;round<2;round++){
-      await page.locator('[data-apply-site-prices]').click();
-      await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories.filter(c=>c.enabled===false).length===3&&document.querySelector('[data-catalog-admin-busy]')?.hidden);
-      const cats=await page.evaluate(()=>window.mockRows['services/catalog-main'].categories),by=key=>cats.find(c=>c.key===key);
-      assert.deepEqual(cats.filter(c=>c.enabled!==false).map(c=>c.key),['women','men','skin','face','bust','cat-new']);
-      SITE_PRICES.forEach((site,i)=>site.g.forEach((g,j)=>g.r.forEach((r,k)=>assert.equal(cats[i].groups[j].items[k].priceLabel,'$'+r[2],r[0]))));
-      assert.deepEqual([by('women').groups[1].items[0].durationMinutes,by('women').groups[2].items[0].durationMinutes,by('face').groups[0].items[0].durationMinutes],[30,0,90]);
-      assert.deepEqual(by('face').groups.filter(g=>g.title==='臉部鬆筋加購').map(g=>[g.kind,g.items.map(i=>i.name+i.priceLabel+i.durationMinutes)]),[['addon',['3D提亮更新$3990']]]);
-      assert.equal(by('cat-mu9lwcd4-6dpw8').groups.length,3,'hidden categories keep their data');
+    const mainBefore=await page.evaluate(()=>JSON.stringify(window.mockRows['services/catalog-main'].categories.slice(0,3).map(c=>c.groups.map(g=>g.items.map(i=>[i.name,i.priceLabel,i.durationMinutes])))));
+    await page.locator('[data-merge-categories]').click();
+    await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories.filter(c=>c.enabled===false).length===3&&!document.querySelector('[data-merge-categories]')&&document.querySelector('[data-catalog-admin-busy]')?.hidden);
+    const cats=await page.evaluate(()=>window.mockRows['services/catalog-main'].categories),by=key=>cats.find(c=>c.key===key);
+    assert.deepEqual(cats.filter(c=>c.enabled!==false).map(c=>c.key),['women','men','skin','face','bust','cat-new']);
+    assert.equal(JSON.stringify(cats.slice(0,3).map(c=>c.groups.map(g=>g.items.map(i=>[i.name,i.priceLabel,i.durationMinutes])))),mainBefore);
+    assert.deepEqual(by('face').groups.at(-1).items.map(i=>[i.name,i.priceLabel,i.durationMinutes]),[['3D提亮更新','$399',0]]);
+    assert.deepEqual(by('face').notes,['＊其他說明']);assert.equal(by('cat-mu9lwcd4-6dpw8').groups.length,4,'hidden categories keep their data');
+    // 後台改價、刪除、新增項目後，首頁看到的就是新的價目。
+    await tabs.nth(1).click();
+    const women=page.locator('[data-category="women"]');
+    await women.locator('[data-edit-item]').first().click();await page.locator('.catalog-admin-form [name="priceLabel"]').fill('1888');await page.locator('[data-modal-submit]').click();
+    await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories[0].groups[0].items[0].priceLabel==='1888'&&document.querySelector('[data-catalog-admin-busy]').hidden);
+    await women.locator('[data-delete-item]').nth(1).click();
+    await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories[0].groups[0].items.length===3&&document.querySelector('[data-catalog-admin-busy]').hidden);
+    await women.locator('[data-add-item]').first().click();await page.locator('.catalog-admin-form [name="name"]').fill('新項目');await page.locator('.catalog-admin-form [name="priceLabel"]').fill('$2500');await page.locator('[data-modal-submit]').click();
+    await page.waitForFunction(()=>window.mockRows['services/catalog-main'].categories[0].groups[0].items.length===4&&document.querySelector('[data-catalog-admin-busy]').hidden);
+    const live=await page.evaluate(()=>window.mockRows);
+    for(const fail of [false,true]){
+      const homeContext=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce',deviceScaleFactor:process.env.SHOTS?2:1});
+      await homeContext.addInitScript(data=>{window.mockRows=data;sessionStorage.setItem('77waxing-intro-seen','1')},live);
+      await homeContext.route(url=>url.protocol==='https:',route=>{const url=route.request().url();if(fail||!url.includes('gstatic.com/firebasejs'))return process.env.SHOTS&&/fonts\.(googleapis|gstatic)/.test(url)?route.continue():route.abort();route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:url.includes('-app')?appStub:url.includes('-auth')?authStub:storeStub});});
+      const home=await homeContext.newPage();home.setDefaultTimeout(8000);home.on('pageerror',e=>errors.push('home: '+e.message));
+      await home.goto(`http://127.0.0.1:${server.address().port}/77-waxing-site/`,{waitUntil:'domcontentloaded'});
+      const openPrice=async key=>{await home.locator(`[data-price="${key}"]`).evaluate(a=>{a.closest('details').open=true;a.click()});};
+      await openPrice('women');const body=home.locator('#pmBody');
+      if(fail){await home.waitForFunction(()=>document.querySelector('#pmBody').textContent.includes('價目暫時載入不了'));await homeContext.close();continue;}
+      await body.locator('.pc-r').first().waitFor();
+      const text=await body.innerText();
+      assert.match(text,/\$1,888/);assert.match(text,/75 分鐘/);assert.match(text,/新項目/);assert.match(text,/\$2,500/);
+      assert.doesNotMatch(text,/女士熱蠟主部位2|約 90 分鐘/);assert.equal(await body.locator('.warn').innerText(),'敏感肌不適用');assert.equal(await body.locator('img').count(),0);
+      if(process.env.SHOTS){await home.waitForTimeout(600);await home.screenshot({path:path.join(process.env.SHOTS,'首頁價目.png')});}
+      await home.locator('.pm-back').click();assert.equal(await home.locator('#pm').isHidden(),true);
+      await openPrice('face');await body.locator('.pc-r').first().waitFor();assert.match(await body.innerText(),/臉部鬆筋加購[\s\S]*3D提亮更新[\s\S]*\$399/);
+      await home.keyboard.press('Escape');assert.equal(await home.locator('#pm').isHidden(),true);
+      await homeContext.close();
     }
     for(const width of [1280,390]){
       await page.setViewportSize({width,height:850});await tabs.first().click();
