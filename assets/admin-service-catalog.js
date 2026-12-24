@@ -3,7 +3,7 @@ import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/fire
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { DEFAULT_CATALOG, loadCatalog, makeCatalogId, makeSlug, normalizeDurationMinutes, saveCatalog, watchCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
 import { doc, getDoc, getFirestore, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { cardTexts, changedTexts, EXTRA_CATEGORY_TABS, HOME_CARDS_DOC_ID, homeCardId, INTIMATE_CARD } from "./home-cards.js?v=20261224-1";
+import { cardTexts, changedTexts, EXTRA_CATEGORY_TABS, HOME_CARDS_DOC_ID, homeCardId, INTIMATE_CARD } from "./home-cards.js?v=20261224-2";
 
 const VERSION = "20260912-1350";
 let catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
