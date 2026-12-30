@@ -3,419 +3,555 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f6efe4">
+<meta name="theme-color" content="#f6f1ea">
 <title>熱蠟全科班｜課程介紹｜77waxing</title>
-<meta name="description" content="77WAXING 熱蠟全科班：從零開始也能成為獨立接案的熱蠟師。預習影片、3+1 實體課程、4–6 位真人模特兒實作、一年內可回來覆訓、課後群組永久解答。">
+<meta name="description" content="從零開始，也能成為獨立接案的熱蠟師。77WAXING 熱蠟全科班，基隆一對一手把手教學。">
 <link rel="icon" type="image/png" href="/77-waxing-site/assets/favicon-77waxing.png?v=20261210-t1">
 <link rel="apple-touch-icon" href="/77-waxing-site/assets/apple-touch-icon-77waxing.png?v=20261210-t1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f7f4ee;--cream:#fffdf9;--sand:#e9ddd0;--mint:#eef2ec;--ink:#3e322a;--soft:#6a5a4d;--olive:#5f6b52;--olive-ink:#6b7a5e;--brown:#4a3a2e;--coffee:#6f5847;--line:#e2d8cc;--wood:#b08c6a}
+:root{color-scheme:light;--deep:#3e342d;--brown:#4a3a2e;--coffee:#6f5847;--wood:#a8805f;--sand:#b9a493;--green:#5f6f56;--mint:#dde3d6;--paper:#f6f1ea;--oat:#efe7dc;--milk:#faf7f2;--butter:#f6e6cf;--line:#e0d5c8;--hd:60px}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.9 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.05em;overflow-x:clip}
-a{color:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:var(--hd);scroll-snap-type:y proximity}
+body{margin:0;background:var(--paper);color:var(--deep);font:400 15px/1.85 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.04em;overflow-x:clip}
 img{max-width:100%;height:auto;display:block}
-h1,h2,h3,.serif{font-family:"Noto Serif TC","Songti TC",serif;font-weight:600;letter-spacing:.06em}
-a:focus-visible,button:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
-/* header */
-header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-.hd{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px max(5vw,18px)}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
-.mark{width:22px;height:30px;background:var(--ink);-webkit-mask:url(/77-waxing-site/assets/home/mark.png) center/contain no-repeat;mask:url(/77-waxing-site/assets/home/mark.png) center/contain no-repeat}
-.brand b{font:400 16px Jost,"Noto Sans TC",sans-serif;letter-spacing:.18em}
-.hd-acts{margin-left:auto;display:flex;gap:8px}
-.pill{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--ink);text-decoration:none;font-size:13px;letter-spacing:.08em}
-.pill.dark{background:var(--ink);color:var(--bg)}
-/* shared */
-.wrap{max-width:1100px;margin:0 auto;padding:0 max(5vw,18px)}
-.narrow{max-width:760px;margin:0 auto}
-.sec{padding:clamp(64px,8vw,104px) 0}
-.ask{margin:0 0 10px;text-align:center;color:var(--olive-ink);font:500 16px/1.6 "Noto Serif TC",serif;letter-spacing:.08em}
-.title{margin:0 0 18px;text-align:center;font-size:clamp(24px,3vw,32px);line-height:1.6}
-.lead{text-align:center;color:var(--soft);margin:0 0 36px}
-.en{margin:0 0 8px;text-align:center;font:400 13px/1.4 Jost,sans-serif;letter-spacing:.28em;color:var(--soft)}
-.dash{width:40px;height:1px;background:currentColor;opacity:.45;margin:22px auto}
-.photo-bg{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(10px) saturate(.9)}
-.photo-ov{position:absolute;inset:0;background:rgba(48,38,30,.42)}
-/* hero */
-.hero{position:relative;overflow:hidden;min-height:min(86svh,760px);display:grid;place-items:center;text-align:center;color:#fffaf2}
-.hero .photo-bg{background-image:url(/77-waxing-site/assets/home/course-hero.jpg)}
-.hero-in{position:relative;padding:72px 22px}
-.hero .en{color:#f4ebe0}
-.hero h1{margin:18px 0 0;font-size:clamp(28px,4.4vw,48px);line-height:1.45;text-shadow:0 2px 16px rgba(30,20,12,.35)}
-.hero p{margin:0;font-size:clamp(15px,1.6vw,18px);line-height:2;text-shadow:0 1px 10px rgba(30,20,12,.4)}
-.hero-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:36px}
-.hbtn{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;border-radius:999px;text-decoration:none;font-size:15px;letter-spacing:.08em;border:1px solid #fffaf2}
-.hbtn.solid{background:#fffaf2;color:var(--coffee)}
-/* fit */
-.fit{background:var(--sand)}
-.fit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:880px;margin:0 auto}
-.fit-card{background:var(--cream);border-radius:20px;padding:28px 24px}
-.fit-top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.num{font:400 26px/1 "Noto Serif TC",serif;color:var(--olive-ink)}
-.tag{background:var(--olive);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;line-height:1.4}
-.fit-card h3{margin:0;font-size:19px;line-height:1.8}
-.fit-card .dash{margin:14px 0;background:var(--wood);opacity:1;width:24px}
-.fit-card p{margin:0;color:var(--coffee);font-size:14px;font-weight:500}
-/* banner */
-.band{position:relative;overflow:hidden;text-align:center;color:#fffaf2;padding:clamp(64px,8vw,96px) 22px}
-.band .photo-bg{background-image:url(/77-waxing-site/assets/course/video-3.jpg);filter:blur(18px) saturate(.9);inset:-60px}
-.band-in{position:relative}
-.band h2{margin:10px 0 18px;font-size:clamp(24px,3vw,32px)}
-.band p{margin:0}
-/* steps */
-.steps{background:var(--bg)}
-.videos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:720px;margin:0 auto}
-.vcard{background:var(--cream);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
-.vcard img{width:100%;aspect-ratio:702/436;object-fit:cover}
-.vcard div{padding:16px 16px 20px}
-.vcard h3{margin:0 0 6px;font-size:16px}
-.vcard p{margin:0;font-size:13px;color:var(--soft);line-height:1.8}
-.step2{margin-top:clamp(56px,7vw,80px)}
-.days{max-width:720px;margin:0 auto;border-top:1px solid var(--line)}
-.day{display:grid;grid-template-columns:96px 1fr;gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
-.day b{display:block;font:500 16px/1.4 "Noto Serif TC",serif;color:var(--olive-ink)}
-.day small{font-size:12px;color:var(--soft)}
-.day h3{margin:0 0 4px;font-size:16px}
-.day p{margin:0;font-size:14px;color:var(--soft)}
-.models{position:relative;overflow:hidden;max-width:720px;margin:24px auto 0;border-radius:20px;text-align:center;color:#fffaf2;padding:56px 22px}
-.models .photo-bg{background-image:url(/77-waxing-site/assets/course/video-2.jpg);filter:blur(16px);inset:-50px}
-.models .big{position:relative;margin:0;font:600 clamp(40px,5vw,52px)/1.2 "Noto Serif TC",serif}
-.models .cap{position:relative;margin:4px 0 0;font-size:13px;letter-spacing:.3em}
-.models .dash{position:relative;background:var(--wood);opacity:1}
-.models h3{position:relative;margin:0 0 12px;font-size:20px;line-height:1.7}
-.models p{position:relative;margin:0;font-size:14px}
-.step3{max-width:720px;margin:clamp(40px,5vw,48px) auto 0;background:var(--olive);color:#fffaf2;border-radius:20px;padding:48px 22px;text-align:center}
-.step3 .en{color:#e6eadf}
-.step3 h2{margin:0 0 24px;font-size:clamp(24px,3vw,30px)}
-.stats{display:flex;justify-content:center;gap:clamp(40px,10vw,120px);margin-bottom:28px}
-.stats b{display:block;font:600 34px/1.3 "Noto Serif TC",serif}
-.stats span{font-size:14px}
-.step3 p{margin:0;font:500 16px/2 "Noto Serif TC",serif}
-.pillars{max-width:720px;margin:16px auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--cream);border-radius:20px;overflow:hidden;text-align:center}
-.pillars>div{padding:28px 10px}
-.pillars>div+div{border-left:1px solid var(--line)}
-.pillars .en{margin-bottom:10px}
-.pillars h3{margin:0;font-size:19px}
-.pillars em{display:block;font-style:normal;font-size:13px;color:var(--coffee)}
-.pillars .dash{background:var(--wood);opacity:.7;width:24px;margin:14px auto}
-.pillars ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:2.1}
-.note{text-align:center;color:var(--soft);font-size:13px;margin:22px 0 0}
-/* voices */
-.voices{background:#fff}
-.voice-top{display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:clamp(28px,6vw,72px);align-items:center;max-width:900px;margin:0 auto 40px}
-.voice-top img{border-radius:20px;width:100%}
-.voice-top .ask,.voice-top .title{text-align:center}
-.quote{margin:0 0 22px;text-align:center;font:500 clamp(18px,2vw,22px)/1.9 "Noto Serif TC",serif}
-.voice-top p.body{margin:0;text-align:center;color:var(--soft);line-height:2.1}
-.reviews{columns:3 280px;column-gap:20px;max-width:1080px;margin:0 auto}
-.reviews img{width:100%;border-radius:14px;margin:0 0 20px;break-inside:avoid;border:1px solid var(--line)}
-.reviews-note{text-align:center;color:var(--soft);font-size:13px;margin:4px 0 0}
-.pull{background:var(--bg);text-align:center;padding:56px 22px}
-.pull .q{font:400 44px/1 Georgia,serif;color:var(--wood);margin:0}
-.pull p{margin:10px 0 0;font:500 18px/2.1 "Noto Serif TC",serif}
-.pull small{display:block;margin-top:16px;color:var(--soft)}
-.darkband{background:var(--brown);color:#fffaf2;text-align:center;padding:clamp(72px,9vw,110px) 22px}
-.darkband .en{color:#d8cbbb;letter-spacing:.2em}
-.darkband h2{margin:18px 0 0;font-size:clamp(26px,3.6vw,38px);line-height:1.65}
-/* compare */
-.compare{max-width:720px;margin:0 auto;text-align:center}
-.crow{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
-.crow>div{padding:14px 10px;font-size:14px;line-height:1.8}
-.crow.head>div{font-weight:500;color:var(--soft);font-size:13px;letter-spacing:.1em}
-.crow.head>div:last-child{color:var(--olive-ink)}
-.crow>div:first-child{color:#9a8b7e}
-.crow>div:last-child{font-weight:700}
-/* private */
-.private{background:var(--mint)}
-.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:960px;margin:0 auto}
-.pcard{background:#fff;border-radius:16px;padding:28px 16px;text-align:center}
-.pcard .num{font-size:20px}
-.pcard h3{margin:12px 0 8px;font-size:16px}
-.pcard p{margin:0;font-size:13px;color:var(--soft);line-height:1.8}
-.private .after{text-align:center;margin:28px 0 0;color:var(--soft)}
-/* learn tabs */
-.tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 32px}
-.tabs button{font:inherit;font-size:14px;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--coffee);cursor:pointer}
+a{color:inherit}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2,.serif{font-family:"Noto Serif TC","Songti TC",serif;font-weight:600;letter-spacing:.05em}
+h3{font-size:17px;line-height:1.6;font-weight:700}
+button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
+[hidden]{display:none!important}
+.nb{display:inline-block}
+/* 頂列與目錄 */
+header{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--line)}
+.hd{max-width:1100px;height:var(--hd);margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:500;letter-spacing:.14em}
+.brand i{width:20px;height:28px;background:var(--coffee);-webkit-mask:url(/77-waxing-site/assets/home/mark.png) center/contain no-repeat;mask:url(/77-waxing-site/assets/home/mark.png) center/contain no-repeat}
+.menu-btn{min-height:44px;padding:0 20px;border:1px solid var(--coffee);border-radius:99px;background:none;font-size:14px}
+.menu{position:absolute;top:100%;left:0;right:0;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 18px 30px rgba(62,52,45,.14);max-height:calc(100svh - var(--hd));overflow:auto}
+.menu ul{max-width:1100px;margin:0 auto;padding:12px 20px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:20px}
+.menu a{display:block;padding:12px 2px;border-bottom:1px solid var(--line);text-decoration:none}
+/* 共用 */
+section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8vw,96px) 20px;overflow:hidden}
+.in{position:relative;max-width:760px;margin:0 auto}
+.wide{max-width:960px}
+.k{text-align:center;font-size:12px;letter-spacing:.28em;color:var(--coffee);margin-bottom:10px}
+.t{text-align:center;font-size:clamp(24px,3.4vw,34px);line-height:1.6;margin-bottom:14px}
+.sub{text-align:center;color:var(--coffee);margin-bottom:28px}
+.t+.body{margin-top:30px}
+.small{text-align:center;font-size:13px;color:var(--coffee);margin-top:16px}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:99px;border:1px solid currentColor;text-decoration:none;font-weight:500}
+.btn.solid{background:var(--butter);border-color:var(--butter);color:var(--brown)}
+.btn.dark{background:var(--brown);border-color:var(--brown);color:#fff}
+.card{background:#fff;border-radius:18px;padding:24px}
+.tag{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--mint);color:#435039;font-size:13px;line-height:1.6}
+.tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
+.pair img,.quad img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px}
+.quad{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.bg{position:absolute;inset:-30px;width:calc(100% + 60px);max-width:none;height:calc(100% + 60px);object-fit:cover;filter:blur(8px)}
+.ov{position:absolute;inset:0;background:rgba(50,40,32,.62)}
+.light{color:#fffaf2}.light .k,.light .sub{color:#f3e6d6}
+/* 首屏 */
+.hero{padding:0;min-height:calc(100svh - var(--hd));display:grid;place-items:center;text-align:center;color:#fffaf2;background:var(--deep)}
+.hero-bg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.hero-bg img{width:100%;height:100%;object-fit:cover}
+.hero-ov{position:absolute;inset:0;background:linear-gradient(rgba(46,36,29,.5),rgba(46,36,29,.72))}
+.hero-in{position:relative;padding:56px 20px}
+.hero-in>img{width:74px;margin:0 auto 22px}
+.hero h1{font-size:clamp(28px,4.8vw,50px);line-height:1.5;margin:8px 0 18px}
+/* 課程重點 */
+.sum{background:var(--sand)}
+.sum .k,.sum .sub{color:var(--deep)}
+.facts{background:#fff;border-radius:18px;padding:10px 24px}
+.facts div{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:12px 0}
+.facts div+div{border-top:1px solid var(--line)}
+.facts dt{color:var(--coffee)}.facts dd{font-weight:500}
+/* 適合誰 */
+.who{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.who li{background:rgba(255,253,249,.95);color:var(--deep);border-radius:18px;padding:22px}
+.who p{color:var(--coffee);margin-top:6px}
+.who b{font:600 20px/1 "Noto Serif TC",serif;color:var(--wood);display:block;margin-bottom:8px}
+.intro{min-height:70svh;display:grid;place-items:center;text-align:center}
+.intro h2{font-size:clamp(25px,4vw,42px);line-height:1.75}
+/* 你的擔心 */
+.worry{background:var(--green)}
+.worry .bg{opacity:.22}
+.chat{display:grid;gap:12px}
+.q,.a{border-radius:18px;padding:12px 18px;max-width:86%;color:var(--deep)}
+.q{background:#fff;justify-self:start;border-bottom-left-radius:4px;font-weight:500}
+.a-row{display:flex;justify-content:flex-end;align-items:flex-end;gap:8px;margin-bottom:10px}
+.a{background:var(--butter);border-bottom-right-radius:4px}
+.a-row i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--sand);display:grid;place-items:center}
+.a-row i img{width:13px}
+/* 分頁 */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:28px 0 24px}
+.tabs button{min-height:56px;padding:8px 6px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--coffee);line-height:1.45;font-weight:500}
+.tabs small{display:block;font-size:11px;letter-spacing:.14em;font-weight:400}
 .tabs button[aria-selected=true]{background:var(--coffee);border-color:var(--coffee);color:#fff}
-.panel{max-width:820px;margin:0 auto;background:var(--bg);border-radius:20px;padding:24px 40px 32px}
-.panel[hidden]{display:none}
-.panel ul{list-style:none;margin:0;padding:0}
-.panel li{padding:12px 0;border-top:1px solid var(--line)}
-.panel li h3{margin:6px 0 4px;font-size:17px}
-.panel li p{margin:0;font-size:14px;color:var(--soft)}
-.panel .cap{margin:8px 0 12px;font-size:14px;color:var(--olive-ink)}
-/* teacher */
-.teacher{max-width:744px;margin:0 auto;background:var(--bg);border-radius:20px;padding:48px 24px;text-align:center}
-.teacher p{margin:0 0 18px;color:var(--soft);line-height:2.1}
-.teacher .final{margin:0;font:500 clamp(17px,2vw,20px)/2 "Noto Serif TC",serif;color:var(--ink)}
-/* price */
-.price{background:var(--mint)}
-.pcard-big{max-width:624px;margin:0 auto;background:#fff;border-radius:20px;padding:44px 24px;text-align:center}
-.pcard-big .amt{margin:10px 0 0;font:600 clamp(32px,4vw,38px)/1.3 "Noto Serif TC",serif;color:var(--coffee)}
-.pcard-big small{display:block;color:var(--soft);margin-bottom:28px}
-.pcard-big p{margin:0;color:var(--soft);line-height:2.1}
-.cta{background:var(--coffee);color:#fffaf2;text-align:center;padding:clamp(64px,8vw,88px) 22px}
-.cta h2{margin:0 0 18px;font-size:clamp(24px,3vw,30px)}
-.cta p{margin:0}
-.cta-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
-.cta .hbtn.solid{color:var(--coffee)}
-footer{background:var(--sand);padding:44px max(5vw,18px);text-align:center;font-size:13px;color:var(--soft)}
-footer p{margin:0 0 6px}
-footer a{text-underline-offset:4px}
-@media(max-width:760px){
-  .hd-acts .pill:not(.dark){display:none}
-  .fit-grid,.videos{grid-template-columns:1fr}
-  .voice-top{grid-template-columns:1fr}
-  .voice-top img{max-width:320px;margin:0 auto}
-  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .pillars{grid-template-columns:1fr}
-  .pillars>div+div{border-left:0;border-top:1px solid var(--line)}
-  .day{grid-template-columns:76px 1fr}
-  .panel{padding:20px 20px 26px}
+.ph{text-align:center;font:600 22px/1.6 "Noto Serif TC",serif;margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 .card{padding:20px}
+.vid small{display:block;color:var(--wood);letter-spacing:.14em;font-size:12px}
+.center{text-align:center}
+.days li{display:grid;grid-template-columns:116px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.days b{font:600 16px/1.6 "Noto Serif TC",serif;color:var(--green)}
+.days small{display:block;font-size:13px;color:var(--coffee)}
+.days p,.card p{color:var(--coffee)}
+.models{position:relative;overflow:hidden;border-radius:18px;margin-top:22px;padding:34px 20px;text-align:center;color:#fffaf2}
+.models>:not(.bg):not(.ov){position:relative}
+.models b{display:block;font:600 38px/1.3 "Noto Serif TC",serif}
+.dots li{position:relative;padding-left:16px;color:var(--coffee);margin-top:6px}
+.dots li:before{content:"";position:absolute;left:0;top:.8em;width:6px;height:6px;border-radius:50%;background:var(--sand)}
+.stack{display:grid;gap:12px}
+.stack h3 .tag{margin-left:8px;font-weight:400}
+.brands{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.kit{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:20px}
+.kit li{background:#fff;border-radius:14px;padding:14px 8px 10px;text-align:center;font-size:13px}
+.kit img{width:100%;height:84px;object-fit:contain;margin-bottom:8px}
+/* 教學方式 */
+.lead{text-align:center;font:500 18px/1.9 "Noto Serif TC",serif;margin-bottom:24px}
+.num{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.num li{background:#fff;border-radius:16px;padding:18px 20px}
+.num b{color:var(--wood);font:600 18px/1.4 "Noto Serif TC",serif}
+.num p{color:var(--coffee)}
+.goal{background:var(--green);color:#fff;border-radius:18px;padding:28px 20px;text-align:center;margin:20px 0 28px}
+.goal small{letter-spacing:.28em}
+.goal b{display:block;font:600 21px/1.7 "Noto Serif TC",serif}
+/* 小幫手 */
+.phone{max-width:330px;margin:0 auto 28px;background:var(--milk);color:var(--deep);border-radius:28px;border:6px solid var(--deep);padding:20px 18px 24px}
+.phone-h{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.phone-h img{width:34px;height:34px;border-radius:50%;background:var(--sand);padding:7px;object-fit:contain}
+.search{margin:14px 0 10px;border:1px solid var(--line);border-radius:99px;background:#fff;color:#7d6b5c;font-size:13px;padding:8px 16px}
+.ans{background:#fff;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:13px;font-weight:500}
+.ans i{display:block;height:8px;border-radius:9px;background:#e4ddd5;margin-top:9px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:22px}
+.stats div+div{border-left:1px solid rgba(255,255,255,.35)}
+.stats b{display:block;font:600 clamp(24px,4vw,32px)/1.4 "Noto Serif TC",serif}
+.stats span{font-size:13px;display:block;padding:0 4px}
+.order{color:var(--deep);margin-top:28px}
+.order .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px;text-align:center}
+/* 回饋 */
+.car{max-width:560px;margin:0 auto}
+.slide img{width:100%;height:min(62svh,560px);object-fit:contain;background:var(--oat);border-radius:16px}
+.slide figcaption{text-align:center;margin-top:12px;font-weight:500}
+.car-nav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.car-nav button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:#fff}
+.grad{margin-top:64px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.cols2>div{display:grid;gap:12px}
+.cols2 img{width:100%;border-radius:16px}
+/* 關於 */
+.about{background:var(--deep)}
+.about-img{width:calc(100% + 40px);max-width:none;margin:calc(-1*clamp(60px,8vw,96px)) -20px 0;aspect-ratio:1/1.1;object-fit:cover;object-position:50% 70%}
+.about .in{text-align:center;padding-top:36px}
+.about p{margin-bottom:16px}
+.about .stats{margin:24px 0}
+.about .stats b{font-size:clamp(19px,3vw,26px)}
+.about .lead{margin:0}
+/* 地點 */
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rooms li{position:relative}
+.rooms img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:16px}
+.rooms span{position:absolute;left:12px;bottom:12px;background:rgba(255,253,249,.93);border-radius:99px;padding:3px 14px;font-size:13px}
+/* 問答 */
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;padding:18px 2px;font-weight:500}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";color:var(--wood);flex:none}
+details[open] summary:after{content:"－"}
+details p{color:var(--coffee);padding:0 2px 18px}
+.faq-pair{max-width:460px;margin:0 auto 24px}
+/* 費用 */
+.price{background:var(--brown)}
+.price .card{color:var(--deep);padding:clamp(28px,5vw,44px) clamp(20px,5vw,44px)}
+.amt{text-align:center;font:600 clamp(34px,5vw,44px)/1.4 "Noto Serif TC",serif;color:var(--coffee);margin-bottom:24px}
+.flow{margin:12px 0 26px;counter-reset:f}
+.flow li{counter-increment:f;display:grid;grid-template-columns:30px 1fr;gap:12px;padding:10px 0}
+.flow li:before{content:counter(f);width:28px;height:28px;border-radius:50%;background:var(--mint);display:grid;place-items:center;font-size:14px;font-weight:700;color:#435039}
+.where{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.where div{background:var(--paper);border-radius:14px;padding:16px}
+.where dt{font-size:13px;color:var(--coffee)}
+.where dd{font-weight:500}
+/* 頁尾 */
+.contact{background:var(--green);color:#fffaf2;text-align:center}
+.contact .lead{margin:44px 0 26px}
+.contact img{width:64px;margin:0 auto 28px}
+.contact .home{font-size:13px;text-underline-offset:4px;display:inline-block;padding:10px}
+@media(min-width:900px){
+  .about{display:flex;align-items:center;justify-content:center;gap:64px;min-height:calc(100svh - var(--hd))}
+  .about-img{width:344px;margin:0;aspect-ratio:auto;border-radius:18px;flex:none}
+  .about .in{margin:0;width:440px;padding:0}
 }
+@media(max-width:640px){
+  .who{gap:10px}.who li{padding:16px 14px}.who h3{font-size:15px;letter-spacing:.02em}
+  .where div{padding:14px 12px}.where dd{font-size:14px;letter-spacing:.02em}
+  .quad{grid-template-columns:1fr 1fr}
+  .kit{grid-template-columns:repeat(3,1fr);gap:8px}
+  .kit img{height:68px}
+  .days li{grid-template-columns:100px 1fr;gap:12px}
+  .order .cols{grid-template-columns:1fr}
+  .grid2.one,.num{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;scroll-snap-type:none}}
 </style>
 </head>
 <body>
 <header>
   <div class="hd">
-    <a class="brand" href="/77-waxing-site/" aria-label="回 77waxing 首頁"><span class="mark" aria-hidden="true"></span><b>77waxing</b></a>
-    <div class="hd-acts"><a class="pill" href="/77-waxing-site/">回首頁</a><a class="pill dark" href="https://line.me/R/ti/p/@517qsogs">LINE 詢問課程</a></div>
+    <a class="brand" href="/77-waxing-site/" aria-label="回 77waxing 首頁"><i aria-hidden="true"></i>77WAXING</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">目錄</button>
   </div>
+  <nav class="menu" id="menu" aria-label="課程目錄" hidden>
+    <ul>
+      <li><a href="#summary">課程重點</a></li><li><a href="#who">適合誰</a></li><li><a href="#worry">你的擔心</a></li><li><a href="#steps">上課流程</a></li><li><a href="#content">學習內容</a></li><li><a href="#intimate">教學方式</a></li><li><a href="#class">學員實作</a></li><li><a href="#helper">課後小幫手</a></li><li><a href="#voice">學員回饋</a></li><li><a href="#about">關於綺綺</a></li><li><a href="#space">上課地點</a></li><li><a href="#faq">常見問題</a></li><li><a href="#price">費用與報名</a></li>
+    </ul>
+  </nav>
 </header>
 
 <main>
-<section class="hero">
-  <div class="photo-bg" aria-hidden="true"></div><div class="photo-ov" aria-hidden="true"></div>
+<section class="hero" id="hero">
+  <div class="hero-bg" aria-hidden="true"><img src="/77-waxing-site/assets/course/student-1.webp" alt="" width="675" height="900" style="object-position:38% 50%"><img src="/77-waxing-site/assets/course/student-2.webp" alt="" width="675" height="900" style="object-position:42% 50%"><img src="/77-waxing-site/assets/course/student-3.webp" alt="" width="675" height="900" style="object-position:40% 50%"></div>
+  <div class="hero-ov"></div>
   <div class="hero-in">
-    <p class="en">77WAXING　熱蠟全科班</p>
-    <h1>從零開始也能成為<br>獨立接案的熱蠟師</h1>
-    <div class="dash"></div>
+    <img src="/77-waxing-site/assets/course/mark-cream.webp" alt="77waxing" width="184" height="300">
+    <p>熱蠟全科班</p>
+    <h1>從零開始，也能成為<br>獨立接案的熱蠟師</h1>
     <p>學習不是為了誰，<br>而是讓自己多一個選擇，多一個可能。</p>
-    <div class="hero-btns"><a class="hbtn solid" href="#fit">我適合嗎？</a><a class="hbtn" href="https://line.me/R/ti/p/@517qsogs">找綺綺聊聊</a></div>
+    <div class="btns"><a class="btn solid" href="#summary">看課程重點</a><a class="btn" href="#contact">找綺綺聊聊</a></div>
   </div>
 </section>
 
-<section class="sec fit" id="fit">
-  <div class="wrap">
-    <p class="ask">「這堂課適合我嗎？」</p>
-    <h2 class="title">這堂課，<br>是為這四種人設計的</h2>
-    <div class="fit-grid">
-      <article class="fit-card"><div class="fit-top"><span class="num">01</span><span class="tag">零經驗的美業小白</span></div><h3>「想入行，<br>卻不知道從哪裡開始。」</h3><div class="dash"></div><p>→ 從預習影片開始，一步一步帶你</p></article>
-      <article class="fit-card"><div class="fit-top"><span class="num">02</span><span class="tag">想再加強的美容師</span></div><h3>「做過熱蠟，<br>手法卻總覺得不夠穩。」</h3><div class="dash"></div><p>→ 一對一在旁邊，即時調整你的手法</p></article>
-      <article class="fit-card"><div class="fit-top"><span class="num">03</span><span class="tag">想拓展項目的店家</span></div><h3>「想加入熱蠟服務，<br>讓客人多一個選擇。」</h3><div class="dash"></div><p>→ 從接待到完整服務流程，一次學會</p></article>
-      <article class="fit-card"><div class="fit-top"><span class="num">04</span><span class="tag">想發展一技之長的斜槓族</span></div><h3>「想多一份收入，<br>時間卻不多。」</h3><div class="dash"></div><p>→ 平日、假日都能安排上課</p></article>
-    </div>
+<section class="sum" id="summary">
+  <div class="in">
+    <p class="k">COURSE</p>
+    <h2 class="t">全科班，一張看懂</h2>
+    <dl class="facts body">
+      <div><dt>課程</dt><dd>熱蠟全科班 3＋1 天</dd></div>
+      <div><dt>費用</dt><dd>NT$39,800</dd></div>
+      <div><dt>上課</dt><dd>3 天實體＋1 天彈性</dd></div>
+      <div><dt>實作</dt><dd>4–6 位真人模特兒</dd></div>
+      <div><dt>部位</dt><dd>全手、全腳（含手指、腳趾）、腋下、小鬍子、私密比基尼線</dd></div>
+      <div><dt>教學</dt><dd>一對一手把手，多品牌實作</dd></div>
+      <div><dt>蠟品</dt><dd>上課會使用、試用到 Lycon・義朵・Rica・VLB 等蠟品</dd></div>
+      <div><dt>包含</dt><dd>材料包、四支預習影片、講義、證書</dd></div>
+      <div><dt>課後</dt><dd>永久群組解答，一年內可複訓</dd></div>
+    </dl>
+    <div class="btns"><a class="btn dark" href="#price">看報名方式</a></div>
   </div>
 </section>
 
-<section class="band">
-  <div class="photo-bg" aria-hidden="true"></div><div class="photo-ov" aria-hidden="true"></div>
-  <div class="band-in">
-    <p>全科班最大的特色</p>
-    <h2>從報名那一刻，就開始學</h2>
-    <p>來上課的時候更快上手，<br>學習進度更快，更快進入狀態。</p>
+<section class="light" id="who">
+  <img src="/77-waxing-site/assets/course/bg-who.webp" alt="" width="525" height="700" loading="lazy" class="bg"><div class="ov"></div>
+  <div class="in">
+    <p class="k">FOR YOU</p>
+    <h2 class="t">這堂課，<span class="nb">為這四種人設計</span></h2>
+    <ol class="who body">
+      <li><b>1</b><h3>零經驗的美業小白</h3><p>從預習影片開始，一步一步帶你</p></li>
+      <li><b>2</b><h3>想再加強的美容師</h3><p>一對一在旁邊，即時調整你的手法</p></li>
+      <li><b>3</b><h3>想拓展項目的店家</h3><p>從接待到完整服務流程，一次學會</p></li>
+      <li><b>4</b><h3>想發展一技之長的斜槓族</h3><p>平日、假日都能安排上課</p></li>
+    </ol>
   </div>
 </section>
 
-<section class="sec steps">
-  <div class="wrap">
-    <p class="en">STEP 1</p>
-    <h2 class="title">確認報名，收到四條預習影片</h2>
-    <p class="lead">報名後就能觀看，先對技術有初步了解，再來上課。</p>
-    <div class="videos">
-      <article class="vcard"><img src="/77-waxing-site/assets/course/video-1.jpg" alt="預習影片 01：熱蠟初了解" loading="lazy" width="702" height="436"><div><h3>熱蠟初了解</h3><p>先建立熱蠟的基本概念，了解課程的安排流程，以及上課需要準備的東西。</p></div></article>
-      <article class="vcard"><img src="/77-waxing-site/assets/course/video-2.jpg" alt="預習影片 02：軟蠟初步認識" loading="lazy" width="702" height="436"><div><h3>軟蠟初步認識</h3><p>先認識軟蠟的特性與應用，來上課時更快上手。</p></div></article>
-      <article class="vcard"><img src="/77-waxing-site/assets/course/video-3.jpg" alt="預習影片 03：硬蠟初步認識" loading="lazy" width="702" height="436"><div><h3>硬蠟初步認識</h3><p>先認識硬蠟的特性與應用，實作時更有方向。</p></div></article>
-      <article class="vcard"><img src="/77-waxing-site/assets/course/video-4.jpg" alt="預習影片 04：基礎學科說明" loading="lazy" width="702" height="436"><div><h3>基礎學科說明</h3><p>課堂學科之外的基礎補充，讓你快速了解熱蠟背後的原理。</p></div></article>
-    </div>
-
-    <div class="step2">
-      <p class="en">STEP 2</p>
-      <h2 class="title">實體課程 3＋1</h2>
-      <p class="lead">三天實體課程共約 16 小時，<br>再加一天彈性課程。</p>
-      <div class="days">
-        <div class="day"><div><b>DAY 1</b><small>約 6 小時</small></div><div><h3>軟蠟</h3><p>從細毛髮、手腳開始，熟悉軟蠟的施作方向、張力控制與細節處理。</p></div></div>
-        <div class="day"><div><b>DAY 2</b><small>約 3 小時</small></div><div><h3>學科＋親身體驗＋硬蠟預習</h3><p>從皮膚、毛髮、衛生到操作原理，親身體驗一次熱蠟，並先預習硬蠟。</p></div></div>
-        <div class="day"><div><b>DAY 3</b><small>約 7 小時</small></div><div><h3>硬蠟</h3><p>從硬毛髮開始，練習腋下、私密，從接待開始完整服務模特兒。</p></div></div>
-        <div class="day"><div><b>＋1</b></div><div><h3>彈性課程</h3><p>依照你的進度補強，1 個月內上完。</p></div></div>
-      </div>
-      <div class="models">
-        <div class="photo-bg" aria-hidden="true"></div><div class="photo-ov" aria-hidden="true"></div>
-        <p class="big">4–6 位</p>
-        <p class="cap">真人模特兒實作</p>
-        <div class="dash"></div>
-        <h3>實作經驗多，<br>才敢真正接待客人</h3>
-        <p>從接待、說明到完整服務，<br>一位一位練到手感穩定。<br>實戰經驗越多，面對第一位客人時就越從容。</p>
-      </div>
-    </div>
-
-    <div class="step3">
-      <p class="en">STEP 3</p>
-      <h2>結業，才是開始</h2>
-      <div class="stats"><div><b>1 年內</b><span>可以回來覆訓</span></div><div><b>永久</b><span>群組真人解答</span></div></div>
-      <p>不是一個人摸索，<br>而是一直有人陪著你成長。</p>
-    </div>
-    <div class="pillars">
-      <div><p class="en">SKILL</p><h3>技術延伸</h3><em>手感不熟，隨時回來練</em><div class="dash"></div><ul><li>一年內可覆訓</li><li>手法健檢</li><li>多品牌蠟品研習</li><li>不定期進修研習</li></ul></div>
-      <div><p class="en">BUSINESS</p><h3>經營課程</h3><em>學會技術，也學會接到客人</em><div class="dash"></div><ul><li>成本計算與定價</li><li>個人定位</li><li>社群經營與輪播貼文</li><li>開業準備</li></ul></div>
-      <div><p class="en">SUPPORT</p><h3>一路陪伴</h3><em>有問題，永遠有人回答</em><div class="dash"></div><ul><li>課後群組・永久真人解答</li><li>線上問答小幫手</li><li>廠商資料與報價</li><li>學員成果分享</li></ul></div>
-    </div>
-    <p class="note">經營課程為線上課程，陸續推出</p>
-  </div>
+<section class="intro light">
+  <img src="/77-waxing-site/assets/course/bg-intro.webp" alt="" width="675" height="900" loading="lazy" class="bg"><div class="ov"></div>
+  <div class="in"><h2>問題不是你學不會，<br>是沒有人帶你<br>走到第一位客人面前。</h2></div>
 </section>
 
-<section class="sec voices">
-  <div class="wrap">
-    <div class="voice-top">
-      <img src="/77-waxing-site/assets/course/graduate.jpg" alt="學員拿著結業證書與綺綺合照" loading="lazy" width="634" height="870">
-      <div>
-        <p class="ask">「學完，真的敢服務客人嗎？」</p>
-        <h2 class="title">聽聽學過的人怎麼說</h2>
-        <p class="quote">「沒有你，就沒有現在的工作室，<br>也沒有現在的我。」</p>
-        <p class="body">看到學生這樣說，真的很感動。<br>但我更想跟她說：<br>老師可以教你、陪你、提醒你，<br>真正一步一步走到今天的人，<br>一直都是你自己。</p>
-      </div>
-    </div>
-    <div class="reviews">
-      <img src="/77-waxing-site/assets/course/review-1.jpg" alt="學員留言截圖：77 的指導很清晰，也很會給予稱讚跟鼓勵" loading="lazy" width="686" height="540">
-      <img src="/77-waxing-site/assets/course/review-2.jpg" alt="學員留言截圖：老師教導很有耐心也很按步就班" loading="lazy" width="686" height="478">
-      <img src="/77-waxing-site/assets/course/review-3.jpg" alt="學員留言截圖：77 真的只要你有問題，他都可以幫你解決" loading="lazy" width="686" height="984">
-      <img src="/77-waxing-site/assets/course/review-5.jpg" alt="學員留言截圖：她是一個很好的老師，很值得找她學習" loading="lazy" width="686" height="950">
-      <img src="/77-waxing-site/assets/course/review-4.jpg" alt="模特兒留言截圖：覺得你真的是很有愛又有耐心的老師" loading="lazy" width="686" height="442">
-      <img src="/77-waxing-site/assets/course/review-6.jpg" alt="學員留言截圖：感謝綺綺這四天的教學，受益良多" loading="lazy" width="686" height="822">
-    </div>
-    <p class="reviews-note">以上皆為學員真實留言截圖</p>
-  </div>
-</section>
-
-<section class="pull">
-  <p class="q" aria-hidden="true">“</p>
-  <p>前年還是去年就有在外面學過熱蠟除毛，<br>但是學完都沒開始動工，<br>覺得超級浪費錢。</p>
-  <small>— 一位學員的真實留言</small>
-</section>
-
-<section class="darkband">
-  <p class="en">很多人卡住的地方，其實是這裡</p>
-  <h2>問題不是你學不會，<br>是沒有人帶你<br>走到第一位客人面前。</h2>
-</section>
-
-<section class="sec" style="background:#fff">
-  <div class="wrap">
-    <h2 class="title">所以全科班，<br>這樣帶你走到最後</h2>
-    <div class="compare">
-      <div class="crow head"><div>常見的情況</div><div>77WAXING 全科班</div></div>
-      <div class="crow"><div>多在假皮上練習，<br>私密處更少實際操作</div><div>4–6 位真人模特兒，<br>每個部位都在真人身上練</div></div>
-      <div class="crow"><div>一位老師帶好幾位學員</div><div>一對一，照你的速度</div></div>
-      <div class="crow"><div>上完課就結束</div><div>課後群組永久解答<br>一年內可覆訓</div></div>
-      <div class="crow"><div>只教技術</div><div>也教你經營、找客人</div></div>
+<section class="worry light" id="worry">
+  <img src="/77-waxing-site/assets/course/bg-worry.webp" alt="" width="675" height="900" loading="lazy" class="bg">
+  <div class="in">
+    <p class="k">WORRY</p>
+    <h2 class="t">報名前，<span class="nb">你是不是也這樣想？</span></h2>
+    <p class="sub">這些擔心，我都懂，<span class="nb">也一個一個幫你想好了</span></p>
+    <div class="chat">
+      <p class="q">我沒有基礎，怕跟不上……</p>
+      <div class="a-row"><p class="a">別擔心，很多同學都是從零開始的。報名後先看四支預習影片，對熱蠟有個概念再來上課。上課是一對一，我會照你的節奏慢慢教，聽不懂就再講一次，不用不好意思。</p><i><img src="/77-waxing-site/assets/course/mark-cream.webp" alt="綺綺" width="184" height="300" loading="lazy"></i></div>
+      <p class="q">上課學很多，回家就忘了。</p>
+      <div class="a-row"><p class="a">忘記是很正常的，學新東西本來就需要時間。預習影片可以一直重看，上課也可以拍照、錄影。一年內手感不熟，都可以回來複訓，我陪你再練一次。</p><i><img src="/77-waxing-site/assets/course/mark-cream.webp" alt="綺綺" width="184" height="300" loading="lazy"></i></div>
+      <p class="q">學完，還是不敢碰客人。</p>
+      <div class="a-row"><p class="a">這是很多人的心聲。所以在課堂上，你就會實際服務 4–6 位真人模特兒。從接待、說明到完整操作，我都在旁邊陪著你，一位一位練到手感穩了，面對第一位客人就不會那麼慌。</p><i><img src="/77-waxing-site/assets/course/mark-cream.webp" alt="綺綺" width="184" height="300" loading="lazy"></i></div>
+      <p class="q">自己做，遇到問題沒人問。</p>
+      <div class="a-row"><p class="a">結業不是結束。課後有學員群組，遇到不確定的狀況、客人的問題，隨時都可以問我。你不是一個人在摸索。</p><i><img src="/77-waxing-site/assets/course/mark-cream.webp" alt="綺綺" width="184" height="300" loading="lazy"></i></div>
     </div>
   </div>
 </section>
 
-<section class="sec private">
-  <div class="wrap">
-    <p class="ask">「私密處，我真的做得到嗎？」</p>
-    <h2 class="title">最多人卡關的部位，<br>綺綺陪你跨過去</h2>
-    <p class="lead">很多人學熱蠟，最大的關卡就是私密處：<br>不知道怎麼下手，也怕客人不舒服。</p>
-    <div class="pgrid">
-      <div class="pcard"><span class="num">01</span><h3>先看示範</h3><p>看綺綺完整做一次，知道過程和客人的反應</p></div>
-      <div class="pcard"><span class="num">02</span><h3>從簡單的範圍開始</h3><p>熟悉了，再進到完整的私密</p></div>
-      <div class="pcard"><span class="num">03</span><h3>練熟低溫低感手法</h3><p>拉緊、小面積、撕完立刻按壓</p></div>
-      <div class="pcard"><span class="num">04</span><h3>真人模特兒實作</h3><p>綺綺在旁邊，陪你完成第一次</p></div>
+<section id="steps">
+  <div class="in" data-tabs>
+    <p class="k">STEPS</p>
+    <h2 class="t">三個階段，<span class="nb">從預習走到接客</span></h2>
+    <div class="tabs" role="tablist" aria-label="上課流程">
+      <button type="button" role="tab" id="st1" aria-controls="sp1" aria-selected="true"><small>STEP 1</small>課前預習</button>
+      <button type="button" role="tab" id="st2" aria-controls="sp2" aria-selected="false" tabindex="-1"><small>STEP 2</small>真人實戰</button>
+      <button type="button" role="tab" id="st3" aria-controls="sp3" aria-selected="false" tabindex="-1"><small>STEP 3</small>結業陪跑</button>
     </div>
-    <p class="after">也會教你怎麼跟客人說明流程、確認感受，<br>讓你和客人都安心。</p>
-  </div>
-</section>
-
-<section class="sec" style="background:#fff">
-  <div class="wrap">
-    <p class="ask">「到底會學到什麼？」</p>
-    <h2 class="title">完整的熱蠟技術＋專業觀念</h2>
-    <p class="lead">點下面的分頁，看你最想知道的部分</p>
-    <div class="tabs" role="tablist" aria-label="課程內容">
-      <button type="button" role="tab" id="tab-a" aria-controls="panel-a" aria-selected="true">學科內容</button>
-      <button type="button" role="tab" id="tab-b" aria-controls="panel-b" aria-selected="false" tabindex="-1">課程特色</button>
-      <button type="button" role="tab" id="tab-c" aria-controls="panel-c" aria-selected="false" tabindex="-1">附贈材料</button>
-    </div>
-    <div class="panel" id="panel-a" role="tabpanel" aria-labelledby="tab-a">
-      <ul><li>毛髮與皮膚結構</li><li>毛髮生長週期</li><li>各部位熱蠟操作技巧</li><li>各品牌蠟品介紹</li><li>客人接待流程與服務 SOP</li><li>器具消毒與衛生管理</li><li>紅點、毛髮內生等常見狀況的處理方式</li><li>孕婦做熱蠟的注意事項</li><li>客人衛教與售後服務</li></ul>
-    </div>
-    <div class="panel" id="panel-b" role="tabpanel" aria-labelledby="tab-b" hidden>
-      <ul>
-        <li><h3>一對一專屬教學</h3><p>依照你的學習狀況調整節奏，不趕課、不照進度，以真正學會、能獨立操作為目標。</p></li>
-        <li><h3>彈性安排上課時間</h3><p>平日、假日都可以安排，3＋1 天課程，有充足時間吸收與練習。</p></li>
-        <li><h3>多品牌熱蠟實作</h3><p>實際體驗 LYCON、ITALWAX、RICA、VLB 等品牌的特色，了解各品牌適合的膚質與使用時機，找到最適合自己的操作方式。</p></li>
-        <li><h3>學到會，而不是上完課</h3><p>除了技術操作，更重視手感、正確觀念與臨場判斷。離開教室時，你能獨立完成完整的熱蠟服務和 SOP。</p></li>
+    <div id="sp1" role="tabpanel" aria-labelledby="st1">
+      <h3 class="ph">還沒上課，就先開始學</h3>
+      <p class="sub" style="margin-bottom:0">報名後，就會收到四支預習影片，先有概念，上課更快上手</p>
+      <p class="tags" style="margin:14px 0 20px"><span class="tag">不限次數，無限重複回看</span></p>
+      <ul class="grid2 vid">
+        <li class="card"><small>VIDEO 01</small><h3>熱蠟初了解</h3></li>
+        <li class="card"><small>VIDEO 02</small><h3>軟蠟初步認識</h3></li>
+        <li class="card"><small>VIDEO 03</small><h3>硬蠟初步認識</h3></li>
+        <li class="card"><small>VIDEO 04</small><h3>除毛觀念破解</h3></li>
       </ul>
     </div>
-    <div class="panel" id="panel-c" role="tabpanel" aria-labelledby="tab-c" hidden>
-      <p class="cap">附贈材料（約 20 人份），回家馬上開練</p>
-      <ul><li>專業雙蠟鍋機 × 1</li><li>ITALWAX 蠟豆 × 1</li><li>LYCON 軟蠟 397ml × 1</li><li>茉莉清潔油 125ml × 1</li><li>甘菊蠟前油 125ml × 1</li><li>茶樹舒緩乳液 125ml × 1</li><li>修毛剪刀、鉗子 × 1</li><li>大木棒 × 2、小木棒 × 1</li><li>脫毛紙 × 1</li><li>講義一份</li><li>結業證書</li></ul>
+    <div id="sp2" role="tabpanel" aria-labelledby="st2" hidden>
+      <h3 class="ph">實體課程 3＋1</h3>
+      <p class="sub" style="margin-bottom:10px">三天實體課程，再加一天彈性課程</p>
+      <ol class="days">
+        <li><div><b>DAY 1</b><small>約 6 小時</small></div><div><h3>軟蠟</h3><p>手腳細毛，練熟軟蠟</p></div></li>
+        <li><div><b>DAY 2</b><small>約 3–4 小時</small></div><div><h3>學科原理＋接待流程</h3><p>親身體驗＋硬蠟預習</p></div></li>
+        <li><div><b>DAY 3</b><small>約 7 小時</small></div><div><h3>硬蠟</h3><p>腋下、私密完整服務</p></div></li>
+        <li><div><b>＋1</b></div><div><h3>彈性課程</h3><p>依進度補強</p></div></li>
+      </ol>
+      <div class="models"><img src="/77-waxing-site/assets/course/bg-models.webp" alt="" width="533" height="700" loading="lazy" class="bg"><div class="ov"></div><b>4–6 位</b><p>真人模特兒實作</p><p>實作經驗多，才敢真正接待客人</p></div>
+    </div>
+    <div id="sp3" role="tabpanel" aria-labelledby="st3" hidden>
+      <h3 class="ph">結業，才是開始</h3>
+      <p class="sub" style="margin-bottom:20px">結業後，一直有人陪著你</p>
+      <div class="stack">
+        <div class="card"><h3>技術回訓</h3><ul class="dots"><li>一年內可回來複訓</li><li>接客後的手法健檢</li><li>不定期進修研習</li></ul></div>
+        <div class="card"><h3>創業陪跑課程<span class="tag">籌備中・線上</span></h3><ul class="dots"><li>成本計算與定價</li><li>個人定位</li><li>社群經營與輪播貼文</li><li>開業準備</li></ul></div>
+        <div class="card"><h3>課後陪跑</h3><ul class="dots"><li>課後群組・永久真人解答</li><li>課後熱蠟小幫手</li><li>多品牌叫貨・學生折扣</li><li>學員成果分享</li></ul></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="sec" style="background:#fff;padding-top:0">
-  <div class="wrap">
-    <div class="teacher">
-      <p class="ask">「老師是怎樣的人？」</p>
-      <h2 class="title">嗨，我是綺綺</h2>
-      <p>從香港來到台灣，<br>從不到五坪的小房間開始，<br>一步一步建立自己的工作室。</p>
-      <p>我自己也是跌跌撞撞走過來的，<br>所以很懂剛開始學一項技術時的不安。</p>
-      <div class="dash"></div>
-      <p class="final">真正的畢業，不是拿到一張證書，<br>而是當客人坐在你面前，<br>你能從容、自信地完成每一次服務。</p>
+<section id="content" style="background:var(--milk)">
+  <div class="in" data-tabs>
+    <p class="k">CONTENT</p>
+    <h2 class="t">從技術到觀念，<span class="nb">學會一整套</span></h2>
+    <div class="pair body" style="margin-bottom:0"><img src="/77-waxing-site/assets/course/study.webp" alt="綺綺和學員一起看講義" width="675" height="900" loading="lazy"><img src="/77-waxing-site/assets/course/practice.webp" alt="學員實作" width="675" height="900" loading="lazy"></div>
+    <div class="tabs" role="tablist" aria-label="學習內容">
+      <button type="button" role="tab" id="ct1" aria-controls="cp1" aria-selected="true">專業學科</button>
+      <button type="button" role="tab" id="ct2" aria-controls="cp2" aria-selected="false" tabindex="-1">課程特色</button>
+      <button type="button" role="tab" id="ct3" aria-controls="cp3" aria-selected="false" tabindex="-1">開業材料包</button>
+    </div>
+    <div id="cp1" role="tabpanel" aria-labelledby="ct1">
+      <div class="grid2 one">
+        <div class="card"><h3>毛髮科學</h3><ul class="dots"><li>皮膚與毛囊結構解析</li><li>毛髮生長週期與回訪時機</li></ul></div>
+        <div class="card"><h3>全身部位手法</h3><ul class="dots"><li>全身各部位的上蠟、撕除手法</li><li>看懂蠟的特性，依膚況選對蠟</li></ul></div>
+        <div class="card"><h3>專業服務流程</h3><ul class="dots"><li>從接待、說明到收尾的完整 SOP</li><li>術後衛教與回訪照顧</li></ul></div>
+        <div class="card"><h3>安全與狀況判斷</h3><ul class="dots"><li>器具消毒與專業衛生標準</li><li>紅點、毛髮內生等狀況的判斷與處理</li><li>孕婦施作的注意與判斷</li></ul></div>
+      </div>
+    </div>
+    <div id="cp2" role="tabpanel" aria-labelledby="ct2" hidden>
+      <div class="stack">
+        <div class="card"><h3>一對一專屬教學</h3><p>照你的節奏，不趕課</p></div>
+        <div class="card"><h3>彈性安排時間</h3><p>平日、假日都可以</p></div>
+        <div class="card"><h3>無框架，不綁品牌</h3><p>上課會使用、試用到的蠟品</p><p class="brands"><span class="tag">Lycon</span><span class="tag">義朵</span><span class="tag">Rica</span><span class="tag">VLB</span><span class="tag">更多⋯⋯</span></p><p>親手比較，學會自己判斷。</p><p style="font-size:13px;margin-top:6px">＊蠟品不定時更新，僅為上課使用，非品牌認證課程</p></div>
+        <div class="card"><h3>學到會為止</h3><p>離開教室，能獨立完成服務</p></div>
+      </div>
+    </div>
+    <div id="cp3" role="tabpanel" aria-labelledby="ct3" hidden>
+      <h3 class="ph">開業材料包，約 20 人份</h3>
+      <p class="sub" style="margin-bottom:0">回家馬上開練，不綁品牌，用完自由選</p>
+      <ul class="kit">
+        <li><img src="/77-waxing-site/assets/course/kit-warmer.webp" alt="雙蠟鍋機" width="420" height="211" loading="lazy">雙蠟鍋機</li><li><img src="/77-waxing-site/assets/course/kit-hard-wax.webp" alt="硬蠟豆" width="393" height="420" loading="lazy">硬蠟豆</li><li><img src="/77-waxing-site/assets/course/kit-soft-wax.webp" alt="軟蠟 397ml" width="303" height="222" loading="lazy">軟蠟</li><li><img src="/77-waxing-site/assets/course/kit-sticks.webp" alt="木棒" width="326" height="420" loading="lazy">木棒</li><li><img src="/77-waxing-site/assets/course/kit-strips.webp" alt="脫毛紙" width="341" height="420" loading="lazy">脫毛紙</li><li><img src="/77-waxing-site/assets/course/kit-scissors.webp" alt="修毛剪刀" width="420" height="403" loading="lazy">修毛剪刀</li><li><img src="/77-waxing-site/assets/course/kit-tweezers.webp" alt="鉗子" width="420" height="205" loading="lazy">鉗子</li><li><img src="/77-waxing-site/assets/course/kit-cleanser.webp" alt="清潔液 125ml" width="114" height="387" loading="lazy">清潔液</li><li><img src="/77-waxing-site/assets/course/kit-pre-oil.webp" alt="蠟前油 125ml" width="139" height="420" loading="lazy">蠟前油</li><li><img src="/77-waxing-site/assets/course/kit-lotion.webp" alt="舒緩乳液 125ml" width="132" height="336" loading="lazy">舒緩乳液</li>
+      </ul>
+      <p class="small">軟蠟 397ml・清潔液、蠟前油、乳液各 125ml</p>
+      <p class="tags"><span class="tag">＋ 講義一份</span><span class="tag">＋ 結業證書</span></p>
     </div>
   </div>
 </section>
 
-<section class="sec price">
-  <div class="wrap">
-    <div class="pcard-big">
-      <p class="ask">「要花多少錢？」</p>
-      <h2 class="title" style="margin:0">熱蠟全科保證班【3＋1】</h2>
+<section id="intimate" style="background:var(--mint)">
+  <div class="in">
+    <p class="k">TEACHING</p>
+    <h2 class="t">手把手教學，<span class="nb">陪你一步一步做到</span></h2>
+    <div class="pair body"><img src="/77-waxing-site/assets/course/coach-1.webp" alt="綺綺在旁邊，看學員為模特兒操作熱蠟" width="847" height="1100" loading="lazy"><img src="/77-waxing-site/assets/course/coach-2.webp" alt="學員為模特兒操作熱蠟" width="824" height="1100" loading="lazy"></div>
+    <p class="lead">學習，就是不斷反覆練習，<br>在錯誤裡，慢慢找到手感。</p>
+    <ol class="num">
+      <li><b>1</b><h3>先看示範</h3><p>看綺綺完整做一次</p></li>
+      <li><b>2</b><h3>從簡單開始</h3><p>手腳細毛，再到腋下、私密</p></li>
+      <li><b>3</b><h3>反覆練習</h3><p>做錯沒關係，當場幫你調整</p></li>
+      <li><b>4</b><h3>真人實作</h3><p>綺綺在旁邊，陪你完成每一位</p></li>
+    </ol>
+    <div class="goal"><small>GOAL</small><b>結業時，你能獨立操作</b><p>從看我做、陪你做，<span class="nb">到你自己完成一整套服務</span></p></div>
+    <p class="lead" style="margin:0">每一位熱蠟師，<span class="nb">都是從第一次開始的。</span></p>
+  </div>
+</section>
+
+<section id="class" style="background:var(--oat)">
+  <div class="in">
+    <p class="k">CLASS</p>
+    <h2 class="t">學員實戰現場</h2>
+    <p class="sub">真人實作，一位一位練到手感穩定</p>
+    <div class="pair" style="margin-bottom:12px"><img src="/77-waxing-site/assets/course/class-1.webp" alt="學員笑著準備上蠟" width="675" height="900" loading="lazy"><img src="/77-waxing-site/assets/course/class-2.webp" alt="學員專注操作" width="675" height="900" loading="lazy"></div>
+    <div class="quad"><img src="/77-waxing-site/assets/course/student-1.webp" alt="學員實作中" width="675" height="900" loading="lazy"><img src="/77-waxing-site/assets/course/student-3.webp" alt="學員實作中" width="675" height="900" loading="lazy"><img src="/77-waxing-site/assets/course/student-4.webp" alt="學員實作中" width="675" height="900" loading="lazy"><img src="/77-waxing-site/assets/course/student-5.webp" alt="學員實作中" width="675" height="900" loading="lazy"></div>
+    <p class="small">皆為學員上課實作照片</p>
+  </div>
+</section>
+
+<section class="light" id="helper" style="background:var(--green)">
+  <div class="in">
+    <p class="k">AFTER CLASS</p>
+    <h2 class="t">課後熱蠟小幫手</h2>
+    <p class="sub">面對客人時的大小問題，<span class="nb">打開就找得到答案</span></p>
+    <div class="phone" role="img" aria-label="課後專區示意畫面：可以搜尋紅點、毛髮內生、私密處、孕婦等關鍵字，看建議回答">
+      <div class="phone-h"><img src="/77-waxing-site/assets/course/mark-cream.webp" alt="" width="184" height="300" loading="lazy">77WAXING 學員課後專區</div>
+      <div class="search">輸入關鍵字，例如：紅點</div>
+      <div class="brands" style="margin:0"><span class="tag">紅點</span><span class="tag">毛髮內生</span><span class="tag">私密處</span><span class="tag">孕婦</span></div>
+      <div class="ans">建議回答<i></i><i style="width:88%"></i><i style="width:60%"></i></div>
+    </div>
+    <div class="stats"><div><b>8</b><span>大章節</span></div><div><b>40+</b><span>客人常見問題</span></div><div><b>持續</b><span>不定時更新</span></div></div>
+    <p class="center">客人問倒你的時候，小幫手先幫你找答案；<br>找不到的，群組裡直接問綺綺。</p>
+    <p class="tags"><span class="tag">結業學員專屬</span></p>
+    <div class="card order">
+      <h3 class="center">開業後叫貨，不用擔心貨源</h3>
+      <div class="cols"><div><h3>多品牌</h3><p>熱蠟、保養品都能訂</p></div><div><h3>學生折扣</h3><p>結業學員叫貨享折扣</p></div><div><h3>線上訂購</h3><p>課後專區就能下單</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="voice" style="background:var(--milk)">
+  <div class="in">
+    <p class="k">REVIEWS</p>
+    <h2 class="t">聽聽學過的人怎麼說</h2>
+    <p class="lead">「沒有你，就沒有現在的工作室，<br>也沒有現在的我。」</p>
+    <div class="car" role="group" aria-roledescription="輪播" aria-label="學員回饋">
+      <figure class="slide"><img src="/77-waxing-site/assets/course/voice-1.webp" alt="學員上完第一天課後傳的 LINE 訊息" width="800" height="630" loading="lazy"><figcaption>上完第一天課</figcaption></figure>
+      <figure class="slide" hidden><img src="/77-waxing-site/assets/course/voice-2.webp" alt="第一位學員的 Google 五星評論" width="800" height="559" loading="lazy"><figcaption>第一位學員的評論</figcaption></figure>
+      <figure class="slide" hidden><img src="/77-waxing-site/assets/course/voice-3.webp" alt="學員的 Google 五星評論" width="800" height="1142" loading="lazy"><figcaption>學員的五星評論</figcaption></figure>
+      <figure class="slide" hidden><img src="/77-waxing-site/assets/course/voice-4.webp" alt="學員在 IG 限時動態分享上課心得和結業照" width="800" height="1101" loading="lazy"><figcaption>學員的結業分享</figcaption></figure>
+      <figure class="slide" hidden><img src="/77-waxing-site/assets/course/voice-5.webp" alt="來當模特兒的客人傳來的訊息" width="746" height="480" loading="lazy"><figcaption>模特兒的回饋</figcaption></figure>
+      <figure class="slide" hidden><img src="/77-waxing-site/assets/course/voice-6.webp" alt="學員上完四天課後的感謝訊息" width="697" height="833" loading="lazy"><figcaption>上完四天課的感謝</figcaption></figure>
+      <div class="car-nav"><button type="button" data-go="-1">‹ 上一則</button><span aria-live="polite">1 / 6</span><button type="button" data-go="1">下一則 ›</button></div>
+    </div>
+    <p class="small">以上皆為學員真實留言截圖</p>
+    <div class="grad">
+      <h2 class="t">結業的那一天</h2>
+      <p class="sub">從第一堂課，到親手接過證書</p>
+      <div class="cols2"><div><img src="/77-waxing-site/assets/course/grad-1.webp" alt="學員結業合照" width="675" height="900" loading="lazy"><img src="/77-waxing-site/assets/course/grad-2.webp" alt="學員拿著結業證書" width="506" height="900" loading="lazy"></div><div><img src="/77-waxing-site/assets/course/grad-3.webp" alt="綺綺頒發結業證書" width="768" height="1100" loading="lazy"><img src="/77-waxing-site/assets/course/grad-4.webp" alt="學員結業頒證" width="618" height="1100" loading="lazy"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="about light" id="about">
+  <img src="/77-waxing-site/assets/course/about.webp" alt="綺綺站在七七美學空間裡" width="344" height="458" loading="lazy" class="about-img">
+  <div class="in">
+    <p class="k">ABOUT</p>
+    <h2 class="t">嗨，我是綺綺</h2>
+    <p>從香港來到台灣，在基隆從零開始，<br>沒有背景，也沒有客源。</p>
+    <p>從外地來的我，<br>更明白經營的不容易。</p>
+    <p>所以除了技術，<br>一路走來的經營心得，我也會分享給你。</p>
+    <div class="stats"><div><b>2023.05</b><span>開始學熱蠟<br>居家到府</span></div><div><b>2023.10</b><span>租下<br>一個小床位</span></div><div><b>2026.08</b><span>擁有<br>獨立空間</span></div></div>
+    <p class="lead">學習也好，經營也好，<br>都不用急著一步到位。</p>
+  </div>
+</section>
+
+<section id="space">
+  <div class="in">
+    <p class="k">SPACE</p>
+    <h2 class="t">一對一的獨立教室，<br>安靜、乾淨、專心學</h2>
+    <ul class="rooms body">
+      <li><img src="/77-waxing-site/assets/course/space-1.webp" alt="操作空間" width="900" height="1200" loading="lazy"><span>操作空間</span></li><li><img src="/77-waxing-site/assets/course/space-2.webp" alt="休息區" width="900" height="1200" loading="lazy"><span>休息區</span></li><li><img src="/77-waxing-site/assets/course/space-3.webp" alt="暖光角落" width="900" height="1200" loading="lazy"><span>暖光角落</span></li><li><img src="/77-waxing-site/assets/course/space-4.webp" alt="器具消毒" width="900" height="1200" loading="lazy"><span>器具消毒</span></li>
+    </ul>
+    <p class="small">七七美學空間・基隆</p>
+  </div>
+</section>
+
+<section id="faq" style="background:var(--milk)">
+  <div class="in">
+    <p class="k">Q&amp;A</p>
+    <h2 class="t">報名前，你可能想問</h2>
+    <div class="pair faq-pair"><img src="/77-waxing-site/assets/course/faq-1.webp" alt="學員專注操作" width="675" height="900" loading="lazy"><img src="/77-waxing-site/assets/course/faq-2.webp" alt="學員為模特兒操作" width="675" height="900" loading="lazy"></div>
+    <details><summary>完全沒有經驗，可以學嗎？</summary><p>當然可以！很多來上課的同學，都是第一次接觸熱蠟，所以你一點都不用擔心。報名後，我會先給你四支預習影片，讓你在家就能先認識熱蠟。上課是一對一，我會照你的速度慢慢教，不懂的地方隨時問我，我們一起把基礎打穩。</p></details>
+    <details><summary>學完真的能上手嗎？</summary><p>這也是我最在意的事情。所以課程裡，你會實際服務 4–6 位真人模特兒，從接待、說明到完整操作，一位一位練到手感穩定。結業之後也不是就結束了，有任何問題都可以在群組問我；手感不熟的話，一年內也可以回來複訓。</p></details>
+    <details><summary>一定要用指定品牌的蠟嗎？</summary><p>不用喔！我的教學是無框架、不綁品牌的。上課時，你會使用、試用到 Lycon、義朵、Rica、VLB 等不同的蠟（不定時更新），讓你親手比較不同蠟的質地和手感。我更希望你學會看懂蠟的特性，還有客人的膚況，這樣以後不管用哪個品牌，你都能自己判斷、自己上手。</p></details>
+    <details><summary>平日要上班，時間怎麼排？</summary><p>我懂，很多同學都是一邊工作、一邊學習的。平日、假日都可以安排，上課的時間也可以一起商量。另外還有一天彈性課程，可以依照你的進度，在一個月內上完，不用給自己太大壓力。</p></details>
+    <details><summary>臨時有事，可以改期嗎？</summary><p>生活難免會有突發狀況，這個我完全理解。開課 7 天前告訴我，可以免費改期一次；開課前 3～7 天改期，會酌收 NT$1,000，作為給模特兒的補償。因為模特兒都是提前約好的，所以 3 天內就沒辦法更改日期了，謝謝你的體諒。</p></details>
+    <details><summary>結業已經一段時間了，一年後還想回來複訓，可以嗎？</summary><p>當然可以！結業之後，我會不定期分享熱蠟的資訊更新；實體的進修課程，之後也會另外安排。如果你想要針對自己的狀況來練習，也可以預約個人客製化複訓：一天約 5～6 小時，可以選 2 個部位，費用 NT$5,000，模特兒需要自己準備。不管是接客後遇到卡關，還是一段時間沒做、手感有點生疏，都歡迎回來找我，我們再一起練。</p></details>
+    <details><summary>上課要準備什麼？</summary><p>人來就好！材料和講義我都會幫你準備好。只要穿舒服、好活動的衣服，把頭髮綁起來、指甲不要太長，記得提早 10 分鐘到。上課時也可以拍照、錄影，方便回家複習。</p></details>
+  </div>
+</section>
+
+<section class="price" id="price">
+  <div class="in">
+    <div class="card">
+      <p class="k">PRICE</p>
+      <h2 class="t" style="margin-bottom:0">熱蠟全科保證班<span class="nb">【3＋1】</span></h2>
       <p class="amt">NT$39,800</p>
-      <small>學習投資</small>
-      <p>每一位學生，都有自己的起點。<br>無論你現在在哪個階段，<br>我都希望陪你一步一步，<br>走到真正能獨立服務客人的那一天。</p>
+      <h3>報名流程</h3>
+      <ol class="flow">
+        <li><span>LINE 預約上課時間</span></li>
+        <li><span>確認時間後，匯款報名費 NT$10,000</span></li>
+        <li><span>開通四支預習影片，同時為你訂購材料</span></li>
+        <li><span>第一天上課，付尾款 NT$29,800，匯款或現金皆可</span></li>
+      </ol>
+      <dl class="where"><div><dt>上課地點</dt><dd>基隆市義一路<br>56 號 2 樓</dd></div><div><dt>上課時間</dt><dd>平日、假日皆可<br>時間可以彈性商量</dd></div></dl>
+      <details><summary>取消・改期須知（點開查看）</summary>
+        <p>報名費包含材料包與四支預習影片，付款後即為購買，取消課程恕不退費。</p>
+        <p>開課後如有狀況無法繼續，未上完的課程，可以在一年內回來補上。</p>
+        <p>開課 7 天前告知，可免費改期一次。開課前 3～7 天改期，酌收改期費 NT$1,000，作為給模特兒的補償。因為真人模特兒需要提前安排，3 天內恕無法更改日期。</p>
+        <p>上課日期確定後，當天的上課時間，可以和綺綺協調調整。</p>
+      </details>
     </div>
   </div>
-</section>
-
-<section class="cta">
-  <h2>熱蠟有問題，歡迎找綺綺</h2>
-  <p>有任何問題，歡迎私訊我<br>一起聊聊這堂課是否適合現在的你</p>
-  <div class="cta-btns"><a class="hbtn solid" href="https://line.me/R/ti/p/@517qsogs">LINE 私訊綺綺</a><a class="hbtn" href="https://www.instagram.com/77waxing/">IG @77waxing</a></div>
 </section>
 </main>
 
-<footer>
-  <p>七七美學空間・<a href="https://maps.app.goo.gl/jbWisTEqHiHM8kCt7">基隆市中正區義一路 56 號 2 樓</a>・預約制・週一公休</p>
-  <p><a href="/77-waxing-site/">77waxing 首頁</a>　<a href="https://line.me/R/ti/p/@517qsogs">LINE @517qsogs</a>　<a href="https://www.instagram.com/77waxing/">Instagram</a></p>
-  <p style="opacity:.8">© 2026 77waxing. All Rights Reserved.</p>
+<footer class="contact" id="contact">
+  <div class="in">
+    <h2 class="t">熱蠟有問題，<span class="nb">歡迎找綺綺</span></h2>
+    <p>有任何問題，歡迎私訊我<br>一起聊聊這堂課是否適合現在的你</p>
+    <div class="btns"><a class="btn solid" href="https://line.me/R/ti/p/@517qsogs">LINE 私訊綺綺</a><a class="btn" href="https://www.instagram.com/77waxing/">IG @77waxing</a></div>
+    <p class="lead">學習不是為了誰，<br>是為了自己。<br>多一個選擇，多一個可能。</p>
+    <img src="/77-waxing-site/assets/course/mark-cream.webp" alt="77waxing" width="184" height="300" loading="lazy">
+    <a class="home" href="/77-waxing-site/">回 77waxing 首頁</a>
+  </div>
 </footer>
 
 <script>
 (() => {
-  const tabs = [...document.querySelectorAll('[role=tab]')];
-  const show = tab => {
-    tabs.forEach(t => {
+  const btn = document.querySelector('.menu-btn'), menu = document.getElementById('menu');
+  const toggle = open => {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', open);
+    btn.textContent = open ? '關閉' : '目錄';
+  };
+  btn.addEventListener('click', () => toggle(menu.hidden));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) toggle(false); });
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('header')) toggle(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); btn.focus(); } });
+
+  document.querySelectorAll('[data-tabs]').forEach(group => {
+    const tabs = [...group.querySelectorAll('[role=tab]')];
+    const show = tab => tabs.forEach(t => {
       const on = t === tab;
       t.setAttribute('aria-selected', on);
       t.tabIndex = on ? 0 : -1;
       document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
     });
-  };
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => show(t));
-    t.addEventListener('keydown', e => {
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!d) return;
-      const n = tabs[(i + d + tabs.length) % tabs.length];
-      show(n); n.focus();
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(t));
+      t.addEventListener('keydown', e => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        const n = tabs[(i + d + tabs.length) % tabs.length];
+        show(n); n.focus();
+      });
     });
   });
+
+  const slides = [...document.querySelectorAll('.slide')], count = document.querySelector('.car-nav span');
+  let at = 0;
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+    slides[at].hidden = true;
+    at = (at + Number(b.dataset.go) + slides.length) % slides.length;
+    slides[at].hidden = false;
+    count.textContent = `${at + 1} / ${slides.length}`;
+  }));
 })();
 </script>
 </body>
