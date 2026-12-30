@@ -58,6 +58,7 @@
 - 線上預約頁（`booking/`，body class `booking-page`）也沿用新首頁風格：`assets/booking-home-theme.css` 最後載入，只改外觀，預約流程與會員／LINE 登入程式不動。
 - 外觀沿用 2026-12-08 新首頁風格（奶油底、咖啡色字、木色 Jost 英文標籤、16px 圓角細框卡片、膠囊按鈕、t 標誌）：`assets/admin-home-theme.css` 最後載入（後台與顧客紀錄頁），各 admin CSS 的舊灰色已換成首頁色票。
 - 側欄固定：`總覽 → 預約管理 → 預約行事曆 → 顧客資料 → 服務功能 → 時段功能 → 價格功能 → 網站設定`。
+- 側欄沒在用時收合（店家 2026-12-30）：桌機收成 64px 圖示列，滑鼠移上去／鍵盤移入才展開並蓋在內容上，離開就收合；手機只留標誌、目前頁面與選單鈕，選好頁面自動收合（`assets/admin-sidebar.css`、`assets/admin-sidebar.js`）。新增選單項目時要在 `admin-sidebar.css` 補圖示。
 - 預約時間必須顯示「開始–服務結束」，例如 `11:00–12:30`。
 - 每筆預約必須保留永久「刪除」；永久刪除同步刪除該 booking 的 availability locks。取消與永久刪除是不同操作。
 - 打開後台一律從「總覽」開始（`admin/index.html` 進場時清除網址 hash）。

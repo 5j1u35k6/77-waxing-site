@@ -41,6 +41,15 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     const page=await context.newPage();page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
     const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')})};
     await page.goto(`http://127.0.0.1:${server.address().port}/77-waxing-site/admin/`);
+    // 左側選單：沒在用時收合，移上去才展開；展開時內容不能跳動。
+    const bar=page.locator('.sidebar'),barWidth=()=>bar.evaluate(el=>Math.round(el.getBoundingClientRect().width)),dashLeft=()=>page.locator('.dash').evaluate(el=>el.getBoundingClientRect().left);
+    await bar.waitFor();await page.mouse.move(700,400);await page.waitForTimeout(1200);
+    assert.equal(await barWidth(),64);const left=await dashLeft();await shot('選單-收合');
+    await bar.locator('a',{hasText:'顧客資料'}).hover();await page.waitForTimeout(350);
+    assert.equal(await barWidth(),220);assert.equal(await dashLeft(),left);await shot('選單-展開');
+    await page.mouse.move(700,400);await page.waitForTimeout(350);assert.equal(await barWidth(),64);
+    await page.keyboard.press('Tab');await page.waitForTimeout(350);assert.equal(await barWidth(),220,'keyboard focus opens the menu');
+    await page.keyboard.press('Escape');await page.waitForTimeout(350);assert.equal(await barWidth(),64);
     await page.locator('.sidebar a',{hasText:'預約管理'}).click();
     const tr=page.locator('[data-admin-rows] tr');
     await page.locator('[data-booking-edit="edit"]').waitFor();
@@ -155,8 +164,26 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
       await shot('服務管理-捲動-'+width);
       await tabs.nth(1).click();await page.waitForTimeout(900);const top=await cards.first().evaluate(el=>el.getBoundingClientRect().top);assert.ok(top>=0&&top<400,`category starts in view at ${width}: ${top}`);
     }
-    await page.locator('.sidebar a',{hasText:'預約管理'}).click();await page.waitForTimeout(300);await shot('預約管理-手機');
+    // 手機：只留目前頁面和選單鈕，選好頁面自動收合。
+    const visible=()=>bar.locator('a').evaluateAll(links=>links.filter(a=>a.offsetParent).map(a=>a.textContent.trim()));
+    await page.evaluate(()=>scrollTo(0,0));assert.deepEqual(await visible(),['服務管理']);await shot('選單-手機收合');
+    await page.locator('[data-admin-menu-toggle]').click();assert.equal((await visible()).length,9);await shot('選單-手機展開');
+    await bar.locator('a',{hasText:'預約管理'}).click();await page.waitForTimeout(300);assert.deepEqual(await visible(),['預約管理']);await shot('預約管理-手機');
+    await bar.locator('a',{hasText:'預約管理'}).click();assert.equal((await visible()).length,9);await page.keyboard.press('Escape');
     await page.locator('[data-booking-edit="edit"]').evaluate(b=>b.click());await range.waitFor();await shot('編輯預約時間-手機');
+    // 平板（觸控、沒有滑鼠）：用選單鈕展開，選好頁面收合。
+    {
+      const tablet=await browser.newContext({viewport:{width:1100,height:760},isMobile:true,hasTouch:true});
+      await tablet.addInitScript(data=>{window.mockRows=data},rows);
+      await tablet.route(url=>url.protocol==='https:',route=>{const url=route.request().url();if(!url.includes('gstatic.com/firebasejs'))return route.abort();route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:url.includes('-app')?appStub:url.includes('-auth')?authStub:storeStub});});
+      const pad=await tablet.newPage();pad.on('pageerror',e=>errors.push(e.message));await pad.goto(page.url().split('#')[0]);
+      const side=pad.locator('.sidebar'),width=async()=>{await pad.waitForTimeout(350);return side.evaluate(el=>Math.round(el.getBoundingClientRect().width))};
+      await side.waitFor();await pad.waitForTimeout(900);assert.equal(await width(),64);
+      await pad.locator('[data-admin-menu-toggle]').tap();assert.equal(await width(),220);
+      await side.locator('a',{hasText:'顧客資料'}).tap();assert.equal(await width(),64);assert.match(pad.url(),/#customers$/);
+      await pad.locator('[data-admin-menu-toggle]').tap();assert.equal(await width(),220);await pad.touchscreen.tap(800,500);assert.equal(await width(),64);
+      await tablet.close();
+    }
     assert.deepEqual(errors,[]);
     console.log('PASS: admin bookings paging, one-line actions, time/length editing and service category tabs.');
   }finally{await browser.close();server.close();}
