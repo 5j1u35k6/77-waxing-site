@@ -159,6 +159,12 @@ async function proxyRequest(payload) {
   return result;
 }
 
+// 登入收尾期間先不要問全名（member-auth.js 的 askFullNameIfMissing）。
+function setLineLoginPending(pending) {
+  window.__77_LINE_LOGIN_PENDING__ = pending;
+  if (!pending) window.dispatchEvent(new CustomEvent("77waxing:line-login-settled"));
+}
+
 async function consumeLineCallback() {
   const params = new URLSearchParams(location.hash.replace(/^#/, ""));
   const errorCode = String(params.get("77line_error") || "").trim();
@@ -189,6 +195,7 @@ async function consumeLineCallback() {
     await setPersistence(auth, browserLocalPersistence);
     setStatus("LINE 身分驗證完成，正在登入會員…");
 
+    setLineLoginPending(true);
     const result = await signInWithCustomToken(auth, customToken);
     if (!result?.user || result.user.isAnonymous) throw new Error("LINE_CUSTOM_SIGNIN_EMPTY");
     await result.user.getIdToken(true);
@@ -239,12 +246,18 @@ async function consumeLineCallback() {
       let target;
       try { target = new URL(returnTarget); } catch {}
       const allowed = target?.origin === location.origin;
-      if (allowed && target.href !== location.href) location.replace(target.href);
+      if (allowed && target.href !== location.href) {
+        // 只有 # 後面不同時不會重新載入，要在這裡結束登入流程。
+        const samePage = target.href.split("#")[0] === location.href.split("#")[0];
+        location.replace(target.href);
+        if (samePage) setLineLoginPending(false);
+      }
       else location.reload();
     }, 180);
     return true;
   } catch (error) {
     console.error("LINE custom token login failed", error);
+    setLineLoginPending(false);
     cleanAuthFragment();
     const code = String(error?.code || error?.message || "unknown");
     showLoginError(`LINE 登入未完成，請重新登入；若仍無法使用，請聯絡我們。`, code);

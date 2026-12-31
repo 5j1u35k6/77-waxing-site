@@ -578,7 +578,8 @@ function showNameStep(step, name = "") {
 // required：第一次登入必須填完；從會員中心修改時可以關閉。
 function openNameModal({ required = false } = {}) {
   const wrap = ensureNameModal();
-  if (required) closeMemberCenter();
+  // 兩個視窗同一層，先關會員中心才不會蓋住；從會員中心進來的，結束後會再打開。
+  closeMemberCenter();
   nameReturnToCenter = !required;
   wrap.querySelector("[data-member-name-close]").hidden = required;
   wrap.querySelector("[data-member-name-logout]").hidden = !required;
@@ -587,6 +588,13 @@ function openNameModal({ required = false } = {}) {
   wrap.hidden = false;
   document.documentElement.classList.add("member-auth-open");
   showNameStep("form");
+}
+
+function askFullNameIfMissing() {
+  // LINE 登入收尾時會重新載入頁面，等載入後再問，顧客才不會打到一半被清空。
+  if (window.__77_LINE_LOGIN_PENDING__ || !isMember()) return;
+  if (!currentProfile || currentProfile.unavailable || currentProfile.fullName) return;
+  openNameModal({ required: true });
 }
 
 function closeNameModal() {
@@ -815,6 +823,7 @@ ensureLoginModal();
 interceptProtectedActions();
 watchDom();
 window.addEventListener("77waxing:booking-created", () => saveBookingProfile());
+window.addEventListener("77waxing:line-login-settled", askFullNameIfMissing);
 
 await setPersistence(auth, browserLocalPersistence).catch(() => {});
 await handleRedirectResult();
@@ -841,7 +850,7 @@ onAuthStateChanged(auth, async (user) => {
     syncMemberButtons();
     applyProfileToBooking();
     applyProfileToShop();
-    if (currentProfile && !currentProfile.unavailable && !currentProfile.fullName) openNameModal({ required: true });
+    askFullNameIfMissing();
     return;
   }
 

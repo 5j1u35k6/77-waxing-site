@@ -49,7 +49,9 @@ const server=http.createServer((req,res)=>{
       await page.goto(origin+pagePath);await page.waitForFunction(()=>window.__77_MEMBER__?.authReady);
       assert.equal(await wrap.count(),0,'沒登入不會問全名');
       // 第一次登入
-      await page.evaluate(()=>window.changeMember('A'));await input.waitFor();
+      await page.evaluate(async()=>{window.__77_LINE_LOGIN_PENDING__=true;await window.changeMember('A');});await ready();await page.waitForTimeout(100);
+      assert.equal(await wrap.count(),0,'LINE 登入收尾、重新載入前先不問');
+      await page.evaluate(()=>{window.__77_LINE_LOGIN_PENDING__=false;window.dispatchEvent(new CustomEvent('77waxing:line-login-settled'));});await input.waitFor();
       assert.equal(await input.inputValue(),'','不可以帶入 LINE 暱稱');
       assert.equal(await wrap.locator('[data-member-name-close]').isVisible(),false);
       assert.ok(await wrap.locator('.member-auth-card').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -69,6 +71,8 @@ const server=http.createServer((req,res)=>{
       assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('member-auth-open')),false);
       await page.waitForFunction(s=>{const f=document.querySelector(s);return !f||f.value==='王小明';},nameField);
       const prefilled=await page.locator(nameField).count();
+      // 同一頁填完全名後，從會員中心按修改，全名視窗不能被蓋住
+      await page.evaluate(()=>window.__77_MEMBER__.openMemberCenter());await page.locator('[data-member-name-edit]').click();await next.click({timeout:3000});await wrap.getByRole('button',{name:'返回修改'}).click();await wrap.locator('[data-member-name-close]').click();
       // 再次進站不再問；會員中心可以修改，也可以關閉
       await page.reload();await ready();await page.waitForTimeout(200);assert.equal(await wrap.isVisible(),false,'填過就不再問');
       if(!shop)await page.evaluate(()=>window.__77_MEMBER__.openMemberCenter());else await page.locator('[data-member-trigger]:visible').first().click();
