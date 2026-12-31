@@ -18,7 +18,7 @@ const STORE_CANCEL_REASONS = {
 };
 const STORE_STATUS_TEXT = { pending_confirmation:'待確認', pending_payment:'待付款', confirmed:'已確認', cancelled:'已取消', completed:'已完成', no_show:'未到' };
 
-// 新預約時傳給店家的卡片。
+// 新預約時傳給店家的卡片。卡片一律不放後台連結（店家 2026-12-31）。
 function lineStoreBookingCard_(b) {
   return {
     type:'flex',
@@ -33,7 +33,6 @@ function lineStoreBookingCard_(b) {
         lineStoreButton_(b, 'nodeposit', '確認預約（免定金）', 'primary', '#06C755'),
         lineStoreButton_(b, 'deposit', '確認＋收定金', 'primary', '#8C6A4F'),
         lineStoreButton_(b, 'reject', '婉拒', 'secondary'),
-        { type:'button', style:'link', height:'sm', action:{ type:'uri', label:'開啟後台', uri:`${WEBSITE_URL}admin/` } },
       ] },
     },
   };
@@ -75,11 +74,11 @@ function lineStoreReasonCard_(b) {
       type:'bubble',
       body:{ type:'box', layout:'vertical', spacing:'sm', contents:[
         { type:'text', text:'選擇原因', weight:'bold', size:'lg' },
-        { type:'text', text:`${b.customerName || '未命名'}｜${displayDate_(b.preferredDate)} ${b.preferredTime || ''}\n顧客會收到這個原因的取消通知。`, wrap:true, size:'sm' },
+        { type:'text', text:`${b.customerName || '未命名'}｜${displayDate_(b.preferredDate)} ${b.preferredTime || ''}\n顧客會收到這個原因的取消通知。\n要填其他原因，請到管理後台取消。`, wrap:true, size:'sm' },
       ] },
       footer:{ type:'box', layout:'vertical', spacing:'sm', contents:Object.keys(STORE_CANCEL_REASONS).map(code =>
         ({ type:'button', style:'secondary', height:'sm', action:{ type:'postback', label:STORE_CANCEL_REASONS[code], displayText:`取消：${STORE_CANCEL_REASONS[code]}`, data:`a=store&do=cancel&r=${code}&b=${encodeURIComponent(b.id)}` } })
-      ).concat([{ type:'button', style:'link', height:'sm', action:{ type:'uri', label:'其他原因（到後台填寫）', uri:`${WEBSITE_URL}admin/` } }]) },
+      ) },
     },
   };
 }

@@ -73,10 +73,6 @@ function lineCustomerText_(b, s) {
   return '';
 }
 
-function lineStoreText_(b) {
-  return `新預約待確認\n\n${lineStoreDetailText_(b)}\n\n請到管理後台確認：${WEBSITE_URL}admin/`;
-}
-
 
 // 去重：同一筆預約／訂單、同一狀態、同一對象只送一次。
 // text 可以是文字，也可以是 LINE 訊息物件（或陣列，例如 Flex 按鈕訊息）。
