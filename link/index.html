@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>77waxing × 77select｜預約、價目與保養選物</title>
+<meta name="description" content="77waxing 基隆熱蠟・肌膚管理・身體保養，與 77select 日常保養選物。線上預約、LINE、價目表、店內環境和商店都在這一頁。">
+<link rel="canonical" href="https://5j1u35k6.github.io/77-waxing-site/link/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="77waxing × 77select">
+<meta property="og:description" content="線上預約、LINE、價目表、店內環境和保養選物，都在這一頁。">
+<meta property="og:url" content="https://5j1u35k6.github.io/77-waxing-site/link/">
+<meta property="og:image" content="https://5j1u35k6.github.io/77-waxing-site/assets/link/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/77-waxing-site/assets/favicon-77waxing.png?v=20261210-t1">
+<link rel="apple-touch-icon" href="/77-waxing-site/assets/apple-touch-icon-77waxing.png?v=20261210-t1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Jost:wght@400&display=swap" rel="stylesheet">
+<style>
+/* 連結頁：版型依店家 2026-12-31 給的參考（頭像卡、連結按鈕、價目表、環境輪播、品牌卡），顏色與字體跟首頁一致。 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6efe4,#221c17);--bg2:light-dark(#ecdfcc,#362c24);
+  --ink:light-dark(#43342a,#f2e8db);--soft:light-dark(#5f4e41,#d3c2b0);
+  --line:light-dark(#e0d2bf,#43372d);--wood:light-dark(#8a6440,#d6b28a);--card:light-dark(#fffaf2,#2a221c);
+  --warn:light-dark(#a0645a,#e0a79c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.8 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.04em;overflow-x:clip}
+h1,h2,h3,h4,p,ul,figure{margin:0;padding:0}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,summary:focus-visible,.track:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
+[hidden]{display:none!important}
+main{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.card{background:var(--card);border-radius:24px;box-shadow:0 4px 18px rgba(70,50,35,.09)}
+/* 頭像卡 */
+.me{position:relative;padding:44px 20px 28px;text-align:center}
+.tools{position:absolute;top:16px;left:16px;display:flex;gap:4px}
+.tools button{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--wood)}
+.avatar{width:116px;height:116px;margin:0 auto 18px;border-radius:50%;background:#ecdfcc;display:grid;place-items:center}
+.avatar i,.mark{background:#43342a;-webkit-mask:url(/77-waxing-site/assets/home/logo-mark-white.png) center/contain no-repeat;mask:url(/77-waxing-site/assets/home/logo-mark-white.png) center/contain no-repeat}
+.avatar i{width:46px;height:63px}
+h1{font-size:23px;line-height:1.4;font-weight:700;letter-spacing:.02em}
+.me p{color:var(--soft);font-size:14px;margin-top:6px}
+.social{display:flex;justify-content:center;gap:12px;margin-top:16px}
+.social a{width:48px;height:48px;display:grid;place-items:center;color:var(--wood);border-radius:50%}
+svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tools svg{width:24px;height:24px}
+/* 連結按鈕 */
+.links{display:grid;gap:14px}
+.lk{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 20px;border:2px solid var(--wood);border-radius:20px;background:var(--card);color:var(--wood);text-decoration:none;font-weight:500;font-size:16px;text-align:center}
+.lk.main{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+@media(hover:hover){.lk:hover{background:var(--bg2)}.lk.main:hover{background:var(--wood);border-color:var(--wood)}}
+.tag{display:inline-block;padding:5px 16px;border-radius:99px;background:#43342a;color:#fffaf2;font-size:14px;font-weight:500;line-height:1.6}
+/* 價目表 */
+.prices{padding:20px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 16px}
+.tabs button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--soft);font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--bg2);border-color:var(--wood);color:var(--ink);font-weight:500}
+.pc-card h3{font-size:18px;font-weight:700}
+.pc-en{font:400 12px/1.4 Jost,"Noto Sans TC",sans-serif;color:var(--soft)}
+.pc-g{margin-top:16px}
+.pc-g h4{font-size:14px;font-weight:700;color:var(--wood);border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:4px}
+.pc-g h4 small{font-weight:400;color:var(--soft);margin-left:8px}
+.pc-r,.pc-d summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:baseline}
+.pc-r{padding:6px 0}
+.pc-d{display:block}
+.pc-d summary{cursor:pointer;list-style:none}
+.pc-d summary::-webkit-details-marker{display:none}
+.pc-r b{font-weight:400}.pc-r b i{font-style:normal;font-size:12.5px;color:var(--soft);margin-left:8px}
+.pc-r em{font:400 16px/1.6 Jost,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+.pc-i{font-size:12px;color:var(--wood);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-left:8px;white-space:nowrap}
+.pc-r p{grid-column:1/-1;font-size:13px;color:var(--soft)}.pc-r p.warn{color:var(--warn)}
+.pc-x{margin-top:12px;font-size:13px;color:var(--soft)}
+/* 輪播 */
+.car{position:relative}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:24px;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.track>*{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+.env figure{position:relative}
+.env img{width:100%;aspect-ratio:1;object-fit:cover}
+.env figcaption{position:absolute;inset:auto 0 0;padding:52px 20px 16px;color:#fffaf2;background:linear-gradient(transparent,rgba(46,36,29,.78));font-size:15px}
+.car>.tag{position:absolute;z-index:1;top:18px;left:18px}
+.ar{position:absolute;z-index:1;top:calc(50% - 22px);width:44px;height:44px;border:0;border-radius:50%;background:rgba(46,36,29,.72);color:#fffaf2;display:grid;place-items:center}
+.ar svg{width:22px;height:22px;stroke-width:2.4}
+.no-ar .ar{display:none}
+.prev{left:10px}.next{right:10px}
+.dots{display:flex;justify-content:center;gap:4px;margin-top:8px}
+.dots button{width:28px;height:28px;padding:0;border:0;background:none;display:grid;place-items:center}
+.dots button:before{content:"";width:11px;height:11px;border-radius:50%;border:2px solid var(--wood)}
+.dots button[aria-current=true]:before{background:var(--wood)}
+/* 77select */
+.sel{overflow:hidden}
+.sel-hero{position:relative;display:block;text-decoration:none;color:#fffaf2}
+.sel-hero img{width:100%;aspect-ratio:16/11;object-fit:cover;object-position:50% 22%}
+.sel-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(46,30,22,.05) 30%,rgba(46,30,22,.78))}
+.sel-hero .tag{position:absolute;z-index:1;top:18px;left:18px;background:#a65331}
+.sel-hero div{position:absolute;z-index:1;left:20px;right:20px;bottom:16px}
+.sel-hero b{display:block;font-size:22px;line-height:1.4}
+.star{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center;padding:20px;text-decoration:none}
+.star img{width:112px;height:132px;object-fit:contain;border-radius:16px;background:#ead8c3;padding:8px}
+.star b{display:block;font-size:16px;line-height:1.5}
+.star small{display:block;font-size:13px;color:var(--soft);line-height:1.6}
+.star em{display:block;font:400 17px/1.7 Jost,"Noto Sans TC",sans-serif;color:light-dark(#a65331,#e08b62)}
+.sel .track{border-radius:0}
+.sel .car{padding-bottom:4px}
+.sel .dots{margin-top:0}
+.sel-go{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 20px 20px}
+.sel-go .lk{min-height:50px;padding:6px 8px;font-size:15px;border-radius:16px;border-color:light-dark(#a65331,#e08b62);color:light-dark(#a65331,#e08b62)}
+/* 店家資訊 */
+.brandcard{background:#ecdfcc;color:#43342a;text-align:center;padding:44px 20px}
+.mark{display:block;width:44px;height:60px;margin:0 auto 14px}
+.brandcard h2{font:400 26px/1.3 Jost,"Noto Sans TC",sans-serif;letter-spacing:.14em}
+.brandcard p{font-size:14px;color:#5f4e41}
+.brandcard p.addr{margin-top:16px;color:#43342a}
+footer{text-align:center;font-size:12.5px;color:var(--soft)}
+/* QR Code */
+dialog{border:0;border-radius:24px;padding:24px;width:min(320px,calc(100vw - 40px));background:var(--card);color:var(--ink);text-align:center}
+dialog::backdrop{background:rgba(30,22,17,.6)}
+dialog h2{font-size:17px;margin-bottom:14px}
+dialog img{width:100%;border-radius:14px}
+dialog .lk{width:100%;min-height:48px;margin-top:16px}
+.toast{position:fixed;z-index:5;left:50%;bottom:28px;translate:-50% 0;max-width:calc(100vw - 32px);padding:10px 20px;border-radius:99px;background:#43342a;color:#fffaf2;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<section class="card me">
+  <div class="tools">
+    <button type="button" id="share" aria-label="分享這一頁"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M7 11H5v9.5h14V11h-2"/></svg></button>
+    <button type="button" id="qr" aria-label="顯示 QR Code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v3M14 20h2.5M20 20h-.1"/></svg></button>
+  </div>
+  <div class="avatar"><i aria-hidden="true"></i></div>
+  <h1>77waxing × 77select</h1>
+  <p>基隆熱蠟・肌膚管理・身體保養<br>日常保養選物</p>
+  <div class="social">
+    <a href="https://www.instagram.com/77waxing/" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><path d="M17.2 6.8h.01"/></svg></a>
+    <a href="https://line.me/R/ti/p/@517qsogs" aria-label="LINE 官方帳號"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10.6c0 4.4-5.2 8.2-9 10.4.3-1.2.2-2.5-.6-2.7C6.5 17.9 3 14.7 3 10.6 3 6.4 7 3 12 3s9 3.4 9 7.6Z"/><text x="12" y="12.7" text-anchor="middle" font-size="5.6" font-weight="700" letter-spacing="0" font-family="Arial,sans-serif" fill="currentColor" stroke="none">LINE</text></svg></a>
+    <a href="/77-waxing-site/" aria-label="77waxing 官方網站"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></a>
+  </div>
+</section>
+
+<nav class="links" aria-label="連結">
+  <a class="lk main" href="/77-waxing-site/booking/">線上預約</a>
+  <a class="lk" href="https://line.me/R/ti/p/@517qsogs">LINE 官方帳號</a>
+  <a class="lk" href="https://5j1u35k6.github.io/77select/">77select 保養選物</a>
+  <a class="lk" href="https://www.instagram.com/77waxing/">Instagram</a>
+  <a class="lk" href="https://maps.app.goo.gl/jbWisTEqHiHM8kCt7">Google Map</a>
+  <a class="lk" href="/77-waxing-site/course/">熱蠟課程介紹</a>
+</nav>
+
+<section class="card prices" id="prices" aria-label="價目表">
+  <h2 class="tag">價目表</h2>
+  <div class="tabs" id="tabs"></div>
+  <div id="price" aria-live="polite"><p class="pc-x">正在載入最新價目…</p></div>
+</section>
+
+<section class="env" aria-label="店內環境">
+  <div class="car" data-car>
+    <h2 class="tag">店內環境</h2>
+    <div class="track" tabindex="0">
+      <figure><img src="/77-waxing-site/assets/home/space1.jpg" width="1000" height="1333" alt="推開門看見的獨立空間" loading="lazy"><figcaption>推開門，走進屬於你的獨立空間。</figcaption></figure>
+      <figure><img src="/77-waxing-site/assets/home/t-sofa.jpg" width="1050" height="1400" alt="沙發與木桌" loading="lazy"><figcaption>先坐下來，聊聊你最近的狀況。</figcaption></figure>
+      <figure><img src="/77-waxing-site/assets/home/t-wax.jpg" width="1050" height="1400" alt="熱蠟房的工具車與床" loading="lazy"><figcaption>熱蠟房裡，使用國際熱蠟品牌，溫度細心把關。</figcaption></figure>
+      <figure><img src="/77-waxing-site/assets/home/t-skin.jpg" width="1050" height="1400" alt="水飛梭儀器" loading="lazy"><figcaption>肌膚管理，搭配專業級水飛梭儀器。</figcaption></figure>
+      <figure><img src="/77-waxing-site/assets/home/t-shower.jpg" width="1050" height="1400" alt="淋浴間" loading="lazy"><figcaption>開始之前，可以先沐浴，讓自己清爽自在。</figcaption></figure>
+      <figure><img src="/77-waxing-site/assets/home/t-sink.jpg" width="1051" height="1400" alt="洗手台與圓鏡" loading="lazy"><figcaption>小小的洗手間，乾淨又明亮。</figcaption></figure>
+      <figure><img src="/77-waxing-site/assets/home/t-speaker.jpg" width="1050" height="1400" alt="音響與綠色植物" loading="lazy"><figcaption>放一首輕輕的音樂，慢慢放鬆。</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="card sel" aria-label="77select">
+  <a class="sel-hero" href="https://5j1u35k6.github.io/77select/">
+    <span class="tag">77select</span>
+    <img src="https://5j1u35k6.github.io/77select/store/img/hero-photo.webp" width="900" height="1300" alt="銀色按壓瓶與手背上的精華水" loading="lazy">
+    <div><b>款款心動，瓶瓶用空。</b>77waxing 的日常保養選物</div>
+  </a>
+  <div class="car no-ar" id="stars" hidden><div class="track" tabindex="0" aria-label="明星商品"></div></div>
+  <div class="sel-go"><a class="lk" href="https://5j1u35k6.github.io/77select/#shop">逛逛全部商品</a><a class="lk" href="https://5j1u35k6.github.io/77select/#quiz">肌膚小測驗</a></div>
+</section>
+
+<section class="card brandcard" aria-label="店家資訊">
+  <span class="mark" aria-hidden="true"></span>
+  <h2>77waxing</h2>
+  <p>七七美學空間</p>
+  <p class="addr">基隆市中正區義一路 56 號 2 樓</p>
+  <p>全預約制・每週一公休</p>
+</section>
+
+<footer>© 2026 77waxing・77select<br>Power By Arno</footer>
+</main>
+
+<dialog id="qrbox" aria-labelledby="qrttl">
+  <h2 id="qrttl">掃描打開這一頁</h2>
+  <img src="/77-waxing-site/assets/link/qr.svg" width="290" height="290" alt="這一頁的 QR Code">
+  <form method="dialog"><button class="lk">關閉</button></form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="/77-waxing-site/assets/link-page.js?v=20261231-1"></script>
+</body>
+</html>
