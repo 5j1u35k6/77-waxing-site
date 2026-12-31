@@ -52,8 +52,7 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 .tag{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--mint);color:#435039;font-size:13px;line-height:1.6}
 .tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
-.pair img,.quad img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px}
-.quad{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pair img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px}
 .bg{position:absolute;inset:-30px;width:calc(100% + 60px);max-width:none;height:calc(100% + 60px);object-fit:cover;filter:blur(8px)}
 .ov{position:absolute;inset:0;background:rgba(50,40,32,.62)}
 .light{color:#fffaf2}.light .k,.light .sub{color:#f3e6d6}
@@ -68,6 +67,10 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 /* 課程重點 */
 .sum{background:var(--sand)}
 .sum .k,.sum .sub{color:var(--deep)}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.feats li{background:#fff;border-radius:18px;padding:18px 20px}
+.feats small{color:#8a6444;letter-spacing:.14em;font-size:12px}
+.feats p{color:var(--coffee);font-size:14px;line-height:1.7}
 .facts{background:#fff;border-radius:18px;padding:10px 24px}
 .facts div{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:12px 0}
 .facts div+div{border-top:1px solid var(--line)}
@@ -123,7 +126,13 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 .teach-h{position:relative;padding:clamp(36px,5vw,72px) 20px 0;text-shadow:0 1px 12px rgba(46,36,29,.55)}
 .teach-h .k{color:#f3e6d6}
 .teach-h .t{margin:0}
-.teach>.in{padding:clamp(28px,4vw,48px) 20px clamp(60px,8vw,96px);max-width:800px}
+.run{overflow:hidden;margin-top:clamp(16px,2.4vw,28px)}
+.run-track{display:flex;width:max-content;animation:run 32s linear infinite}
+.run-set{display:flex;gap:14px;padding-right:14px;flex:none}
+.run img{width:clamp(210px,24vw,320px);aspect-ratio:3/4;object-fit:cover;border-radius:16px;flex:none}
+.run:hover .run-track{animation-play-state:paused}
+@keyframes run{to{transform:translateX(-25%)}}
+.teach>.in{padding:clamp(28px,4vw,40px) 20px clamp(60px,8vw,96px);max-width:800px}
 .lead{text-align:center;font:500 18px/1.9 "Noto Serif TC",serif;margin-bottom:24px}
 .num{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .num li{background:#fff;border-radius:16px;padding:18px 20px}
@@ -152,9 +161,8 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 .car-nav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 .car-nav button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:#fff}
 .grad{margin-top:64px}
-.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
-.cols2>div{display:grid;gap:12px}
-.cols2 img{width:100%;border-radius:16px}
+.grads{display:grid;grid-template-columns:75fr 69.8fr 56.2fr;gap:12px}
+.grads img{width:100%;border-radius:16px}
 /* 關於 */
 .about{background:var(--deep)}
 .about-img{width:calc(100% + 40px);max-width:none;margin:calc(-1*clamp(60px,8vw,96px)) -20px 0;aspect-ratio:1/1.1;object-fit:cover;object-position:50% 70%}
@@ -175,7 +183,6 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:"＋";color:var(--wood);flex:none}
 details[open] summary:after{content:"－"}
 details p{color:var(--coffee);padding:0 2px 18px}
-.faq-pair{max-width:460px;margin:0 auto 24px}
 /* 費用 */
 .price{background:var(--brown)}
 .price .card{color:var(--deep);padding:clamp(28px,5vw,44px) clamp(20px,5vw,44px)}
@@ -203,16 +210,17 @@ details p{color:var(--coffee);padding:0 2px 18px}
   .teach-bg img{aspect-ratio:3/4}
   .teach-bg img:nth-child(2){grid-column:1/-1;order:-1;aspect-ratio:4/5}
   .teach-h{position:absolute;inset:0 0 auto}
+  .feats{gap:10px}.feats li{padding:16px 14px}.feats h3{font-size:15px;letter-spacing:.02em}.feats p{font-size:13px}
   .who{gap:10px}.who li{padding:16px 14px}.who h3{font-size:15px;letter-spacing:.02em}
   .where div{padding:14px 12px}.where dd{font-size:14px;letter-spacing:.02em}
-  .quad{grid-template-columns:1fr 1fr}
+  .grads{grid-template-columns:75fr 69.8fr}.grads img:last-child{grid-column:1/-1}
   .kit{grid-template-columns:repeat(3,1fr);gap:8px}
   .kit img{height:68px}
   .days li{grid-template-columns:100px 1fr;gap:12px}
   .order .cols{grid-template-columns:1fr}
   .grid2.one,.num{grid-template-columns:1fr}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;scroll-snap-type:none}}
+@media(prefers-reduced-motion:reduce){.run{overflow-x:auto}.run-track{animation:none}.run-set[aria-hidden]{display:none}html{scroll-behavior:auto;scroll-snap-type:none}}
 </style>
 </head>
 <body>
@@ -244,14 +252,17 @@ details p{color:var(--coffee);padding:0 2px 18px}
 <section class="sum" id="summary">
   <div class="in">
     <p class="k">COURSE</p>
-    <h2 class="t">全科班，一張看懂</h2>
-    <dl class="facts body">
-      <div><dt>課程</dt><dd>熱蠟全科班 3＋1 天</dd></div>
-      <div><dt>費用</dt><dd>NT$39,800</dd></div>
+    <h2 class="t">熱蠟職人全科班，<br>四大特色一張看懂</h2>
+    <ol class="feats body">
+      <li><small>特色一</small><h3>多品牌</h3><p>親手比較，<span class="nb">學會自己判斷</span></p></li>
+      <li><small>特色二</small><h3>4–6 位<span class="nb">真人模特兒實作</span></h3><p>從接待、說明<span class="nb">到完整操作</span></p></li>
+      <li><small>特色三</small><h3>學前預習影片</h3><p>報名後就能看，<span class="nb">上課更快上手</span></p></li>
+      <li><small>特色四</small><h3>一對一手把手</h3><p>照你的節奏，不趕課</p></li>
+    </ol>
+    <dl class="facts">
+      <div><dt>課程</dt><dd>熱蠟職人全科班 3＋1 天</dd></div>
       <div><dt>上課</dt><dd>3 天實體＋1 天彈性</dd></div>
-      <div><dt>實作</dt><dd>4–6 位真人模特兒</dd></div>
       <div><dt>部位</dt><dd>全手、全腳（含手指、腳趾）、腋下、小鬍子、私密比基尼線</dd></div>
-      <div><dt>教學</dt><dd>一對一手把手，多品牌實作</dd></div>
       <div><dt>蠟品</dt><dd>上課會使用、試用到 Lycon・義朵・Rica・VLB 等蠟品</dd></div>
       <div><dt>包含</dt><dd>材料包、四支預習影片、講義、證書</dd></div>
       <div><dt>課後</dt><dd>永久群組解答，一年內可複訓</dd></div>
@@ -388,12 +399,11 @@ details p{color:var(--coffee);padding:0 2px 18px}
       <h2 class="t">手把手教學，<span class="nb">陪你一步一步做到</span></h2>
     </div>
   </div>
+  <div class="run" id="class" role="group" aria-label="學員實作照片">
+    <div class="run-track"><div class="run-set"><img src="/assets/course/class-1.webp" alt="學員笑著準備上蠟" width="675" height="900"><img src="/assets/course/faq-1.webp" alt="學員專注操作" width="675" height="900"><img src="/assets/course/class-2.webp" alt="學員專注操作" width="675" height="900"><img src="/assets/course/faq-2.webp" alt="學員為模特兒操作" width="675" height="900"></div></div>
+  </div>
+  <p class="small">真人實作，一位一位練到手感穩定<br>皆為學員上課實作照片</p>
   <div class="in">
-    <div id="class">
-      <div class="pair" style="margin-bottom:12px"><img src="/assets/course/class-1.webp" alt="學員笑著準備上蠟" width="675" height="900" loading="lazy"><img src="/assets/course/class-2.webp" alt="學員專注操作" width="675" height="900" loading="lazy"></div>
-      <div class="quad"><img src="/assets/course/student-1.webp" alt="學員實作中" width="675" height="900" loading="lazy"><img src="/assets/course/student-3.webp" alt="學員實作中" width="675" height="900" loading="lazy"><img src="/assets/course/student-4-crop.webp" alt="學員實作中" width="489" height="652" loading="lazy"><img src="/assets/course/student-5.webp" alt="學員實作中" width="675" height="900" loading="lazy"></div>
-      <p class="small" style="margin-bottom:28px">真人實作，一位一位練到手感穩定<br>皆為學員上課實作照片</p>
-    </div>
     <p class="lead">學習，就是不斷反覆練習，<br>在錯誤裡，慢慢找到手感。</p>
     <ol class="num">
       <li><b>1</b><h3>先看示範</h3><p>看綺綺完整做一次</p></li>
@@ -445,7 +455,7 @@ details p{color:var(--coffee);padding:0 2px 18px}
     <div class="grad">
       <h2 class="t">結業的那一天</h2>
       <p class="sub">從第一堂課，到親手接過證書</p>
-      <div class="cols2"><div><img src="/assets/course/grad-1.webp" alt="學員結業合照" width="675" height="900" loading="lazy"><img src="/assets/course/grad-2.webp" alt="學員拿著結業證書" width="506" height="900" loading="lazy"></div><div><img src="/assets/course/grad-3.webp" alt="綺綺頒發結業證書" width="768" height="1100" loading="lazy"><img src="/assets/course/grad-4.webp" alt="學員結業頒證" width="618" height="1100" loading="lazy"></div></div>
+      <div class="grads"><img src="/assets/course/grad-1.webp" alt="學員結業合照" width="675" height="900" loading="lazy"><img src="/assets/course/grad-3.webp" alt="綺綺頒發結業證書" width="768" height="1100" loading="lazy"><img src="/assets/course/grad-4.webp" alt="學員結業頒證" width="618" height="1100" loading="lazy"></div>
     </div>
   </div>
 </section>
@@ -468,7 +478,7 @@ details p{color:var(--coffee);padding:0 2px 18px}
     <p class="k">SPACE</p>
     <h2 class="t">一對一的獨立教室，<br>安靜、乾淨、專心學</h2>
     <ul class="rooms body">
-      <li><img src="/assets/course/space-1.webp" alt="操作空間" width="900" height="1200" loading="lazy"><span>操作空間</span></li><li><img src="/assets/course/space-2.webp" alt="休息區" width="900" height="1200" loading="lazy"><span>休息區</span></li><li><img src="/assets/course/space-3.webp" alt="暖光角落" width="900" height="1200" loading="lazy"><span>暖光角落</span></li><li><img src="/assets/course/space-4.webp" alt="器具消毒" width="900" height="1200" loading="lazy"><span>器具消毒</span></li>
+      <li><img src="/assets/course/space-1.webp" alt="操作空間" width="900" height="1200" loading="lazy"><span>操作空間</span></li><li><img src="/assets/course/space-2.webp" alt="休息區" width="900" height="1200" loading="lazy"><span>休息區</span></li><li><img src="/assets/course/space-3.webp" alt="暖光角落" width="900" height="1200" loading="lazy"><span>暖光角落</span></li><li><img src="/assets/course/space-4.webp" alt="舒適空間" width="900" height="1200" loading="lazy"><span>舒適空間</span></li>
     </ul>
     <p class="small">七七美學空間・基隆</p>
   </div>
@@ -477,8 +487,7 @@ details p{color:var(--coffee);padding:0 2px 18px}
 <section id="faq" style="background:var(--milk)">
   <div class="in">
     <p class="k">Q&amp;A</p>
-    <h2 class="t">報名前，你可能想問</h2>
-    <div class="pair faq-pair"><img src="/assets/course/faq-1.webp" alt="學員專注操作" width="675" height="900" loading="lazy"><img src="/assets/course/faq-2.webp" alt="學員為模特兒操作" width="675" height="900" loading="lazy"></div>
+    <h2 class="t" style="margin-bottom:24px">報名前，你可能想問</h2>
     <details><summary>完全沒有經驗，可以學嗎？</summary><p>當然可以！很多來上課的同學，都是第一次接觸熱蠟，所以你一點都不用擔心。報名後，我會先給你四支預習影片，讓你在家就能先認識熱蠟。上課是一對一，我會照你的速度慢慢教，不懂的地方隨時問我，我們一起把基礎打穩。</p></details>
     <details><summary>學完真的能上手嗎？</summary><p>這也是我最在意的事情。所以課程裡，你會實際服務 4–6 位真人模特兒，從接待、說明到完整操作，一位一位練到手感穩定。結業之後也不是就結束了，有任何問題都可以在群組問我；手感不熟的話，一年內也可以回來複訓。</p></details>
     <details><summary>一定要用指定品牌的蠟嗎？</summary><p>不用喔！我的教學是無框架、不綁品牌的。上課時，你會使用、試用到 Lycon、義朵、Rica、VLB 等不同的蠟（不定時更新），讓你親手比較不同蠟的質地和手感。我更希望你學會看懂蠟的特性，還有客人的膚況，這樣以後不管用哪個品牌，你都能自己判斷、自己上手。</p></details>
@@ -556,6 +565,14 @@ details p{color:var(--coffee);padding:0 2px 18px}
       });
     });
   });
+
+  // 跑馬燈：同一組照片接四次，每次移動一組的寬度，首尾才會無縫相接
+  const set = document.querySelector('.run-set');
+  for (let i = 0; i < 3; i++) {
+    const copy = set.cloneNode(true);
+    copy.setAttribute('aria-hidden', 'true');
+    set.after(copy);
+  }
 
   const slides = [...document.querySelectorAll('.slide')], count = document.querySelector('.car-nav span');
   let at = 0;
