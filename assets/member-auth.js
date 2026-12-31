@@ -21,7 +21,7 @@ import {
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 
 const { auth, db } = getPublicFirebase();
-const VERSION = "20260915-member2";
+const VERSION = "20261231-fullname";
 const PENDING_TARGET_KEY = "77waxing_member_pending_target";
 const PROFILE_COLLECTION = "memberProfiles";
 const IDENTITY_STATUS_URL = "https://77waxing-line-auth-proxy.max19450.workers.dev/";
@@ -103,7 +103,7 @@ function ensureLoginModal() {
         <button class="member-provider member-provider-line" type="button" data-member-provider="line"><span>LINE</span><small>使用 LINE 登入</small></button>
       </div>
       <p class="member-auth-status" data-member-auth-status aria-live="polite"></p>
-      <p class="member-auth-foot">第一次登入即建立會員，不需要另外填寫註冊表。</p>
+      <p class="member-auth-foot">第一次登入會請你填寫全名，方便我們確認與紀錄。</p>
     </section>`;
   document.body.appendChild(wrap);
   wrap.querySelectorAll("[data-member-auth-close]").forEach((button) => {
@@ -254,7 +254,8 @@ async function loadProfile(user) {
     return initial;
   } catch (error) {
     console.warn("member profile unavailable", error);
-    return fallback;
+    // 讀不到資料時不知道是否填過全名，先不要跳出全名視窗。
+    return { ...fallback, unavailable: true };
   }
 }
 
@@ -294,7 +295,7 @@ async function saveProfile(patch) {
 
 function memberButtonLabel() {
   if (!isMember()) return "登入 / 註冊";
-  return currentProfile?.displayName || currentUser.displayName || (isShopPage() ? "會員中心" : "會員紀錄");
+  return currentProfile?.fullName || currentProfile?.displayName || currentUser.displayName || (isShopPage() ? "會員中心" : "會員紀錄");
 }
 
 function ensureMainMemberButton() {
@@ -436,10 +437,11 @@ async function openMemberCenter() {
   }
   if (request !== memberCenterRequest || !isMember() || currentUser.uid !== uid || wrap.hidden) return;
   summary.innerHTML = `
-    <div><small>會員名稱</small><b>${esc(profile?.displayName || currentUser.displayName || "—")}</b></div>
+    <div><small>全名</small><b>${esc(profile?.fullName || "尚未填寫")}</b><button type="button" class="member-name-edit" data-member-name-edit>${profile?.fullName ? "修改" : "填寫"}</button></div>
     <div><small>電話</small><b>${esc(profile?.phone || "尚未填寫")}</b></div>
     ${shop ? "" : `<div><small>生理性別</small><b>${esc(genderText(profile?.gender))}</b></div>`}
     <div><small>生日</small><b>${esc(rocBirthday(profile?.birthday))}</b></div>`;
+  summary.querySelector("[data-member-name-edit]").addEventListener("click", () => openNameModal());
   if (shop) {
     // Reuse the store's existing order view and owner-scoped order subscription.
     // Do not fetch bookings and do not disguise treatment rows as order rows.
@@ -481,6 +483,187 @@ async function openMemberCenter() {
   }
 }
 
+// ---- 會員全名 ----
+// 全名存在 memberProfiles.fullName，兩個網站共用；確認過一次，另一站就不用再填。
+// LINE 暱稱（lineName／displayName）不能當作全名。
+let nameReturnToCenter = false;
+
+function normalizeFullName(value) {
+  return String(value ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+function fullNameError(name) {
+  if (!name) return "請輸入你的全名。";
+  if (!/^[\p{L}\p{M}\s.·•‧・'’,-]+$/u.test(name)) return "全名請只填文字，不要加數字、表情符號或其他記號。";
+  if ((name.match(/\p{L}/gu) || []).length < 2) return "請輸入完整的姓名，包含姓氏和名字。";
+  if (name.length > 40) return "全名最多 40 個字。";
+  return "";
+}
+
+function ensureNameModal() {
+  let wrap = document.querySelector("#member-name-wrap");
+  if (wrap) return wrap;
+  wrap = document.createElement("div");
+  wrap.id = "member-name-wrap";
+  wrap.className = "member-auth-wrap";
+  wrap.hidden = true;
+  wrap.innerHTML = `
+    <div class="member-auth-backdrop"></div>
+    <section class="member-auth-card" role="dialog" aria-modal="true" aria-labelledby="member-name-title">
+      <button class="member-auth-close" type="button" data-member-name-close aria-label="關閉">×</button>
+      <div class="member-auth-kicker">${isShopPage() ? "77select" : "77waxing"} MEMBER</div>
+      <h2 id="member-name-title" tabindex="-1"></h2>
+      <form data-member-name-form novalidate>
+        <p class="member-auth-copy">方便我們確認與紀錄，請填真實姓名，不要填 LINE 暱稱。</p>
+        <label class="member-name-field">全名<input name="memberFullName" autocomplete="name" maxlength="40" placeholder="例如：王小明" aria-describedby="member-name-error" required></label>
+        <p class="member-auth-status" id="member-name-error" data-member-name-error data-state="error" role="alert"></p>
+        <button class="member-name-primary" type="submit">下一步</button>
+      </form>
+      <div data-member-name-confirm hidden>
+        <p class="member-auth-copy">請再看一次，這是你的全名嗎？</p>
+        <p class="member-name-preview" data-member-name-preview></p>
+        <p class="member-auth-status" data-member-name-status role="status"></p>
+        <div class="member-name-actions">
+          <button class="member-name-secondary" type="button" data-member-name-back>返回修改</button>
+          <button class="member-name-primary" type="button" data-member-name-save>正確，儲存</button>
+        </div>
+      </div>
+      <button class="member-logout member-name-logout" type="button" data-member-name-logout>先登出</button>
+    </section>`;
+  document.body.appendChild(wrap);
+  const input = wrap.querySelector('[name="memberFullName"]');
+  const error = wrap.querySelector("[data-member-name-error]");
+  wrap.querySelector("[data-member-name-form]").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = normalizeFullName(input.value);
+    const message = fullNameError(name);
+    error.textContent = message;
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+    if (message) return input.focus();
+    input.value = name;
+    showNameStep("confirm", name);
+  });
+  input.addEventListener("input", () => { error.textContent = ""; input.removeAttribute("aria-invalid"); });
+  wrap.querySelector("[data-member-name-back]").addEventListener("click", () => showNameStep("form"));
+  wrap.querySelector("[data-member-name-save]").addEventListener("click", confirmFullName);
+  wrap.querySelector("[data-member-name-close]").addEventListener("click", () => finishNameModal());
+  wrap.querySelector("[data-member-name-logout]").addEventListener("click", () => signOut(auth));
+  // 視窗開著時，Tab 只在視窗內移動。
+  wrap.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const items = [...wrap.querySelectorAll("button, input")].filter((item) => !item.disabled && item.offsetParent);
+    const edge = event.shiftKey ? items[0] : items.at(-1);
+    if (document.activeElement !== edge && wrap.contains(document.activeElement)) return;
+    event.preventDefault();
+    (event.shiftKey ? items.at(-1) : items[0])?.focus();
+  });
+  return wrap;
+}
+
+function showNameStep(step, name = "") {
+  const wrap = ensureNameModal();
+  const confirming = step === "confirm";
+  wrap.querySelector("[data-member-name-form]").hidden = confirming;
+  wrap.querySelector("[data-member-name-confirm]").hidden = !confirming;
+  wrap.querySelector("#member-name-title").textContent = confirming ? "確認全名" : "請輸入你的全名";
+  wrap.querySelector("[data-member-name-status]").textContent = "";
+  if (confirming) {
+    wrap.querySelector("[data-member-name-preview]").textContent = name;
+    wrap.querySelector("#member-name-title").focus();
+  } else {
+    wrap.querySelector('[name="memberFullName"]').focus();
+  }
+}
+
+// required：第一次登入必須填完；從會員中心修改時可以關閉。
+function openNameModal({ required = false } = {}) {
+  const wrap = ensureNameModal();
+  // 兩個視窗同一層，先關會員中心才不會蓋住；從會員中心進來的，結束後會再打開。
+  closeMemberCenter();
+  nameReturnToCenter = !required;
+  wrap.querySelector("[data-member-name-close]").hidden = required;
+  wrap.querySelector("[data-member-name-logout]").hidden = !required;
+  wrap.querySelector("[data-member-name-error]").textContent = "";
+  wrap.querySelector('[name="memberFullName"]').value = currentProfile?.fullName || "";
+  wrap.hidden = false;
+  document.documentElement.classList.add("member-auth-open");
+  showNameStep("form");
+}
+
+function askFullNameIfMissing() {
+  // LINE 登入收尾時會重新載入頁面，等載入後再問，顧客才不會打到一半被清空。
+  if (window.__77_LINE_LOGIN_PENDING__ || !isMember()) return;
+  if (!currentProfile || currentProfile.unavailable || currentProfile.fullName) return;
+  openNameModal({ required: true });
+}
+
+function closeNameModal() {
+  const wrap = document.querySelector("#member-name-wrap");
+  if (!wrap || wrap.hidden) return;
+  wrap.hidden = true;
+  document.documentElement.classList.remove("member-auth-open");
+}
+
+function finishNameModal() {
+  closeNameModal();
+  if (nameReturnToCenter) openMemberCenter();
+}
+
+async function saveFullName(name) {
+  const uid = currentUser.uid;
+  let timer = 0;
+  try {
+    // 離線時 setDoc 會一直等，超過時間就請顧客再試一次。
+    await Promise.race([
+      setDoc(doc(db, PROFILE_COLLECTION, uid), {
+        uid,
+        fullName: name,
+        displayName: name,
+        fullNameConfirmedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }, { merge: true }),
+      new Promise((_resolve, reject) => { timer = setTimeout(() => reject(new Error("full name save timeout")), 15000); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (currentUser?.uid !== uid) return false;
+  const previous = currentProfile?.fullName || "";
+  currentProfile = { ...(currentProfile || fallbackProfile(currentUser)), fullName: name, displayName: name };
+  // 表單裡還是舊全名的欄位一起更新；顧客自己改過的內容不動。
+  document.querySelectorAll('#booking [name="name"], #checkout-name, #qa-name').forEach((field) => {
+    if (previous && field.value === previous) {
+      field.value = name;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  return true;
+}
+
+async function confirmFullName() {
+  const wrap = ensureNameModal();
+  const buttons = wrap.querySelectorAll("[data-member-name-confirm] button, [data-member-name-close]");
+  const status = wrap.querySelector("[data-member-name-status]");
+  const name = normalizeFullName(wrap.querySelector('[name="memberFullName"]').value);
+  if (!isMember() || fullNameError(name)) return showNameStep("form");
+  buttons.forEach((button) => { button.disabled = true; });
+  status.dataset.state = "";
+  status.textContent = "儲存中…";
+  try {
+    if (!await saveFullName(name)) return;
+    syncMemberButtons();
+    applyProfileToBooking();
+    applyProfileToShop();
+    finishNameModal();
+  } catch (error) {
+    console.warn("member full name save unavailable", error);
+    status.dataset.state = "error";
+    status.textContent = "還沒有儲存成功，請確認網路後再按一次。";
+  } finally {
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
 function fillFieldOnce(element, value, { force = false } = {}) {
   if (!element || value == null || value === "" || element.dataset.memberPrefilled === "1") return;
   if (!force && element.value) return;
@@ -517,7 +700,7 @@ function applyProfileToBooking() {
   }
   if (lineInput) lineInput.value = currentProfile.lineId || "";
 
-  fillFieldOnce(root.querySelector('[name="name"]'), currentProfile.displayName || currentUser.displayName || "");
+  fillFieldOnce(root.querySelector('[name="name"]'), currentProfile.fullName || "");
   fillFieldOnce(root.querySelector('[name="phoneCountry"]'), currentProfile.phoneCountry || "Taiwan", { force: true });
   fillFieldOnce(root.querySelector('[name="phone"]'), currentProfile.phone || "");
   fillFieldOnce(root.querySelector('[name="gender"]'), currentProfile.gender || "");
@@ -535,7 +718,6 @@ async function saveBookingProfile() {
   const root = document.querySelector("#booking");
   if (!root) return;
   await saveProfile({
-    displayName: root.querySelector('[name="name"]')?.value.trim() || currentProfile?.displayName || "",
     phone: root.querySelector('[name="phone"]')?.value.trim() || currentProfile?.phone || "",
     phoneCountry: root.querySelector('[name="phoneCountry"]')?.value || currentProfile?.phoneCountry || "Taiwan",
     gender: root.querySelector('[name="gender"]')?.value || currentProfile?.gender || "",
@@ -548,17 +730,17 @@ async function saveBookingProfile() {
 
 function applyProfileToShop() {
   if (!isMember() || !currentProfile) return;
-  fillFieldOnce(document.querySelector("#checkout-name"), currentProfile.displayName || "");
+  fillFieldOnce(document.querySelector("#checkout-name"), currentProfile.fullName || "");
   fillFieldOnce(document.querySelector("#checkout-phone"), currentProfile.phone || "");
-  fillFieldOnce(document.querySelector("#qa-name"), currentProfile.displayName || "");
+  fillFieldOnce(document.querySelector("#qa-name"), currentProfile.fullName || "");
 }
 
 async function saveShopProfile() {
   if (!isMember()) return;
-  const name = document.querySelector("#checkout-name")?.value.trim() || document.querySelector("#qa-name")?.value.trim() || "";
   const phone = document.querySelector("#checkout-phone")?.value.trim() || "";
-  if (!name && !phone) return;
-  await saveProfile({ displayName: name || currentProfile?.displayName || "", phone: phone || currentProfile?.phone || "" });
+  if (!phone) return;
+  // 收件人可能是別人，不會改到會員的全名。
+  await saveProfile({ phone });
   syncMemberButtons();
 }
 
@@ -641,6 +823,7 @@ ensureLoginModal();
 interceptProtectedActions();
 watchDom();
 window.addEventListener("77waxing:booking-created", () => saveBookingProfile());
+window.addEventListener("77waxing:line-login-settled", askFullNameIfMissing);
 
 await setPersistence(auth, browserLocalPersistence).catch(() => {});
 await handleRedirectResult();
@@ -649,6 +832,7 @@ onAuthStateChanged(auth, async (user) => {
   if (currentUser?.uid !== user?.uid || !isMember(user)) {
     clearMemberPrefills();
     closeMemberCenter();
+    closeNameModal();
     const center = document.querySelector("#member-center-wrap");
     center?.querySelector("[data-member-profile-summary]")?.replaceChildren();
     center?.querySelector("[data-member-history]")?.replaceChildren();
@@ -666,6 +850,7 @@ onAuthStateChanged(auth, async (user) => {
     syncMemberButtons();
     applyProfileToBooking();
     applyProfileToShop();
+    askFullNameIfMissing();
     return;
   }
 

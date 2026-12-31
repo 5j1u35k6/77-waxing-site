@@ -3,7 +3,7 @@ import { mergeStoredCustomerRecords, customerRecordKey, renderStoredRecordHistor
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocFromServer, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { analyzeCustomers, renderCustomerAnalytics } from './customer-analytics.js?v=20261208-1';
-import { mountBirthdayView } from './admin-birthday.js?v=20261231-birthday';
+import { mountBirthdayView } from './admin-birthday.js?v=20261231-fullname';
 import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261209-line';
 import { mountAdminAccounts } from "./admin-accounts.js?v=20261231-account";
 
@@ -48,7 +48,7 @@ function customerModal(row){
   let modal=document.querySelector('[data-customer-history-modal]');
   if(!modal){modal=document.createElement('div');modal.className='admin-customer-modal';modal.dataset.customerHistoryModal='1';document.body.appendChild(modal);}
   // 依序：基本資料 → 預約歷史 → 備註（最新） → 資料表
-  modal.innerHTML=`<section class="admin-customer-dialog" role="dialog" aria-modal="true"><header class="admin-customer-dialog-head"><div><small>CUSTOMER HISTORY</small><h3>${escapeHtml(row.name)}</h3></div><button type="button" class="admin-customer-close" data-close-customer-history>×</button></header><div class="admin-customer-body"><section class="admin-customer-basic"><h4>基本資料</h4><div class="admin-customer-contact"><article><small>姓名</small><b>${escapeHtml(row.name||"—")}</b></article><article><small>手機</small><b>${escapeHtml(row.phone||"—")}</b></article><article><small>生日</small><b>${escapeHtml(rocBirthday(row.birthday))}</b></article><article><small>LINE 綁定</small><b>${escapeHtml(row.lineId||"—")}</b></article></div></section><section class="admin-customer-history"><h4>預約歷史</h4><div class="admin-customer-history-list">${related.map(b=>`<article class="admin-history-row"><time>${escapeHtml(b.preferredDate||"—")}</time><strong>${escapeHtml(b.preferredTime||"—")}</strong><span>${escapeHtml(String(b.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}</span><small>${escapeHtml(statusText(b.status))}</small></article>`).join("")||'<div class="admin-history-empty">目前沒有預約紀錄。</div>'}</div></section><div data-notes-slot></div><div data-records-slot></div></div></section>`;
+  modal.innerHTML=`<section class="admin-customer-dialog" role="dialog" aria-modal="true"><header class="admin-customer-dialog-head"><div><small>CUSTOMER HISTORY</small><h3>${escapeHtml(row.name)}</h3></div><button type="button" class="admin-customer-close" data-close-customer-history>×</button></header><div class="admin-customer-body"><section class="admin-customer-basic"><h4>基本資料</h4><div class="admin-customer-contact"><article><small>姓名</small><b>${escapeHtml(row.name||"—")}</b></article><article><small>手機</small><b>${escapeHtml(row.phone||"—")}</b></article><article><small>生日</small><b>${escapeHtml(rocBirthday(row.birthday))}</b></article><article><small>LINE 綁定</small><b>${escapeHtml(row.lineId||"—")}</b></article><article><small>會員全名（本人確認）</small><b>${escapeHtml(memberFullNames(row)||"尚未填寫")}</b></article></div></section><section class="admin-customer-history"><h4>預約歷史</h4><div class="admin-customer-history-list">${related.map(b=>`<article class="admin-history-row"><time>${escapeHtml(b.preferredDate||"—")}</time><strong>${escapeHtml(b.preferredTime||"—")}</strong><span>${escapeHtml(String(b.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}</span><small>${escapeHtml(statusText(b.status))}</small></article>`).join("")||'<div class="admin-history-empty">目前沒有預約紀錄。</div>'}</div></section><div data-notes-slot></div><div data-records-slot></div></div></section>`;
   modal.hidden=false;
   const body=modal.querySelector('.admin-customer-body');
   mountCustomerNotes(body,db,auth,row);
@@ -88,6 +88,8 @@ function renderCalendar(){
 }
 
 function linkedLineName(booking){const profile=memberProfiles.get(booking.ownerUid)||{};if(profile.lineName)return profile.lineName;if(booking.customerLineName)return booking.customerLineName;if(booking.customerLineId||profile.lineId||profile.lineUserId)return "LINE 已綁定";return "";}
+// 顧客登入後自己填寫並確認的全名；預約姓名可能是幫別人填的，兩個分開顯示。
+function memberFullNames(row){return [...new Set((row.uids||[]).map(uid=>memberProfiles.get(uid)?.fullName).filter(Boolean))].join("、");}
 function customerRowFromBooking(b,key){return {key,name:b.customerName||"未命名",phone:b.customerPhone||"",birthday:b.customerBirthday||"",lineId:linkedLineName(b),count:0,last:"",services:new Set(),uids:[]};}
 function buildCustomerMap(){
   const map=new Map();

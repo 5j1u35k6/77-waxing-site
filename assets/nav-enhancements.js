@@ -6,8 +6,8 @@
 
 (()=>{
   const source=document.currentScript?.src||location.href;
-  const memberUrl=new URL('./member-auth.js?v=20261209-line',source).href;
-  const popupFixUrl=new URL('./member-auth-popup-fix.js?v=20261209-line',source).href;
+  const memberUrl=new URL('./member-auth.js?v=20261231-fullname',source).href;
+  const popupFixUrl=new URL('./member-auth-popup-fix.js?v=20261231-fullname',source).href;
   import(memberUrl)
     .then(()=>import(popupFixUrl))
     .catch(error=>console.warn('77waxing member layer unavailable',error));

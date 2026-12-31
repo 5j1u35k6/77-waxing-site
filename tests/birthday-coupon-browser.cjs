@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
 });
 const appStub='const apps=[{name:"[DEFAULT]"}];export const initializeApp=(_c,name="[DEFAULT]")=>{let a=apps.find(x=>x.name===name);if(!a)apps.push(a={name});return a};export const getApp=()=>apps[0];export const getApps=()=>apps;';
-const authStub='const auth={currentUser:{uid:"admin",isAnonymous:false,getIdToken:async()=>"t"},authStateReady:async()=>{}};export const getAuth=()=>auth;export const browserLocalPersistence={};export const setPersistence=async()=>{};export const signOut=async()=>{};export const signInWithCustomToken=async()=>{};export const signInAnonymously=async()=>({user:auth.currentUser});export const updateProfile=async()=>{};export const onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(auth.currentUser),0);return()=>{}};';
+const authStub='const auth={currentUser:{uid:"admin",isAnonymous:false,getIdToken:async()=>"t"},authStateReady:async()=>{}};export const getAuth=()=>auth;export const browserLocalPersistence={};export const setPersistence=async()=>{};export const signOut=async()=>{};export const signInWithCustomToken=async()=>{};export const signInWithEmailAndPassword=async()=>{};export const signInAnonymously=async()=>({user:auth.currentUser});export const updateProfile=async()=>{};export const onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(auth.currentUser),0);return()=>{}};';
 const storeStub=`const rows=window.mockRows;const listeners=new Set();const emit=()=>listeners.forEach(fn=>fn());let n=0;
 const snap=ref=>({id:ref.id,ref,exists:()=>rows[ref.path]!==undefined,data:()=>rows[ref.path]&&structuredClone(rows[ref.path])});
 const ops={'==':(a,b)=>a===b,'>=':(a,b)=>a>=b,'<=':(a,b)=>a<=b};
@@ -24,7 +24,7 @@ export const runTransaction=async(_d,fn)=>{const w=[];const out=await fn({get:ge
 
 const L=c=>'line_U'+c.repeat(32),item=(id,name)=>({id,name,durationMinutes:60,durationLabel:'約 60 分鐘',priceLabel:'$999',enabled:true});
 const booking=(ownerUid,customerName,customerPhone,customerBirthday,preferredDate='2026-12-01')=>({ownerUid,customerName,customerPhone,customerBirthday,preferredDate,preferredTime:'10:00',serviceName:'女士熱蠟｜全腿',status:'completed',customerLineName:ownerUid.startsWith('line_')?customerName:''});
-const rows={'admins/admin':{},'settings/general':{},
+const rows={'admins/admin':{loginName:'admin'},'settings/general':{},
   'services/catalog-main':{categories:[{key:'women',slug:'women',name:'女士熱蠟',en:'W',enabled:true,notes:[],groups:[{id:'g',title:'主',kind:'main',items:[item('a','全腿'),item('b','腋下'),{...item('x','停用項目'),enabled:false}]}]},{key:'skin',slug:'skin',name:'肌膚管理',en:'S',enabled:true,notes:[],groups:[{id:'s',title:'臉',kind:'main',items:[item('c','CICA 深層修復')]}]}]},
   'bookings/1':booking(L('a'),'王小美','0911111111','1995-01-20'),'bookings/2':booking(L('b'),'陳封鎖','0922222222','1990-01-05'),
   'bookings/3':booking('anon','林無線','0933333333','1988-01-12'),'bookings/4':booking(L('c'),'李媽媽','0944444444','1970-01-08'),

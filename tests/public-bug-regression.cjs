@@ -177,21 +177,21 @@ test('Switching members clears the previous prefilled contact and hidden LINE su
   const root = { querySelector: selector => { const match = selector.match(/name="([^"]+)"/); return match ? fields[match[1]] : null; } };
   const document = { querySelector: selector => selector === '#booking' ? root : null, querySelectorAll: selector => selector.includes('data-member-prefilled') ? Object.values(fields).filter(field => field.dataset.memberPrefilled === '1') : [fields.line] };
   const callback = part('assets/member-auth.js', 'onAuthStateChanged(auth, async (user) => {', '  authReady = true;').replace('onAuthStateChanged(auth, async (user) => {', 'async function changedUser(user) {') + '\n}';
-  const state = context(part('assets/member-auth.js', 'function fillFieldOnce(', '\nasync function saveBookingProfile(') + callback, { document, Event: class {}, isMember: user => user ? !user.isAnonymous : true, closeMemberCenter() {}, currentUser: { uid: 'A', displayName: 'A' }, currentProfile: { displayName: 'A', phone: '0900000001', lineId: 'line-A' } });
+  const state = context(part('assets/member-auth.js', 'function fillFieldOnce(', '\nasync function saveBookingProfile(') + callback, { document, Event: class {}, isMember: user => user ? !user.isAnonymous : true, closeMemberCenter() {}, closeNameModal() {}, currentUser: { uid: 'A', displayName: 'A' }, currentProfile: { displayName: 'A', phone: '0900000001', lineId: 'line-A' } });
   state.applyProfileToBooking(); assert.equal(fields.phone.value, '0900000001'); assert.equal(fields.line.value, 'line-A');
-  await state.changedUser({ uid: 'B' }); state.currentUser = { uid: 'B' }; state.currentProfile = { displayName: 'B', phone: '0900000002', lineId: '' }; state.applyProfileToBooking();
+  await state.changedUser({ uid: 'B' }); state.currentUser = { uid: 'B' }; state.currentProfile = { fullName: 'B', displayName: '暱稱', phone: '0900000002', lineId: '' }; state.applyProfileToBooking();
   assert.equal(fields.phone.value, '0900000002'); assert.equal(fields.name.value, 'B'); assert.equal(fields.line.value, '');
 });
 
 test('LINE return preserves the price-table preselected service hash', async () => {
   const tasks = [], destination = 'https://77studio.win/booking/#category=men&item=fixture'; let replaced = '';
-  const state = context(part('assets/member-auth-popup-fix.js', 'async function consumeLineCallback()', '\nasync function beginLineLogin()'), {
+  const state = context(part('assets/member-auth-popup-fix.js', 'function setLineLoginPending(', '\nasync function beginLineLogin()'), {
     location: { origin: 'https://77studio.win', href: 'https://77studio.win/booking/', hash: '#77line_token=fixture&77line_state=valid', reload() {}, replace: value => { replaced = value; } },
     getExpectedState: () => 'valid', getPendingTarget: () => destination, clearExpectedState() {}, clearPendingTarget() {}, cleanAuthFragment() {}, rememberDebug() {}, decodeCustomClaims: () => ({}), auth: {}, db: {}, browserLocalPersistence: {},
     setPersistence: async () => {}, signInWithCustomToken: async () => ({ user: { uid: 'fixture-member', isAnonymous: false, getIdToken: async () => 'fixture' } }), setStatus() {}, doc: () => ({}), setDoc: async () => {}, serverTimestamp: () => 1,
     window: { dispatchEvent() {} }, CustomEvent: class {}, setTimeout: callback => tasks.push(callback), showLoginError() {},
   });
-  await state.consumeLineCallback(); tasks.forEach(callback => callback()); assert.equal(replaced, destination);
+  await state.consumeLineCallback(); assert.equal(state.window.__77_LINE_LOGIN_PENDING__, true, 'no name prompt before the page settles'); tasks.forEach(callback => callback()); assert.equal(replaced, destination); assert.equal(state.window.__77_LINE_LOGIN_PENDING__, false);
 });
 
 test('Fresh catalog data replaces cached homepage cards immediately', () => {
