@@ -8,17 +8,6 @@ export const onHalfHour = (time) => minutesOf(time) % LOCK_MINUTES === 0;
 export const lockOverlaps = (a, b) => Math.abs(minutesOf(a) - minutesOf(b)) < LOCK_MINUTES;
 export const extraTimesOf = (value) => Array.isArray(value?.extraTimes) ? value.extraTimes.map(String).filter(isTime) : [];
 
-// 店家關閉的時段是否擋到這筆預約。非整點／半點的關閉只代表那個特殊時段不開放；
-// 特殊時段是店家特地開的，所以它的前 30 分鐘不受關閉時段影響，再後面的關閉時段仍然有效。
-export function closedFor(blocked, startTime, lockTimes) {
-  return [...blocked].some((time) => {
-    if (time === startTime) return true;
-    if (!isTime(time) || !onHalfHour(time)) return false;
-    if (!onHalfHour(startTime) && lockOverlaps(time, startTime)) return false;
-    return lockTimes.some((lockTime) => lockOverlaps(time, lockTime));
-  });
-}
-
 // 交易只能逐一讀取文件：列出可能和這些鎖重疊、但開始時間不同的鎖。
 // knownTimes 是當天已知的特殊時段與時段鎖，用來得知有哪些非整點／半點的時間。
 export function nearbyLockTimes(lockTimes, knownTimes) {

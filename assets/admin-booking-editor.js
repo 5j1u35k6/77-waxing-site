@@ -4,7 +4,7 @@ import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=2026120
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { appointmentStartMs } from "./deposit-rules.js?v=20261209-3";
 import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
-import { closedFor, extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-typed";
+import { extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-start";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const addMinutes=(time,amount)=>{const [h,m]=String(time).split(':').map(Number);const total=h*60+m+amount;return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
 const MAX_SLOTS=24;
@@ -114,7 +114,7 @@ async function openEditor(id){
   const close=()=>{host.hidden=true;host.innerHTML='';};
   const save=find('[data-editor-save]'),message=find('[data-editor-message]'),range=find('[data-editor-range]');
   const update=()=>{
-    const times=slotTimes(start,slots),conflict=[...day.taken].find(time=>times.some(own=>lockOverlaps(own,time))),closed=closedFor(day.blocked,times[0],times);
+    const times=slotTimes(start,slots),conflict=[...day.taken].find(time=>times.some(own=>lockOverlaps(own,time))),closed=day.blocked.has(times[0]);
     const changed=slotTime(start)!==slotTime(original.start)||slots!==original.slots;
     find('[data-editor-value="start"]').textContent=slotTime(start);
     find('[data-editor-value="slots"]').textContent=minutesText(slots*30);
@@ -124,7 +124,7 @@ async function openEditor(id){
     });
     range.classList.toggle('error',Boolean(conflict));
     range.textContent=conflict?`${rangeText(start,slots)} 不能預約：${conflict} 已經有其他預約。`
-      :`${changed?`原本 ${rangeText(original.start,original.slots)}，改成 ${rangeText(start,slots)}。`:`目前 ${rangeText(start,slots)}。`}${closed?'這段時間包含店家自己關閉的時段，仍然可以儲存。':''}${changed?'系統不會自動通知顧客，請記得告訴顧客新的時間。':''}`;
+      :`${changed?`原本 ${rangeText(original.start,original.slots)}，改成 ${rangeText(start,slots)}。`:`目前 ${rangeText(start,slots)}。`}${closed?'這個開始時間是店家自己關閉的時段，仍然可以儲存。':''}${changed?'系統不會自動通知顧客，請記得告訴顧客新的時間。':''}`;
     save.disabled=Boolean(conflict);
   };
   host.querySelectorAll('[data-editor-close]').forEach(button=>button.onclick=close);

@@ -4,7 +4,7 @@ import { collection, doc, getDoc, getFirestore, onSnapshot, query, serverTimesta
 import { mountCustomerNotes } from './customer-notes.js?v=20261209-line';
 import { customerRecordKey } from './customer-record-list.js?v=20261208-1';
 import { annotateVisitTypes, visitBadge } from './customer-visit.js?v=20261209-visit';
-import { extraTimesOf, isTime, lockOverlaps, onHalfHour } from "./slot-overlap.js?v=20261231-typed";
+import { extraTimesOf, isTime, lockOverlaps, onHalfHour } from "./slot-overlap.js?v=20261231-start";
 import { normalizeRecordPhone } from './customer-record-data.js?v=20261208-1';
 
 const VERSION = "20260911-0931";
@@ -181,11 +181,6 @@ function parseTypedTime(value) {
   const time = match ? `${match[1].padStart(2, "0")}:${match[2]}` : "";
   return isTime(time) ? time : "";
 }
-// 特殊時段後面如果有店家關閉的時段，施作較久的項目會選不到，新增時要讓店家知道。
-function closedAfterText(time) {
-  const next = [...manualTimes].filter((closed) => onHalfHour(closed) && closed > time && !lockOverlaps(closed, time)).sort()[0];
-  return next ? `當天 ${next} 是關閉的時段，施作會碰到這個時間的項目，顧客選不到。` : "";
-}
 // 顧客頁的一般時段只有 08:00–20:00 的整點／半點；其他時間都要靠特殊時段才會開放。
 function extraTimeProblem(time) {
   if (!time) return "請輸入 24 小時制的時間，例如 19:45。";
@@ -339,7 +334,7 @@ function renderSlotView() {
   if (route() !== "slots") return;
   const node = showSlotWorkspace();
   if (!node) return setTimeout(renderSlotView, 80);
-  node.innerHTML = `<div class="admin-slot-shell" data-admin-slot-view data-version="${VERSION}"><div class="admin-slot-head"><div><span class="tag">AVAILABILITY</span><h3>時段功能</h3><p class="muted">設定休息、其他行程或私人安排；顧客端會直接顯示為灰色不可選時段。</p></div></div><div class="admin-slot-controls"><label>日期<input type="date" data-slot-date value="${esc(slotDate)}"></label><label>原因<select data-slot-reason><option>其他行程</option><option>休息</option><option>私人行程</option><option>暫停預約</option></select></label><label>備註（只在後台使用）<input type="text" data-slot-note placeholder="可留空"></label></div><div class="admin-slot-actions"><button type="button" class="primary" data-block-day>將當天空白時段全部設為不可預約</button><button type="button" data-open-day>恢復當天店家設定的時段</button><button type="button" data-extra-open aria-expanded="false" aria-controls="admin-slot-extra">新增特殊時段</button></div><div class="admin-slot-extra" id="admin-slot-extra" data-slot-extra hidden><label>輸入時間<input type="text" data-slot-extra-time placeholder="例如 19:45" maxlength="5" autocomplete="off"></label><button type="button" class="primary" data-extra-add>加入</button><button type="button" data-extra-close>關閉</button><p>只在選好的這一天開放，顧客預約頁也會出現。還沒有人預約的特殊時段，點一下就能移除。</p></div><div class="admin-slot-legend"><span><i class="free"></i>可預約</span><span><i class="extra"></i>特殊時段（未預約）</span><span><i class="extra-booked"></i>特殊時段（已預約）</span><span><i class="held"></i>顧客暫時保留</span><span><i class="booked"></i>已預約／店家保留</span></div><div class="admin-slot-note" data-slot-message></div><div class="admin-slot-grid" data-slot-grid></div></div>`;
+  node.innerHTML = `<div class="admin-slot-shell" data-admin-slot-view data-version="${VERSION}"><div class="admin-slot-head"><div><span class="tag">AVAILABILITY</span><h3>時段功能</h3><p class="muted">設定休息、其他行程或私人安排；顧客端會直接顯示為灰色不可選時段。關閉的時段只代表顧客不能從那時開始，前一個預約的施作時間仍可以經過。</p></div></div><div class="admin-slot-controls"><label>日期<input type="date" data-slot-date value="${esc(slotDate)}"></label><label>原因<select data-slot-reason><option>其他行程</option><option>休息</option><option>私人行程</option><option>暫停預約</option></select></label><label>備註（只在後台使用）<input type="text" data-slot-note placeholder="可留空"></label></div><div class="admin-slot-actions"><button type="button" class="primary" data-block-day>將當天空白時段全部設為不可預約</button><button type="button" data-open-day>恢復當天店家設定的時段</button><button type="button" data-extra-open aria-expanded="false" aria-controls="admin-slot-extra">新增特殊時段</button></div><div class="admin-slot-extra" id="admin-slot-extra" data-slot-extra hidden><label>輸入時間<input type="text" data-slot-extra-time placeholder="例如 19:45" maxlength="5" autocomplete="off"></label><button type="button" class="primary" data-extra-add>加入</button><button type="button" data-extra-close>關閉</button><p>只在選好的這一天開放，顧客預約頁也會出現。還沒有人預約的特殊時段，點一下就能移除。</p></div><div class="admin-slot-legend"><span><i class="free"></i>可預約</span><span><i class="extra"></i>特殊時段（未預約）</span><span><i class="extra-booked"></i>特殊時段（已預約）</span><span><i class="held"></i>顧客暫時保留</span><span><i class="booked"></i>已預約／店家保留</span></div><div class="admin-slot-note" data-slot-message></div><div class="admin-slot-grid" data-slot-grid></div></div>`;
   node.querySelector("[data-slot-date]").onchange = (event) => {
     slotDate = event.target.value || taipeiToday();
     subscribeSlotDate(slotDate);
@@ -398,7 +393,7 @@ function renderSlotView() {
   node.querySelector("[data-extra-add]").onclick = (event) => {
     const time = parseTypedTime(extraInput.value), problem = extraTimeProblem(time);
     if (problem) { node.querySelector("[data-slot-message]").textContent = problem; extraInput.focus(); return; }
-    updateExtra(event.currentTarget, async () => { await addExtraTime(time); extraInput.value = ""; }, `已新增 ${slotDate} ${time} 特殊時段。${closedAfterText(time)}`);
+    updateExtra(event.currentTarget, async () => { await addExtraTime(time); extraInput.value = ""; }, `已新增 ${slotDate} ${time} 特殊時段。`);
   };
   extraInput.onkeydown = (event) => { if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); node.querySelector("[data-extra-add]").click(); } };
   node.querySelector("[data-slot-grid]").addEventListener("click", (event) => {

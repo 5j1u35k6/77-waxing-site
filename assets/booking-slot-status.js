@@ -1,6 +1,5 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { closedFor } from "./slot-overlap.js?v=20261231-typed";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 
 const TIMES = [];
@@ -11,27 +10,6 @@ let queued = false;
 const manualByDate = new Map();
 const manualSubs = new Map();
 
-const pad = (value) => String(value).padStart(2, "0");
-function blockTimes(time, blockMinutes) {
-  const [hours, minutes] = String(time || "").split(":").map(Number);
-  const start = hours * 60 + minutes;
-  return Array.from({ length: Math.max(1, Math.ceil(Number(blockMinutes || 120) / 30)) }, (_, index) => {
-    const point = start + index * 30;
-    return `${pad(Math.floor(point / 60) % 24)}:${pad(point % 60)}`;
-  });
-}
-function selectedBlockMinutes() {
-  const active = document.querySelector("#booking .booking-item.on[data-booking-item]");
-  const id = active?.dataset.bookingItem || "";
-  const catalog = Array.isArray(window.__77_SERVICE_CATALOG__) ? window.__77_SERVICE_CATALOG__ : [];
-  for (const category of catalog) {
-    for (const group of category.groups || []) {
-      const item = (group.items || []).find((entry) => entry.id === id);
-      if (item) return Number(item.blockMinutes || (Math.max(30, Math.ceil(Number(item.durationMinutes || 90) / 30) * 30)));
-    }
-  }
-  return 120;
-}
 function visibleDates() {
   return [...document.querySelectorAll("#booking [data-dayrail] .dayhead[data-visible-date]")].map((node) => node.dataset.visibleDate).filter(Boolean);
 }
@@ -54,10 +32,8 @@ function syncSubscriptions() {
     manualSubs.set(date, unsubscribe);
   });
 }
-function overlapsManual(date, time, minutes) {
-  const blocked = manualByDate.get(date) || new Set();
-  return closedFor(blocked, time, blockTimes(time, minutes));
-}
+// 關閉的時段只代表不能從那時開始（店家 2026-12-31），不看施作時間有沒有碰到。
+const closedStart = (date, time) => Boolean(manualByDate.get(date)?.has(time));
 function insertBlockedButton(container, date, time) {
   const button = document.createElement("button");
   button.type = "button";
@@ -77,7 +53,6 @@ function augment() {
   const rail = root?.querySelector("[data-dayrail]");
   if (!rail) return;
   syncSubscriptions();
-  const blockMinutes = selectedBlockMinutes();
   rail.querySelectorAll(".daycol").forEach((column) => {
     const date = column.querySelector(".dayhead[data-visible-date]")?.dataset.visibleDate || "";
     const container = column.querySelector(".times");
@@ -91,7 +66,7 @@ function augment() {
         delete button.dataset.manualBlocked;
         return;
       }
-      const manual = overlapsManual(date, time, blockMinutes);
+      const manual = closedStart(date, time);
       if (manual) {
         if (button.dataset.manualBlocked !== "1") {
           button.dataset.manualBlocked = "1";
