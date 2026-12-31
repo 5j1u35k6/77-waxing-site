@@ -1,3 +1,4 @@
+import { ACCESS_NOTICE, adminAccess } from './admin-accounts.js?v=20261231-account';
 import { operationErrorText } from "./interface-copy.js?v=20261026-audit1";
 import { getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
@@ -77,7 +78,7 @@ async function boot(){
     await setPersistence(auth,browserLocalPersistence);await auth.authStateReady();user=auth.currentUser;
     if(!user||user.isAnonymous)throw new Error('請先在管理後台登入，再重新載入本頁。');
     const settingsReady=sourceSession?getDoc(doc(db,'settings','general')):null;if(settingsReady)settingsReady.catch(()=>{});
-    const admin=await getDoc(doc(db,'admins',user.uid));if(!admin.exists())throw new Error('此頁僅供管理員使用。');
+    const access=await adminAccess(db,user);if(access!=='ok')throw new Error(access==='none'?'此頁僅供管理員使用。':access==='error'?ACCESS_NOTICE.error:'請先在管理後台用帳號密碼登入，再重新載入本頁。');
     editor=mountRecordForm(host,{onDirty:()=>{if(!saved)dirty=true;},onSave:save});
     const openingSaved=params.has('record');
     host.hidden=openingSaved;status.hidden=!openingSaved;

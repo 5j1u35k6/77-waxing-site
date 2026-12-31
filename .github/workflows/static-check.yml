@@ -31,6 +31,7 @@ jobs:
           node tests/admin-bug-regression.cjs
           node tests/admin-service-distribution.cjs
           node tests/admin-auth-regression.cjs
+          node tests/admin-accounts.cjs
           node tests/backend-bug-regression.cjs
           node tests/line-webhook-regression.cjs
           node tests/line-coupon.cjs

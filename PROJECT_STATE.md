@@ -15,8 +15,9 @@
 
 ## 登入與通知（2026-12-09 起只用 LINE）
 
-- 網站、77select 與兩邊後台都只用 LINE 登入；Google、WhatsApp、Email/Password 登入與所有 Email 欄位、寄信程式都已刪除，不得再加回。
-- 後台 LINE 登入：`assets/admin-line-login.js`，用同一個 LINE Login channel 與 `line-auth/` 回呼頁，回到後台網址後以 `signInWithCustomToken` 登入 `[DEFAULT]` Auth；權限看 `admins/{uid}`，沒有權限時畫面顯示 UID 供店主在 Firebase Console 新增。
+- 顧客端（網站、77select 會員）只用 LINE 登入；兩邊後台改用帳號密碼（店家 2026-12-31）。Google、WhatsApp、Email 登入與所有 Email 欄位、寄信程式都已刪除，不得再加回。
+- 後台帳號密碼：`assets/admin-accounts.js`（77select 有一份相同的 `admin-accounts.js`，改一邊要同步）＋ `apps-script/AdminAccounts.gs`。密碼由 Firebase Auth 保存；帳號在內部接上 `@admin.77waxing.invalid`，不顯示。兩個後台共用同一組帳號。權限看 `admins/{uid}`，名單只能由 Apps Script 寫入，管理員在後台「管理員」頁新增、重設密碼、移除。
+- 後台帳號用獨立的 uid（`admin_…`），不可掛在 LINE 會員的 uid 上（會員可以自己改密碼，會繞過後台密碼）。原本用 LINE 的管理員在登入頁按「用 LINE 確認身分並設定」（`assets/admin-line-login.js`）設定一次：名單換成新 uid，舊 uid 存在 `notifyUid`，LINE 店家通知照舊；之後用 LINE 登入前台只是一般會員。
 - 網域（2026-12-31）：77waxing 是 `https://77studio.win/`，77select 是 `https://77select.win/`，都由 GitHub Pages 提供（各 repo 的 `CNAME`）。每頁網址直接接在網域後面（`/link/`、`/booking/`），站內路徑一律從 `/` 開始。舊的 `5j1u35k6.github.io/...` 由 GitHub 自動轉到新網址，不要在 LINE 後台刪掉舊的回呼網址。
 - 兩個網站不同網域，會員登入各自保存。`line-auth/` 回呼頁兩個 repo 各一份（內容相同），只回到自己網域；允許的網址在 `cloudflare/line-auth-proxy.js` 與 `apps-script/LineAuth.gs`（`LINE_CALLBACK_BY_PREFIX`），LINE Developers 的 Callback URL 也要有。
 - LINE 推播：`apps-script/LineNotify.gs`（指令碼屬性 `LINE_CHANNEL_ACCESS_TOKEN`、`LINE_STORE_USER_ID`）；網站以 `assets/notify-dispatch.js` 觸發，網址存在 `settings/general.appsScriptUrl`（77select 為 `shopSettings/public.appsScriptUrl`）。LINE 登入網址帶 `bot_prompt=aggressive`。

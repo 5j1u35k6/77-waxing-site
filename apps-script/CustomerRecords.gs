@@ -24,9 +24,7 @@ function routeCustomerRecordsPost_(payload) {
 }
 
 function recordAdmin_(p) {
-  const user = firebaseLookupUser_(String(p.idToken || ''));
-  if (!identityAdminGetDoc_('admins', user.uid)) throw new Error('admin_required');
-  return user.uid;
+  return adminUid_(p.idToken);
 }
 function recordRoot_() {
   const props=PropertiesService.getScriptProperties();

@@ -156,7 +156,9 @@ function lineAdminUserIds_() {
       if (response.getResponseCode() !== 200) throw new Error(`firestore_admin_list_${response.getResponseCode()}`);
       const body = JSON.parse(response.getContentText() || '{}');
       (body.documents || []).forEach(doc => {
-        const id = lineCustomerUserId_({ ownerUid:String(doc.name || '').split('/').pop() });
+        // 設定過後台帳號的管理員，原本的 LINE 會員 uid 記在 notifyUid。
+        const notifyUid = doc.fields && doc.fields.notifyUid && doc.fields.notifyUid.stringValue;
+        const id = lineCustomerUserId_({ ownerUid:notifyUid || String(doc.name || '').split('/').pop() });
         if (id && ids.indexOf(id) < 0) ids.push(id);
       });
       pageToken = String(body.nextPageToken || '');
