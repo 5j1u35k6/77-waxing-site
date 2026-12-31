@@ -6,6 +6,7 @@
 
 - 正式站為 GitHub Pages 靜態前台：`/`、`/about/`、`/first-visit/`、`/beginner/`、`/booking/`、`/admin/`。
 - 正式資產使用穩定名稱，不再以 `v1/v2/v3/v4` 表示目前版本；核心入口為 `nav.js`、`booking-core.js`、`admin-core.js`、`admin-firebase.js`、`admin-dashboard.js`、`catalog.css`、`footer.css`、`beginner.css`。
+- 連結頁 `/link/`（店家 2026-12-31，給 IG 自我介紹用）：`link/index.html` + `assets/link-page.js`，77waxing 與 77select 合併一頁。價目讀 `services/catalog-main`，明星商品讀 77select 的 `shopProducts`／`storefront.stars`（預設清單用 77select `store/catalog.js`），不在這頁另存價格。網址改變時要重做 `assets/link/qr.svg`。
 - Firebase Authentication + Cloud Firestore 是正式資料層。
 - 公開前台匿名 Firebase Auth 固定使用獨立命名 app `77waxing-public`；不得與管理後台 `[DEFAULT]` 的管理員登入共用 Auth persistence，避免公開頁面匿名登入覆蓋後台 session。
 - 管理後台讀寫 `services/catalog-main` 時只能使用 `[DEFAULT]` 的非匿名管理員 Auth；admin context 不得自動執行匿名登入。
