@@ -39,7 +39,7 @@ function applyBookingSettings(){
   const outside=date=>!date||date<minKey||date>maxKey;
   root.querySelectorAll('[data-slot-time]').forEach(el=>{
     const t=el.dataset.slotTime||'';
-    el.hidden=!enabled||outside(el.dataset.slotDate)||t<start||t>end;
+    el.hidden=!enabled||outside(el.dataset.slotDate)||(!('slotExtra' in el.dataset)&&(t<start||t>end));
   });
   root.querySelectorAll('[data-anchor-date]').forEach(el=>{el.disabled=!enabled||outside(el.dataset.anchorDate)});
   root.querySelectorAll('[data-visible-date]').forEach(el=>{
