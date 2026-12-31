@@ -1,1 +1,5 @@
-.slot.held{background:#f3d77d!important;color:#59491f!important;border-color:#ddb957!important;opacity:1!important;cursor:not-allowed}.slot.held small{display:none!important}.slotlegend .hold{background:#f3d77d!important}.slot.past,.slot.blocked,body.booking-page .dayrail.single-day .slot.past,body.booking-page .dayrail.single-day .slot.blocked{background:#ece6dc!important;color:#43342a59!important;border-color:transparent!important;opacity:1!important;cursor:not-allowed;box-shadow:none!important}
+/* 預約頁只顯示可以預約的時段；店家關閉的時段隱藏起來。 */
+.slot.blocked{display:none!important}
+/* 一個可選的時段都沒有時，才顯示說明。 */
+.times .booking-no-slots{display:none}
+.times:not(:has(.slot:not(.blocked):not([hidden]))) .booking-no-slots{display:block}

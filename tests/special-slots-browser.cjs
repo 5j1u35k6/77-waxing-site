@@ -83,15 +83,18 @@ let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['1
     assert.ok(await slot('19:45').isVisible()&&await slot('22:00').isVisible());
     for(const time of ['09:30','18:30','19:00','20:00'])assert.equal(await slot(time).isVisible(),false,time+' stays hidden');
     await slot('19:45').scrollIntoViewIfNeeded();await slot('19:45').click();await page.waitForTimeout(200);await shot(page,'顧客預約頁-特殊時段');
-    await chooseDay('2027-01-09');await page.locator('.slot.blocked[data-slot-time="14:00"]').waitFor();
-    // 關閉的時段一定要看得出反灰（曾被預約頁主題樣式蓋掉，看起來像可以選）。
-    const look=time=>slot(time).evaluate(el=>{const s=getComputedStyle(el);return s.backgroundColor+s.color});assert.notEqual(await look('14:00'),await look('15:00'),'closed slots look different from open ones');assert.equal(await slot('14:00').isDisabled(),true);await slot('14:00').scrollIntoViewIfNeeded();await shot(page,'顧客預約頁-關閉時段反灰');assert.equal(await slot('22:00').count(),0);assert.equal(await slot('19:45').isVisible(),false);
+    await chooseDay('2027-01-09');
+    assert.equal(await slot('14:00').isVisible(),false,'closed slots are not shown');assert.ok(await slot('13:30').isVisible());assert.equal(await page.locator('.booking-no-slots').isVisible(),false);
+    // 頁面開著時店家關閉或恢復時段，馬上跟著隱藏或出現；全部關閉就顯示說明。
+    const close9=times=>page.evaluate(async t=>{const f=await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');await f.setDoc(f.doc({},'settings','availability_2027-01-09'),{blockedTimes:t})},times);
+    await close9([]);await slot('14:00').waitFor();await close9(Array.from({length:25},(_,i)=>`${String(8+(i>>1)).padStart(2,'0')}:${i%2?'30':'00'}`));await page.locator('.booking-no-slots').waitFor();
+    assert.equal(await page.locator('[data-dayrail] .slot:visible').count(),0);await page.locator('[data-dayrail]').scrollIntoViewIfNeeded();await shot(page,'顧客預約頁-沒有時段');await close9(['14:00']);await slot('15:00').waitFor();assert.equal(await slot('22:00').count(),0);assert.equal(await slot('19:45').isVisible(),false);
     // 2.5 小時的項目從 22:00 開始會跨過午夜，不提供。
     await page.locator('.step.on [data-prev]').click();await service('short');await service('long');await next.click();await chooseDay(DAY);
     assert.equal(await slot('22:00').count(),0);assert.ok(await slot('19:45').isVisible());
-    // 2.5 小時的項目：只開三個開始時間時，三個都能選，其他反灰。
-    await chooseDay('2027-01-05');await page.locator('.slot.blocked[data-slot-time="10:30"]').waitFor();
-    assert.deepEqual(await page.locator('[data-dayrail] .slot:visible:not(:disabled)').evaluateAll(list=>list.map(el=>el.dataset.slotTime)),['10:00','11:30','17:30']);
+    // 2.5 小時的項目：只開三個開始時間時，只顯示這三個。
+    await chooseDay('2027-01-05');
+    assert.deepEqual(await page.locator('[data-dayrail] .slot:visible').evaluateAll(list=>list.map(el=>el.dataset.slotTime)),['10:00','11:30','17:30']);
     await page.locator('[data-dayrail]').scrollIntoViewIfNeeded();await shot(page,'顧客預約頁-只開三個開始時間');
     await chooseDay(DAY);
     await slot('19:45').click();await next.click();
@@ -102,6 +105,12 @@ let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['1
     await close();
     const booking=Object.entries(rows).find(([key])=>key.startsWith('bookings/'))[1];
     assert.equal(booking.preferredTime,'19:45');assert.deepEqual(booking.lockTimes,['19:45','20:15','20:45','21:15','21:45']);
+    // 其他客人：19:45 已有人預約，和它重疊的時段都不顯示。
+    ({page,close}=await open('/booking/',{width:390,height:844}));
+    {const at=time=>page.locator(`[data-dayrail] [data-slot-time="${time}"]`);await page.locator('[data-booking-item="short"]').click();const care=page.locator('.care-close');if(await care.isVisible())await care.click();await page.locator('.step.on [data-next]').click();
+    if(await page.locator(`[data-anchor-date="${DAY}"]`).count()===0)await page.locator('[data-month-next]').click();await page.locator(`[data-anchor-date="${DAY}"]`).click();await at('07:15').waitFor();
+    assert.equal(await at('19:45').count(),0);assert.equal(await at('22:00').count(),0);assert.ok(await at('18:00').isVisible());}
+    await close();
     // 後台：有預約的特殊時段顯示已保留，不能移除，也不能再加被佔用的時間。
     ({page,close}=await open('/admin/',{width:1280,height:900}));
     await openSlots(page);await pickDay(page);
