@@ -1,7 +1,7 @@
 // 預約須知與如何前往（/services/，LINE 通知的「施作前注意事項」連到這裡）。
 // 已用 LINE 登入的客人直接看到自己接下來的預約；其他人自己選分類與項目，不需要登入。
 // 分類與項目讀後台「服務管理」（services/catalog-main），須知文字只有 service-care-content.js 一份。
-import "./service-care-content.js?v=20261231-care2";
+import "./service-care-content.js?v=20261231-care3";
 import { PERIOD_RISK_DAYS } from "./booking-extras.js?v=20261222-1";
 import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261222-late";
 import { FALLBACK_CATEGORIES, isDuplicate } from "./home-cards.js?v=20261224-3";
@@ -111,7 +111,7 @@ function showBookings(bookings, selectFirst) {
   box.replaceChildren(card, row);
   box.hidden = false;
   $("ask").textContent = "也可以看其他項目";
-  // 連結已指定須知時照連結顯示，預約只列成按鈕。
+  // 連結已指定，或客人已經自己選了，就不換掉畫面，預約只列成按鈕。
   if (selectFirst) select(bookings[0], buttons[0]);
 }
 
@@ -119,6 +119,8 @@ async function start() {
   $("deposit").innerHTML = DEPOSIT_RULES.map((rule) => `<li>${esc(rule)}</li>`).join("");
   // 店家傳的連結可以直接指定須知，例如 /services/?for=wax,face。
   const linked = (new URLSearchParams(location.search).get("for") || "").split(",").filter((id) => Object.hasOwn(care.guides, id)).map((id) => ({ id, ...care.guides[id] }));
+  // 舊的分類頁（/services/women-waxing/ 等）轉過來時帶 ?c=分類網址。
+  const slug = new URLSearchParams(location.search).get("c");
   const touched = () => Boolean(document.querySelector("#care button[aria-pressed=true]"));
   if (linked.length) showGuides(linked, "你預約的項目");
   const bookings = withTimeout(loadUpcoming()).catch((error) => { console.warn("upcoming bookings unavailable", error); return []; });
@@ -134,8 +136,10 @@ async function start() {
   }
   showCategories(categories);
   if (!linked.length) $("guide").innerHTML = "";
+  const index = linked.length ? -1 : categories.findIndex((category) => category.slug === slug);
+  if (index >= 0) selectCategory(categories[index], $("cats").children[index]);
   const upcoming = await bookings;
-  if (upcoming.length && !touched()) showBookings(upcoming, !linked.length);
+  if (upcoming.length) showBookings(upcoming, !linked.length && !touched());
 }
 
 $("copy").addEventListener("click", async ({ currentTarget: button }) => {
