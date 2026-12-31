@@ -47,7 +47,17 @@ let rows={'admins/admin':{loginName:'admin'},'settings/availability_2027-01-09':
     let {page,close}=await open('/admin/',{width:1280,height:900});
     const input=page.locator('[data-slot-extra-time]'),message=page.locator('[data-slot-message]');
     let extra=time=>page.locator(`[data-slot-extra-remove="${time}"]`);
-    await openSlots(page);await pickDay(page);
+    await openSlots(page);
+    // 日期可以往前或往後一天；最早那天不能再往前。欄位高度與上緣一致，備註不占滿整排。
+    const step=n=>page.locator(`[data-slot-date-step="${n}"]`),label=page.locator('[data-slot-date-label]');
+    assert.match(await label.innerText(),/2027\/01\/01/);assert.ok(await step(-1).isDisabled());
+    await step(1).click();assert.match(await label.innerText(),/2027\/01\/02/);await step(-1).click();assert.match(await label.innerText(),/2027\/01\/01/);assert.ok(await step(-1).isDisabled());
+    for(let i=0;i<8;i++)await step(1).click();
+    await page.locator('.admin-slot-button.manual',{hasText:'14:00'}).waitFor();assert.match(await label.innerText(),/2027\/01\/09/);
+    const boxes=()=>Promise.all(['[data-slot-date-step="-1"]','[data-slot-date-trigger]','[data-slot-date-step="1"]','[data-slot-reason]','[data-slot-note]'].map(s=>page.locator(s).boundingBox()));
+    {const row=await boxes();for(const [i,box] of row.entries()){assert.equal(box.height,row[0].height);assert.ok(Math.abs(box.y-row[0].y)<1);if(i)assert.ok(box.x>=row[i-1].x+row[i-1].width);}assert.ok(row[4].width<=300);}
+    await page.mouse.move(700,850);await shot(page,'桌機-日期前後一天');
+    await pickDay(page);
     const [restore,button]=await Promise.all(['[data-open-day]','[data-extra-open]'].map(s=>page.locator(s).boundingBox()));
     assert.ok(button.x>restore.x&&Math.abs(button.y-restore.y)<2,'the new button sits right of the restore button');
     await page.locator('[data-extra-open]').click();
@@ -73,6 +83,7 @@ let rows={'admins/admin':{loginName:'admin'},'settings/availability_2027-01-09':
     await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await extra('19:45').waitFor({state:'detached'});
     await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);
     assert.ok(await page.locator('.admin-slot-shell').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'no sideways overflow on phones');
+    assert.equal(new Set((await boxes()).map(box=>box.height)).size,1);await page.locator('.admin-slot-head').scrollIntoViewIfNeeded();await shot(page,'手機-日期前後一天');
     await close();
     // 顧客：當天多出 19:45、22:00；營業時間外的其他時段仍不顯示。
     ({page,close}=await open('/booking/',{width:390,height:844}));
