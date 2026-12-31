@@ -103,7 +103,7 @@
 
 - 首頁 `index.html` 整頁直接採用店家的 artifact「77waxing 沉浸式預覽」（claude.ai/artifact/QdUHR8LAFQBeU9C2qkweWc）原始 HTML／CSS／JS，版面、文案、服務介紹與 77 小幫手內容都以該稿為準；之後店家更新 artifact 時，以新版整頁替換，但價目要保留讀後台資料的做法（`assets/home-prices.js`，稿中的 `const P` 不要放回來）。
 - 圖片放在 `assets/home/`（與 artifact 同檔名），HTML／CSS 內以 `/assets/home/` 絕對路徑引用。
-- 稿中兩個預留位置已接上：「客人怎麼說」`#google-reviews` 使用店家專屬 Featurable Google 評論元件（`assets/home-reviews.js`，掛載點 `[data-home-recommend-slot]`）；「服務 Q&A」`#ig-videos` 使用 16 支 @77waxing Instagram Reel（`assets/home-qa-videos.js`，可左右滑動，點播放鈕才可操作該支影片）。
+- 稿中兩個預留位置已接上：「客人怎麼說」`#google-reviews` 使用店家專屬 Featurable Google 評論元件（`assets/home-reviews.js`，掛載點 `[data-home-recommend-slot]`）；「服務 Q&A」`#ig-videos` 使用 16 支 @77waxing Instagram Reel（`assets/home-qa-videos.js`，可左右滑動；店家 2026-12-31 要像嵌在頁面裡，所以不再用 IG 播放器，影片與 3:4 封面放在 `assets/home/qa/<代碼>.mp4／.jpg`，點封面原地播放。IG 換影片或加新影片時，要一併放入兩個檔案並更新清單）。
 - 2026-12-09 店家指示：首頁所有「LINE 預約」改成「預約」（連到網站預約頁 `/booking/`），另加「LINE 聯絡」按鈕（官方帳號 `https://line.me/R/ti/p/@517qsogs`）；頁首、選單、主視覺、「準備好了嗎？」區都有兩個按鈕（手機頁首只放「預約」，LINE 聯絡在選單裡）。之後店家更新 artifact 整頁替換時要保留這個改動。
 - 與稿不同之處只有：正式網站標題、favicon、Google 網站驗證、舊網址轉址腳本、上述兩個掛載點及其樣式。
 - 舊網址 `/about/`、`/first-visit/` → `#about`；`/space/` → `#space`；`/beginner/` → `#notice`；`/menu/` → `#services`；`/courses/` → `#cat-course`。`/services/*/` → `/services/?c=…`；`/booking/` 線上預約頁維持原狀。
