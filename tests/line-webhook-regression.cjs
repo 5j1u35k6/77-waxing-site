@@ -51,8 +51,8 @@ test('day-before reminder: customer gets two buttons, staff get the booking',()=
   const footer=toCustomer.messages[0].contents.footer.contents.map(b=>b.action);
   assert.deepEqual(footer.map(a=>a.label),['確認會前往','無法前往']);
   assert.equal(footer[0].data,'a=reminder&r=yes&b=b1');
-  assert.match(toStore.messages[0].text,/明天的預約[\s\S]*小美[\s\S]*長按/);
-  assert.ok(r.docs.has('lineRelays/101'),'staff message is mapped to the customer');
+  assert.match(toStore.messages[0].text,/明天的預約[\s\S]*小美[\s\S]*按下按鈕後會再通知你/);
+  assert.doesNotMatch(JSON.stringify(r.pushes()),/長按|轉傳/);
 });
 test('customer taps 確認會前往: saved, replied, staff notified',()=>{
   const r=runtime(); r.hook({type:'postback',from:CUSTOMER,postback:{data:'a=reminder&r=yes&b=b1'}});
@@ -66,16 +66,10 @@ test('someone else cannot answer for the customer',()=>{
   const r=runtime(); r.hook({type:'postback',from:STRANGER,postback:{data:'a=reminder&r=no&b=b1'}});
   assert.equal(r.docs.get('bookings/b1').reminderResponse,undefined); assert.equal(r.pushes().length,0);
 });
-test('customer messages are no longer forwarded to staff',()=>{
-  const r=runtime(); r.hook({type:'message',from:CUSTOMER,message:{type:'text',text:'可以晚10分鐘嗎'}});
-  assert.equal(r.pushes().length,0); assert.equal(r.replies().length,0);
-});
-test('staff quote-reply on a reminder is relayed to that customer',()=>{
-  const r=runtime(); r.c.sendTomorrowLineReminders();
-  const relayId=[...r.docs.keys()].find(k=>k.startsWith('lineRelays/')).split('/')[1];
-  r.hook({type:'message',from:STORE,message:{type:'text',text:'沒問題喔',quotedMessageId:relayId}});
-  const last=r.pushes().at(-1); assert.equal(last.to,CUSTOMER); assert.equal(last.messages[0].text,'沒問題喔');
-  assert.match(r.replies().at(-1).messages[0].text,/已傳給 小美/);
+test('text messages from anyone (customer or staff, quoted or not) get no reply and are not forwarded',()=>{
+  const r=runtime(); r.c.sendTomorrowLineReminders(); const before=r.calls.length;
+  for(const from of [CUSTOMER,STORE,STRANGER]) for(const quotedMessageId of [undefined,'101']) r.hook({type:'message',from,message:{type:'text',text:'可以晚10分鐘嗎',quotedMessageId}});
+  assert.equal(r.calls.length,before);
 });
 const pending={...booking,status:'pending_confirmation',lockIds:['L1'],customerLastPeriodDate:'2026-12-19',note:'[例假] 目前沒有例假'};
 test('new booking: store gets a card with confirm / deposit / reject buttons',()=>{
@@ -189,7 +183,7 @@ test('customer answers the skin question: saved, replied, staff told only about 
   tap('issue'); tap('issue');
   assert.equal(r.docs.get('bookings/b1').aftercareResponse,'issue');
   assert.deepEqual(r.pushes().map(p=>p.to),[STORE],'staff told once');
-  assert.match(r.pushes()[0].messages[0].text,/皮膚不舒服[\s\S]*小美[\s\S]*長按/);
+  assert.match(r.pushes()[0].messages[0].text,/皮膚不舒服[\s\S]*小美/); assert.doesNotMatch(r.pushes()[0].messages[0].text,/長按|轉傳/);
 });
 // ---------- 77select 訂單卡片 ----------
 const order={status:'pending',ownerUid:'line_'+CUSTOMER,customerName:'阿芳',phone:'0988',orderNo:'S001',deliveryMethod:'pickup',shippingFee:0,subtotal:1000,total:1000,
