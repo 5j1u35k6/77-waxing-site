@@ -1,0 +1,28 @@
+/* 官網上線蓋板。77waxing assets/ 與 77select store/ 各一份，內容相同，改一邊要同步。 */
+.lc-lock{overflow:hidden}
+.lc{--lc-bg:#f3c9b1;--lc-sun:#f9dfcd;--lc-ink:#43301f;--lc-main:#43301f;--lc-paper:#fffaf2;
+  color-scheme:light;position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;
+  background:var(--lc-bg);color:var(--lc-ink);font:400 15px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.04em;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.lc[data-site=select]{--lc-bg:#e3c3a2;--lc-sun:#f3e1cb;--lc-main:#a65331}
+.lc *{box-sizing:border-box}
+.lc::backdrop{background:var(--lc-bg)}
+.lc-sun{position:absolute;left:50%;bottom:16%;width:min(118vw,92vh);aspect-ratio:1;translate:-50% 0;border-radius:50%;background:var(--lc-sun)}
+.lc canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lc-girl{position:absolute;left:50%;bottom:0;translate:-50% 0;height:min(84%,132vw);width:auto;max-width:none;pointer-events:none;animation:lc-up .7s cubic-bezier(.2,1.2,.4,1) both}
+.lc-head{position:absolute;left:0;right:0;top:max(4.5vh,env(safe-area-inset-top));padding:0 20px;text-align:center;pointer-events:none}
+.lc-title{margin:0;color:var(--lc-ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-weight:700;font-size:clamp(34px,min(10.6vw,7vh),68px);line-height:1.24;letter-spacing:.04em;-webkit-text-stroke:10px var(--lc-paper);paint-order:stroke fill}
+.lc-title span{display:block}
+.lc-foot{position:absolute;left:50%;bottom:0;translate:-50% 0;width:min(100%,460px);padding:0 16px max(18px,env(safe-area-inset-bottom));text-align:center}
+.lc-count{display:inline-block;margin:0 0 10px;padding:3px 14px;border-radius:999px;background:var(--lc-paper);font-size:13px;font-variant-numeric:tabular-nums}
+.lc-count[hidden]{display:none}
+.lc-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lc button,.lc a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 10px;border:2px solid var(--lc-main);border-radius:999px;font:500 16px/1.2 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.04em;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lc-stay{background:var(--lc-paper);color:var(--lc-ink)}
+.lc-go{background:var(--lc-main);color:#fffaf2}
+.lc .lc-cheer{width:100%;min-height:58px;margin-top:10px;border-color:#7d6aa6;background:#cfc3e2;color:#3a2d55;font-weight:700;font-size:18px;box-shadow:0 5px 0 #7d6aa6;transition:transform .08s,box-shadow .08s}
+.lc .lc-cheer:active{transform:translateY(4px);box-shadow:0 1px 0 #7d6aa6}
+.lc :focus-visible{outline:3px solid #3a2d55;outline-offset:3px}
+@keyframes lc-up{from{transform:translateY(40%)}}
+@media(min-width:760px){.lc-girl{height:min(80%,100vw)}.lc-title span{display:inline}}
+@media(max-height:560px){.lc-girl{height:88%}.lc-title{font-size:clamp(24px,8vh,40px);-webkit-text-stroke-width:7px}.lc-title span{display:inline}.lc-foot{width:min(100%,640px);padding-bottom:10px}.lc button,.lc a,.lc .lc-cheer{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.lc-girl{animation:none}}

@@ -46,7 +46,7 @@ const server=http.createServer((req,res)=>{
       const profile=uid=>page.evaluate(id=>JSON.parse(localStorage.profiles||'{}')['memberProfiles/'+id],uid);
       const shot=async name=>{if(shots)await page.screenshot({path:path.join(shots,`${shop?'77select':'77waxing'}-${label}-${name}.png`)});};
       const ready=()=>page.waitForFunction(()=>window.__77_MEMBER__?.profile);
-      await page.goto(origin+pagePath);await page.waitForFunction(()=>window.__77_MEMBER__?.authReady);
+      await page.addInitScript(()=>localStorage.setItem('77-launch-cover',new Date().toLocaleDateString('en-CA')));await page.goto(origin+pagePath);await page.waitForFunction(()=>window.__77_MEMBER__?.authReady);
       assert.equal(await wrap.count(),0,'沒登入不會問全名');
       // 第一次登入
       await page.evaluate(async()=>{window.__77_LINE_LOGIN_PENDING__=true;await window.changeMember('A');});await ready();await page.waitForTimeout(100);
