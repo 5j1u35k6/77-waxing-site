@@ -132,7 +132,7 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     const live=await page.evaluate(()=>window.mockRows);
     for(const fail of [false,true]){
       const homeContext=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'reduce',deviceScaleFactor:process.env.SHOTS?2:1});
-      await homeContext.addInitScript(data=>{window.mockRows=data;sessionStorage.setItem('77waxing-intro-seen','1')},live);
+      await homeContext.addInitScript(data=>{window.mockRows=data;sessionStorage.setItem('77waxing-intro-seen','1');localStorage.setItem('77-launch-cover',new Date().toLocaleDateString('en-CA'))},live);
       await homeContext.route(url=>url.protocol==='https:',route=>{const url=route.request().url();if(fail||!url.includes('gstatic.com/firebasejs'))return process.env.SHOTS&&/fonts\.(googleapis|gstatic)/.test(url)?route.continue():route.abort();route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:url.includes('-app')?appStub:url.includes('-auth')?authStub:storeStub});});
       const home=await homeContext.newPage();home.setDefaultTimeout(8000);home.on('pageerror',e=>errors.push('home: '+e.message));
       await home.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'domcontentloaded'});

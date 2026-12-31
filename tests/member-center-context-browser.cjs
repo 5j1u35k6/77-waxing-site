@@ -59,7 +59,7 @@ const server=http.createServer((req,res)=>{
     await context.route('https://www.gstatic.com/firebasejs/**',route=>route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:route.request().url().includes('firebase-auth')?authMock:firestoreMock}));
     await context.route('https://77waxing-line-auth-proxy.max19450.workers.dev/**',route=>route.fulfill({contentType:'application/json',body:'{"ok":true}'}));
     const origin='http://127.0.0.1:'+server.address().port;
-    async function visit(route){await page.goto(origin+route);await page.waitForFunction(()=>window.__77_MEMBER__?.profile);}
+    async function visit(route){await page.addInitScript(()=>localStorage.setItem('77-launch-cover',new Date().toLocaleDateString('en-CA')));await page.goto(origin+route);await page.waitForFunction(()=>window.__77_MEMBER__?.profile);}
     for(const route of ['/77select/','/77select/index.html','/shop/','/shop/index.html','/']){
       await visit(route);
       await page.locator('[data-member-trigger]').click();
