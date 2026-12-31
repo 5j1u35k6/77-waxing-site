@@ -15,6 +15,7 @@ function context(code, values = {}) {
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const tick = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 const snapshot = value => ({ exists: () => value != null, data: () => value });
+const { bookingWindow, bookingWindowText, lastBookableDate } = context(read('assets/booking-window.js').replace(/^export /gm, '') + ';Object.assign(this,{bookingWindow,bookingWindowText,lastBookableDate});');
 const escaped = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tests = [];
 const test = (name, run) => tests.push({ name, run });
@@ -51,12 +52,11 @@ test('Latest availability request wins and old slots cannot be selected while re
 
 function bookingTransaction(general = {}, manual = {}, locks = {}, overrides = {}) {
   const writes = [], reads = [];
-  const addDays = (date, count) => { const next = new Date(date + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + count); return next.toISOString().slice(0, 10); };
   const state = context(part('assets/booking-core.js', '      const writeBooking = async', '\n      const attempts = ') + ';this.writeBooking=writeBooking;', {
     db: {}, user: { uid: 'fixture-member' }, name: '虛構測試', phone: { local: '0900000000', international: '+886900000000', country: { name: 'Taiwan', dial: '+886' } }, lineId: '', gender: 'male', birthday: '2000-01-02', note: '', compatibilityNote: '', firstVisit: true, bookingExtras: { customerPregnancy: 'yes', customerLastPeriodDate: null }, extrasNote: '[懷孕] 懷孕中', healthNote: '[懷孕週數] 12 週', ...overrides,
     bookedServiceName: '熱蠟｜測試', selectedCategory: { name: '熱蠟' }, bookedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 }, selectedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 },
     bookedDate: '2026-10-27', selectedDate: '2026-10-27', bookedTime: '20:00', selectedTime: '20:00', lockTimes: ['20:00', '20:30', '21:00'], lockIds: ['d_2000', 'd_2030', 'd_2100'], lockRefs: ['2000', '2030', '2100'].map(id => ({ collection: 'availabilityLocks', id })), bookingRef: { collection: 'bookings', id: 'fixture' },
-    doc: (_db, collection, id) => ({ collection, id }), serverTimestamp: () => 1, taipeiToday: () => '2026-10-26', addDays, sameDayTooSoon: (date, time) => date === '2026-10-26' && time < '21:00',
+    doc: (_db, collection, id) => ({ collection, id }), serverTimestamp: () => 1, taipeiToday: () => '2026-10-26', lastBookableDate, sameDayTooSoon: (date, time) => date === '2026-10-26' && time < '21:00',
     runTransaction: async (_db, operation) => operation({
       get: async ref => { assert.equal(writes.length, 0, 'All reads must precede writes'); reads.push(ref); return snapshot(ref.collection === 'settings' ? ref.id === 'general' ? general : manual : locks[ref.id]); },
       set: (ref, data) => writes.push({ ref, data }),
@@ -69,7 +69,6 @@ test('Booking transaction rechecks closure, manual overlap, date and opening-tim
   for (const [settings, manual, message] of [
     [{ bookingEnabled: false }, {}, /BOOKING_CLOSED/],
     [{}, { blockedTimes: ['20:30'] }, /SLOT_CONFLICT/],
-    [{ maxAdvanceDays: 0.5 }, {}, /SLOT_CONFLICT/],
     [{ bookingEndTime: '19:30' }, {}, /SLOT_CONFLICT/],
   ]) {
     const state = bookingTransaction(settings, manual); await assert.rejects(state.state.writeBooking(true), message); assert.equal(state.writes.length, 0);
@@ -78,7 +77,10 @@ test('Booking transaction rechecks closure, manual overlap, date and opening-tim
   const past = bookingTransaction(); past.state.bookedDate = past.state.selectedDate = '2026-10-25'; await assert.rejects(past.state.writeBooking(true), /SLOT_CONFLICT/);
   const tooSoon = bookingTransaction(); tooSoon.state.bookedDate = '2026-10-26'; await assert.rejects(tooSoon.state.writeBooking(true), /SLOT_CONFLICT/, 'same-day slots within the lead time are refused');
   const sameDay = bookingTransaction(); sameDay.state.bookedDate = '2026-10-26'; sameDay.state.sameDayTooSoon = () => false; await sameDay.state.writeBooking(true); assert.equal(sameDay.writes[0].data.preferredDate, '2026-10-26');
-  const future = bookingTransaction({ maxAdvanceDays: 1 }); future.state.bookedDate = future.state.selectedDate = '2026-10-28'; await assert.rejects(future.state.writeBooking(true), /SLOT_CONFLICT/);
+  // 10/26 已過 25 號：11 月整個月可約，12 月還不行；舊的 maxAdvanceDays 設定不再有作用。
+  const nextMonth = bookingTransaction({ maxAdvanceDays: 1 }); nextMonth.state.bookedDate = '2026-11-30'; await nextMonth.state.writeBooking(true); assert.equal(nextMonth.writes[0].data.preferredDate, '2026-11-30');
+  const future = bookingTransaction(); future.state.bookedDate = '2026-12-01'; await assert.rejects(future.state.writeBooking(true), /SLOT_CONFLICT/);
+  const before25 = bookingTransaction(); before25.state.taipeiToday = () => '2026-10-24'; before25.state.bookedDate = '2026-11-01'; await assert.rejects(before25.state.writeBooking(true), /SLOT_CONFLICT/);
   const valid = bookingTransaction({}, { blockedTimes: ['19:30', '21:30'] }); await valid.state.writeBooking(true);
   assert.equal(valid.reads.length, 5); assert.equal(valid.writes.length, 4);
   assert.equal(valid.writes[0].data.customerBirthday, '2000-01-02'); assert.equal(valid.writes[0].data.customerPhoneInternational, '+886900000000');
@@ -99,26 +101,35 @@ test('Submission persists the clicked selection even if the UI changes during th
   assert.equal(valid.writes[1].data.date, '2026-10-27');
 });
 
-function settingsContext() {
+test('Every 25th opens the whole next month, across short months and year end', () => {
+  for (const [today, last, open] of [
+    ['2026-12-24', '2026-12-31', '2026-12-25'], ['2026-12-25', '2027-01-31', '2027-01-25'], ['2026-12-31', '2027-01-31', '2027-01-25'],
+    ['2027-01-24', '2027-01-31', '2027-01-25'], ['2027-01-25', '2027-02-28', '2027-02-25'], ['2028-01-31', '2028-02-29', '2028-02-25'], ['2027-11-25', '2027-12-31', '2027-12-25'],
+  ]) assert.deepEqual({ ...bookingWindow(today) }, { lastDate: last, nextOpenDate: open }, today);
+  assert.equal(bookingWindowText('2026-12-31'), '目前可預約到 1/31，2 月的時段 1/25 開放。');
+  assert.equal(bookingWindowText('2026-12-24'), '目前可預約到 12/31，1 月的時段 12/25 開放。');
+});
+
+function settingsContext(now = '2026-10-25T18:00:00Z') {
   const realDate = Date;
-  class FixedDate extends realDate { constructor(...args) { super(...(args.length ? args : ['2026-10-25T18:00:00Z'])); } }
+  class FixedDate extends realDate { constructor(...args) { super(...(args.length ? args : [now])); } }
   const button = disabled => ({ dataset: {}, disabled });
-  const actions = [button(false), button(true)], anchors = ['2026-10-26', '2026-10-27', '2026-10-28'].map(date => ({ dataset: { anchorDate: date }, disabled: false }));
-  const columns = [{}, {}], heads = ['2026-10-27', '2026-10-28'].map((date, i) => ({ dataset: { visibleDate: date }, closest: () => columns[i] }));
-  const slots = ['2026-10-27', '2026-10-28'].map(date => ({ dataset: { slotDate: date, slotTime: '20:00' }, hidden: false }));
+  const actions = [button(false), button(true)], anchors = ['2026-10-26', '2026-10-27', '2026-12-01'].map(date => ({ dataset: { anchorDate: date }, disabled: false }));
+  const columns = [{}, {}], heads = ['2026-10-27', '2026-12-01'].map((date, i) => ({ dataset: { visibleDate: date }, closest: () => columns[i] }));
+  const slots = ['2026-10-27', '2026-12-01'].map(date => ({ dataset: { slotDate: date, slotTime: '20:00' }, hidden: false }));
   let textWrites = 0, notice = ''; const banner = { get textContent() { return notice; }, set textContent(value) { textWrites++; notice = value; } };
   const root = { classList: { toggle() {} }, querySelector: () => banner, querySelectorAll: selector => selector.includes('data-booking-item') ? actions : selector === '[data-anchor-date]' ? anchors : selector === '[data-visible-date]' ? heads : selector === '[data-slot-time]' ? slots : [] };
   const source = read('assets/runtime-settings.js').replace(/^import .*;\n/gm, '').replace(/\ninit\(\);\s*$/, '');
-  const state = context(source + ';this.setSettings=value=>{settings=value};', { Date: FixedDate, document: { querySelector: () => root } });
+  const state = context(source + ';this.setSettings=value=>{settings=value};', { Date: FixedDate, lastBookableDate, document: { querySelector: () => root } });
   return { state, actions, anchors, columns, slots, textWrites: () => textWrites };
 }
 
-test('Booking dates follow Taipei timezone and the actual seven-day rail respects maxAdvanceDays', () => {
+test('Booking dates follow Taipei timezone and the actual seven-day rail respects the monthly opening', () => {
   const previousTZ = process.env.TZ; process.env.TZ = 'America/Los_Angeles';
   try {
     const fixture = settingsContext(); fixture.state.setSettings({ maxAdvanceDays: 1 }); fixture.state.applyBookingSettings();
     assert.equal(fixture.anchors[1].disabled, false, 'Taipei tomorrow must remain available');
-    assert.equal(fixture.anchors[0].disabled, false, 'Same-day booking is allowed (2026-12-09)'); assert.equal(fixture.anchors[2].disabled, true, 'maxAdvanceDays still limits the last date'); assert.equal(fixture.slots[1].hidden, true); assert.equal(fixture.columns[1].hidden, true);
+    assert.equal(fixture.anchors[0].disabled, false, 'Same-day booking is allowed (2026-12-09)'); assert.equal(fixture.anchors[2].disabled, true, 'The month after next stays closed'); assert.equal(fixture.slots[1].hidden, true); assert.equal(fixture.columns[1].hidden, true);
   } finally { if (previousTZ === undefined) delete process.env.TZ; else process.env.TZ = previousTZ; }
 });
 
