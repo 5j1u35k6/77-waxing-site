@@ -34,6 +34,8 @@ body.admin-page .sidebar .admin-menu-toggle{display:flex;flex:none;align-items:c
 @media(min-width:851px) and (hover:hover){body.admin-page .sidebar .admin-menu-toggle{display:none}}
 
 @media(max-width:850px){
+  /* 內容比螢幕短時，多出來的高度給內容，不要把上方這一列撐高 */
+  body.admin-page .admin:has(>.sidebar){grid-template-rows:auto minmax(0,1fr)}
   body.admin-page .sidebar{flex-wrap:wrap;gap:6px;padding:10px 16px;overflow:visible}
   body.admin-page .sidebar h2{margin-right:auto}
   body.admin-page .sidebar.is-open h2{flex:1 0 calc(100% - 50px);margin-right:0}

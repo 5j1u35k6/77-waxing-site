@@ -79,7 +79,7 @@ body.admin-page .calendar-fit .week-day{border-radius:12px!important}
   .calendar-fit .is-dense .cal-booking>:not(small){flex:none}
   .calendar-fit .is-dense .cal-booking>small{display:flex;min-width:0}
   .calendar-fit .month-day{padding:1px 2px 2px}
-  .calendar-fit .month-event{padding:0 2px;border-left-width:2px;line-height:1.2}
+  .calendar-fit .month-event{padding:1px 2px;border-left-width:2px;line-height:1.2}
   .calendar-fit .month-event i{display:none}
   .calendar-fit .month-event b{display:block}
   .calendar-bar>strong{font-size:14px;letter-spacing:0}
