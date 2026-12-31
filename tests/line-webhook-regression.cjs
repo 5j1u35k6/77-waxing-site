@@ -205,7 +205,7 @@ test('new 77select order: store gets a card with 接單 / 取消訂單',()=>{
   r.c.handleShopOrderPost_({orderId:'o1',idToken:'x'});
   const card=r.pushes().find(p=>p.to===STORE).messages[0];
   assert.equal(card.type,'flex');
-  assert.deepEqual(card.contents.footer.contents.map(b=>b.action.label),['接單','取消訂單','開啟商店後台']);
+  assert.deepEqual(card.contents.footer.contents.map(b=>b.action.label),['接單','取消訂單']);
   assert.equal(card.contents.footer.contents[0].action.data,'a=shop&do=confirm&o=o1');
 });
 test('store taps 接單: stock deducted like the shop admin, customer told, next-step card',()=>{
@@ -294,6 +294,14 @@ test('customer without LINE: admins are told, and never told the customer was no
   shopTap(r,'a=shop&do=confirm&o=o1');
   assert.deepEqual(r.pushes().map(p=>p.to),[ADMIN2]);
   assert.match(JSON.stringify(r.pushes()[0]),/顧客沒有收到 LINE 通知/); assert.match(r.replies()[0].messages[0].text,/顧客沒有收到 LINE 通知/);
+});
+test('77select LINE messages never link to the shop admin, and finished orders have no empty footer',()=>{
+  const r=runtime();
+  for(const status of ['pending','confirmed','packing','ready','shipped','completed','cancelled']){
+    const o={...order,id:'o1',status}; const card=r.c.lineShopOrderCard_(o,'t');
+    assert.doesNotMatch(JSON.stringify([card,r.c.lineShopCustomerText_(o,{}),r.c.lineShopReasonCard_(o)]),/admin\.html|開啟/,status);
+    assert.equal('footer' in card.contents,!['completed','cancelled'].includes(status),status);
+  }
 });
 test('one failed recipient does not stop the others and is resent on retry',()=>{
   const ADMIN2='U'+'e'.repeat(32);

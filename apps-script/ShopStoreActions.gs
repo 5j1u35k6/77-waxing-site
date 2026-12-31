@@ -25,21 +25,20 @@ const SHOP_DEFAULT_POINT_PRICE = 1380;
 const shopInt_ = value => Math.max(0, Math.round(Number(value) || 0));
 
 // ---------- 卡片 ----------
+// 卡片一律不放後台連結（店家 2026-12-31）。
 // Flex 單段文字最多 2000 字，超過 LINE 會整則退回，所以先截斷。
 function lineShopOrderCard_(o, title, warning) {
+  const buttons = lineShopNextButtons_(o);
   return {
     type:'flex',
     altText:`${title || '77select 新訂單'}：${o.customerName || '未命名'} ${o.orderNo || ''}`.trim(),
-    contents:{
+    contents:Object.assign({
       type:'bubble',
       body:{ type:'box', layout:'vertical', spacing:'md', contents:[
         { type:'text', text:title || '77select 新訂單', weight:'bold', size:'xl', wrap:true },
         { type:'text', text:lineShopDetailText_(o).slice(0, 1990), wrap:true, size:'sm' },
       ].concat(warning ? [{ type:'text', text:warning, wrap:true, size:'sm', weight:'bold', color:'#B3261E' }] : []) },
-      footer:{ type:'box', layout:'vertical', spacing:'sm', contents:lineShopNextButtons_(o).concat([
-        { type:'button', style:'link', height:'sm', action:{ type:'uri', label:'開啟商店後台', uri:`${SHOP_URL}admin.html` } },
-      ]) },
-    },
+    }, buttons.length ? { footer:{ type:'box', layout:'vertical', spacing:'sm', contents:buttons } } : {}),
   };
 }
 
@@ -82,11 +81,11 @@ function lineShopReasonCard_(o) {
       type:'bubble',
       body:{ type:'box', layout:'vertical', spacing:'sm', contents:[
         { type:'text', text:'選擇取消原因', weight:'bold', size:'lg' },
-        { type:'text', text:`${o.customerName || '未命名'}｜${o.orderNo || ''}\n顧客會在訂單頁和 LINE 通知看到這個原因。`, wrap:true, size:'sm' },
+        { type:'text', text:`${o.customerName || '未命名'}｜${o.orderNo || ''}\n顧客會在訂單頁和 LINE 通知看到這個原因。\n要填其他原因，請到商店後台取消。`, wrap:true, size:'sm' },
       ] },
       footer:{ type:'box', layout:'vertical', spacing:'sm', contents:Object.keys(SHOP_CANCEL_REASONS).map(code =>
         lineShopButton_(o, 'cancel', SHOP_CANCEL_REASONS[code], 'secondary', '', `&r=${code}`)
-      ).concat([{ type:'button', style:'link', height:'sm', action:{ type:'uri', label:'其他原因（到後台填寫）', uri:`${SHOP_URL}admin.html` } }]) },
+      ) },
     },
   };
 }
