@@ -58,6 +58,15 @@ const normal=build(d=>d===7?9:[4,5,3,6,2,5,0][d%7]),light=build(d=>d%3),heavy=bu
     await check('週',['2027-01-04','2027-01-10']);
     await page.locator('[data-cal-mode="month"]').click();await page.waitForTimeout(150);
     await check('月',['2027-01-01','2027-01-31']);
+    // 手機最上面那一列不能被撐高；內容很短的頁面也一樣。
+    if(phone){
+      const barHeight=()=>page.locator('.sidebar').evaluate(el=>Math.round(el.getBoundingClientRect().height));
+      const heights={月:await barHeight()};
+      for(const [mode,name] of [['week','週'],['day','日']]){await page.locator(`[data-cal-mode="${mode}"]`).click();await page.waitForTimeout(100);heights[name]=await barHeight();}
+      for(const name of ['總覽','預約管理','顧客資料','客群分析','服務管理','時段功能','網站設定','管理員','預約行事曆']){await page.locator('[data-admin-menu-toggle]').click();await page.locator('.sidebar a',{hasText:name}).click();await page.waitForTimeout(150);heights[name]=await barHeight();}
+      await page.locator('[data-cal-mode="month"]').click();await page.waitForTimeout(100);
+      report.push(`${label} 上方列高度 ${JSON.stringify(heights)}`);assert.ok(Object.values(heights).every(h=>h<=70),`${label} top bar stays compact`);
+    }
     // 手機打開選單再點空白處收合，字級要回到原本大小。
     if(phone){
       const font=()=>page.locator('.admin-month-calendar').evaluate(el=>[el.style.height,el.style.getPropertyValue('--cal-font'),el.className].join()),before=await font();
@@ -88,6 +97,7 @@ const normal=build(d=>d===7?9:[4,5,3,6,2,5,0][d%7]),light=build(d=>d%3),heavy=bu
     run('平板',{width:820,height:1100},normal,true),
     run('手機',{width:390,height:700},normal,false),
     run('平板爆滿',{width:820,height:1100},heavy,false),
+    run('高手機',{width:427,height:952},light,true),run('高手機空白',{width:427,height:952},build(()=>0),true),
     run('手機少量',{width:390,height:700},light,true),
     ]);
     console.log(report.join('\n'));console.log('PASS: week and month calendars fill one screen and hide no booking');
