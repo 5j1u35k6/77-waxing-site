@@ -34,7 +34,7 @@ export function birthdayCustomers(customers,profiles){
     if(known.has(uid)||!lineIdOf(uid,profile)||!birthParts(profile.birthday))continue;
     const key=normalizeRecordPhone(profile.phone)||`member|${uid}`,row=map.get(key);
     if(row){row.uids.push(uid);if(!birthParts(row.birthday))row.birthday=profile.birthday;}
-    else map.set(key,{key,name:profile.displayName||'未命名',phone:profile.phone||'',birthday:profile.birthday,lineId:'LINE 已綁定',count:0,last:'',services:new Set(),uids:[uid]});
+    else map.set(key,{key,name:profile.fullName||profile.displayName||profile.lineName||'未命名',phone:profile.phone||'',birthday:profile.birthday,lineId:'LINE 已綁定',count:0,last:'',services:new Set(),uids:[uid]});
   }
   const owners=new Map();
   for(const row of map.values()){
@@ -46,7 +46,7 @@ export function birthdayCustomers(customers,profiles){
   for(const row of map.values()){
     const profile=profiles.get(row.uid)||{},memberPhone=normalizeRecordPhone(profile.phone);
     row.sharedWith=(owners.get(row.lineUserId)||[]).filter(other=>other!==row).map(other=>other.name);
-    if(!row.sharedWith.length&&row.lineUserId&&memberPhone&&memberPhone!==normalizeRecordPhone(row.phone))row.sharedWith=[profile.displayName||'另一位會員'];
+    if(!row.sharedWith.length&&row.lineUserId&&memberPhone&&memberPhone!==normalizeRecordPhone(row.phone))row.sharedWith=[profile.fullName||profile.displayName||'另一位會員'];
     if(!birthParts(row.birthday)&&!row.sharedWith.length&&birthParts(profile.birthday))row.birthday=profile.birthday;
   }
   return [...map.values()];

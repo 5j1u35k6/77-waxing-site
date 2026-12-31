@@ -6,7 +6,7 @@ const artifacts=path.resolve(process.env.TEST_ARTIFACTS||path.join(__dirname,'..
 fs.mkdirSync(artifacts,{recursive:true});
 const authMock=[
  'export const browserLocalPersistence={};export const setPersistence=async()=>{};export const getRedirectResult=async()=>null;export const getIdTokenResult=async()=>({claims:{}});',
- 'export class OAuthProvider{addScope(){}} export const signInWithRedirect=async()=>{};export const signOut=async()=>{};',
+ 'export class OAuthProvider{addScope(){}} export const signInWithRedirect=async()=>{};export const signOut=async()=>{};export const signInWithEmailAndPassword=async()=>{};export const signInWithCustomToken=async()=>{};',
  'const user={uid:"A",isAnonymous:false,displayName:"測試會員",email:"test@example.invalid",providerData:[],getIdToken:async()=>"fixture"};',
  'export const getAuth=()=>({currentUser:user,authStateReady:async()=>{}});',
  'export const onAuthStateChanged=(auth,cb)=>{if(location.pathname==="/member")setTimeout(()=>cb(user),0);return()=>{};};',
@@ -14,7 +14,7 @@ const authMock=[
 const firestoreMock=[
  'export const getFirestore=()=>({});export const collection=(_db,name)=>name;export const doc=(_db,name,id)=>({name,id});export const query=(...a)=>a;export const where=(...a)=>a;export const serverTimestamp=()=>1;',
  'export const setDoc=async()=>{throw Error("Unexpected write");};',
- 'export const getDoc=async ref=>{if(ref.name==="memberProfiles")await new Promise(r=>window.releaseProfile=r);if(ref.name==="settings"&&location.search.includes("session="))await new Promise(r=>window.releaseSettings=r);return{exists:()=>true,data:()=>({displayName:"測試會員",email:"test@example.invalid",phone:"0900000000",birthday:"2000-01-02"})};};',
+ 'export const getDoc=async ref=>{if(ref.name==="memberProfiles")await new Promise(r=>window.releaseProfile=r);if(ref.name==="settings"&&location.search.includes("session="))await new Promise(r=>window.releaseSettings=r);return{exists:()=>true,data:()=>({loginName:"admin",fullName:"測試會員",displayName:"測試會員",email:"test@example.invalid",phone:"0900000000",birthday:"2000-01-02"})};};',
  'export const getDocs=async()=>{await new Promise(r=>window.releaseHistory=r);return{docs:[{id:"test-booking",data:()=>({serviceName:"測試熱蠟",preferredDate:"2026-11-01",preferredTime:"20:00"})}]};};',
 ].join('\n');
 const server=http.createServer((req,res)=>{

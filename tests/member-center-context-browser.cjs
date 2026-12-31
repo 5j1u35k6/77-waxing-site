@@ -25,7 +25,7 @@ const firestoreMock = [
   'export const where=(...args)=>args;',
   'export const serverTimestamp=()=>1;',
   'export const setDoc=async()=>{throw Error("Unexpected profile write");};',
-  'export const getDoc=async ref=>({exists:()=>true,data:()=>({displayName:"<img src=x onerror=alert(1)>",email:ref.id+"@example.invalid",phone:"0900000000",birthday:"2001-07-28",gender:"male"})});',
+  'export const getDoc=async ref=>({exists:()=>true,data:()=>({fullName:"<img src=x onerror=alert(1)>",displayName:"暱稱",email:ref.id+"@example.invalid",phone:"0900000000",birthday:"2001-07-28",gender:"male"})});',
   'export const getDocs=async query=>{',
   '  (window.bookingQueries ||= []).push(query);',
   '  if(window.deferHistory) await new Promise(resolve=>window.finishHistory=resolve);',

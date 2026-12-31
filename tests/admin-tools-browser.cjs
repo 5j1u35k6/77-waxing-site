@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
 });
 const appStub='const app={name:"[DEFAULT]"};export const initializeApp=()=>app;export const getApp=()=>app;export const getApps=()=>[app];';
-const authStub='const auth={currentUser:{uid:"admin",isAnonymous:false,getIdToken:async()=>"t"},authStateReady:async()=>{}};export const getAuth=()=>auth;export const browserLocalPersistence={};export const setPersistence=async()=>{};export const signOut=async()=>{};export const signInWithCustomToken=async()=>{};export const signInAnonymously=async()=>{};export const onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(auth.currentUser),0);return()=>{}};';
+const authStub='const auth={currentUser:{uid:"admin",isAnonymous:false,getIdToken:async()=>"t"},authStateReady:async()=>{}};export const getAuth=()=>auth;export const browserLocalPersistence={};export const setPersistence=async()=>{};export const signOut=async()=>{};export const signInWithCustomToken=async()=>{};export const signInWithEmailAndPassword=async()=>{};export const signInAnonymously=async()=>{};export const onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(auth.currentUser),0);return()=>{}};';
 const storeStub=`const rows=window.mockRows;const listeners=new Set();const emit=()=>listeners.forEach(fn=>fn());
 const snap=(ref)=>({id:ref.id,ref,exists:()=>rows[ref.path]!==undefined,data:()=>structuredClone(rows[ref.path])});
 const list=(q)=>{const docs=Object.keys(rows).filter(k=>k.split('/')[0]===q.collection).map(k=>snap({id:k.split('/')[1],path:k})).filter(d=>(q.filters||[]).every(f=>d.data()[f.field]===f.value));return{docs,forEach:f=>docs.forEach(f),empty:!docs.length};};
@@ -20,11 +20,11 @@ export const onSnapshot=(t,cb)=>{const fn=()=>cb(t.path?snap(t):list(t));listene
 export const serverTimestamp=()=>1;export const deleteField=()=>null;export const setDoc=async(r,d)=>{rows[r.path]={...rows[r.path],...d};emit()};export const updateDoc=setDoc;export const deleteDoc=async r=>{delete rows[r.path];emit()};export const addDoc=async()=>{};
 export const writeBatch=()=>({delete(){},set(){},update(){},commit:async()=>{}});
 export const runTransaction=async(_d,fn)=>{const w=[];await fn({get:getDoc,set:(r,d)=>w.push(()=>rows[r.path]=d),update:(r,d)=>w.push(()=>rows[r.path]={...rows[r.path],...d}),delete:r=>w.push(()=>delete rows[r.path])});w.forEach(f=>f());emit()};`;
-const rows={'admins/admin':{},'settings/general':{}};
+const rows={'admins/admin':{loginName:'admin'},'settings/general':{}};
 const names=['林小姐','陳小姐','王小姐','張先生','李小姐'],statuses=['pending_confirmation','pending_payment','confirmed'];
 const add=(id,date,time,slots,extra)=>{const [h,m]=time.split(':').map(Number),lockTimes=Array.from({length:slots},(_,i)=>{const t=h*60+m+i*30;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}),lockIds=lockTimes.map(t=>date+'_'+t.replace(':',''));rows['bookings/'+id]={preferredDate:date,preferredTime:time,lockTimes,lockIds,durationMinutes:slots*30,bufferMinutes:0,customerPhone:'0900000000',serviceName:'女士熱蠟｜比基尼',isFirstVisit:true,...extra};lockIds.forEach((l,i)=>rows['availabilityLocks/'+l]={bookingId:id,date,time:lockTimes[i],state:'confirmed'})};
 for(let i=0;i<23;i++)add('f'+i,`2099-01-${String(i+2).padStart(2,'0')}`,'14:00',3,{customerName:names[i%5],status:statuses[i%3],isFirstVisit:i%2===0,serviceName:i%4?'女士熱蠟｜比基尼':'女士熱蠟｜全腿 + 腋下、肌膚管理｜CICA 深層修復',customerPhone:'09000000'+String(i).padStart(2,'0')});
-add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed'});add('near','2099-01-01','12:30',2,{customerName:'前一位',status:'confirmed'});add('past','2020-01-01','14:00',3,{customerName:'過去顧客',status:'completed'});
+add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed'});add('near','2099-01-01','12:30',2,{customerName:'前一位',status:'confirmed'});add('past','2020-01-01','14:00',3,{customerName:'過去顧客',status:'completed',ownerUid:'line_m',customerPhone:'0911222333'});rows['memberProfiles/line_m']={uid:'line_m',displayName:'小花花',fullName:'王小明'};
 (async()=>{
   // 首頁五類，加上三個後台另外建立的分類和一個新分類。
   const SITE_PRICES=['女士熱蠟','男士熱蠟','肌膚管理','臉部鬆筋','身體保養'].map(k=>({k,g:['主部位','小部位','加購'].map((h,i)=>({h,r:Array.from({length:4},(_,j)=>[`${k}${h}${j+1}`,'',`${i+1},${j}99`])}))}));
@@ -62,6 +62,9 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     await page.waitForTimeout(900);await shot('預約管理');
     await page.locator('[data-booking-page="3"]').first().click();assert.equal(await tr.count(),5);
     await page.locator('[data-booking-filter="past"]').click();assert.equal(await tr.count(),1);
+    // 會員自己確認過的全名和預約姓名分開顯示。
+    await page.locator('[data-customer-quick="past"]').click();await page.locator('[data-customer-full-name]').getByText('王小明').waitFor();await shot('顧客視窗-會員全名');
+    assert.match(await page.locator('.admin-customer-dialog:visible').innerText(),/過去顧客/);await page.locator('[data-customer-close]').click();
     await page.locator('[data-booking-filter="upcoming"]').click();
     // 14:00 起 1.5 小時 → 提早半小時、縮短成 1 小時；再早就撞到 12:30–13:30 的預約。
     await page.locator('[data-booking-edit="edit"]').click();
@@ -167,9 +170,9 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     // 手機：只留目前頁面和選單鈕，選好頁面自動收合。
     const visible=()=>bar.locator('a').evaluateAll(links=>links.filter(a=>a.offsetParent).map(a=>a.textContent.trim()));
     await page.evaluate(()=>scrollTo(0,0));assert.deepEqual(await visible(),['服務管理']);await shot('選單-手機收合');
-    await page.locator('[data-admin-menu-toggle]').click();assert.equal((await visible()).length,9);await shot('選單-手機展開');
+    await page.locator('[data-admin-menu-toggle]').click();assert.equal((await visible()).length,10);await shot('選單-手機展開');
     await bar.locator('a',{hasText:'預約管理'}).click();await page.waitForTimeout(300);assert.deepEqual(await visible(),['預約管理']);await shot('預約管理-手機');
-    await bar.locator('a',{hasText:'預約管理'}).click();assert.equal((await visible()).length,9);await page.keyboard.press('Escape');
+    await bar.locator('a',{hasText:'預約管理'}).click();assert.equal((await visible()).length,10);await page.keyboard.press('Escape');
     await page.locator('[data-booking-edit="edit"]').evaluate(b=>b.click());await range.waitFor();await shot('編輯預約時間-手機');
     // 平板（觸控、沒有滑鼠）：用選單鈕展開，選好頁面收合。
     {

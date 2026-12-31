@@ -25,7 +25,7 @@ const LINE_CHANNEL_ID = "2011606795";
 const LINE_CALLBACK_URL = `${location.origin}/line-auth/`;
 const LINE_AUTHORIZE_URL = "https://access.line.me/oauth2/v2.1/authorize";
 const OAUTH_STORAGE_TTL_MS = 15 * 60 * 1000;
-const VERSION = "20261209-line-only";
+const VERSION = "20261231-fullname";
 
 function statusElement() {
   return document.querySelector("#member-auth-wrap [data-member-auth-status]");
@@ -216,7 +216,7 @@ async function consumeLineCallback() {
         updatedAt: serverTimestamp(),
       };
       if (!mappedIdentity) {
-        if (displayName) patch.displayName = displayName;
+        // LINE 暱稱只存在 lineName，不可以蓋掉顧客確認過的全名。
         patch.provider = "LINE";
       }
       await setDoc(doc(db, "memberProfiles", result.user.uid), patch, { merge: true });

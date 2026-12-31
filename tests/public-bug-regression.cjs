@@ -177,9 +177,9 @@ test('Switching members clears the previous prefilled contact and hidden LINE su
   const root = { querySelector: selector => { const match = selector.match(/name="([^"]+)"/); return match ? fields[match[1]] : null; } };
   const document = { querySelector: selector => selector === '#booking' ? root : null, querySelectorAll: selector => selector.includes('data-member-prefilled') ? Object.values(fields).filter(field => field.dataset.memberPrefilled === '1') : [fields.line] };
   const callback = part('assets/member-auth.js', 'onAuthStateChanged(auth, async (user) => {', '  authReady = true;').replace('onAuthStateChanged(auth, async (user) => {', 'async function changedUser(user) {') + '\n}';
-  const state = context(part('assets/member-auth.js', 'function fillFieldOnce(', '\nasync function saveBookingProfile(') + callback, { document, Event: class {}, isMember: user => user ? !user.isAnonymous : true, closeMemberCenter() {}, currentUser: { uid: 'A', displayName: 'A' }, currentProfile: { displayName: 'A', phone: '0900000001', lineId: 'line-A' } });
+  const state = context(part('assets/member-auth.js', 'function fillFieldOnce(', '\nasync function saveBookingProfile(') + callback, { document, Event: class {}, isMember: user => user ? !user.isAnonymous : true, closeMemberCenter() {}, closeNameModal() {}, currentUser: { uid: 'A', displayName: 'A' }, currentProfile: { displayName: 'A', phone: '0900000001', lineId: 'line-A' } });
   state.applyProfileToBooking(); assert.equal(fields.phone.value, '0900000001'); assert.equal(fields.line.value, 'line-A');
-  await state.changedUser({ uid: 'B' }); state.currentUser = { uid: 'B' }; state.currentProfile = { displayName: 'B', phone: '0900000002', lineId: '' }; state.applyProfileToBooking();
+  await state.changedUser({ uid: 'B' }); state.currentUser = { uid: 'B' }; state.currentProfile = { fullName: 'B', displayName: '暱稱', phone: '0900000002', lineId: '' }; state.applyProfileToBooking();
   assert.equal(fields.phone.value, '0900000002'); assert.equal(fields.name.value, 'B'); assert.equal(fields.line.value, '');
 });
 
