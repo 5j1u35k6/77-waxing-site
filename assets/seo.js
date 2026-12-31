@@ -1,8 +1,8 @@
 (()=>{
   const SITE='https://77studio.win';
   const BASE='';
-  const HOME_TITLE='77美學工作室｜基隆熱蠟除毛・清粉刺・肌膚管理｜77waxing';
-  const HOME_DESCRIPTION='基隆 77美學工作室，提供女性與男性熱蠟除毛、手工清粉刺、肌膚管理與美胸保養。線上檢視價目與預約服務。';
+  const HOME_TITLE='七七美學空間｜基隆熱蠟除毛・清粉刺・肌膚管理｜77Studio';
+  const HOME_DESCRIPTION='基隆七七美學空間，提供女性與男性熱蠟除毛、手工清粉刺、肌膚管理與美胸保養。線上檢視價目與預約服務。';
   const BUSINESS_ID=`${SITE}/#business`;
   const MAP_URL='https://www.google.com/maps/search/?api=1&query=%E5%9F%BA%E9%9A%86%E5%B8%82%E4%B8%AD%E6%AD%A3%E5%8D%80%E7%BE%A9%E4%B8%80%E8%B7%AF56%E8%99%9F2%E6%A8%93';
 
@@ -13,48 +13,48 @@
       type:'WebPage'
     },
     '/about/':{
-      title:'關於77美學工作室｜基隆熱蠟除毛・肌膚管理｜77waxing',
-      description:'認識基隆 77美學工作室與 77waxing。預約制一對一服務，提供女性與男性熱蠟除毛、清粉刺、肌膚管理與美胸保養。',
+      title:'關於七七美學空間｜基隆熱蠟除毛・肌膚管理｜77Studio',
+      description:'認識基隆七七美學空間與 77Studio。預約制一對一服務，提供女性與男性熱蠟除毛、清粉刺、肌膚管理與美胸保養。',
       type:'AboutPage'
     },
     '/services/':{
-      title:'預約須知與如何前往｜77waxing 基隆熱蠟・肌膚管理',
-      description:'來 77waxing 之前先看這裡：熱蠟、肌膚管理、臉部鬆筋與身體放鬆的施作前後注意事項、改期與定金規則，以及基隆店址、公車與停車方式。',
+      title:'預約須知與如何前往｜77Studio 基隆熱蠟・肌膚管理',
+      description:'來 77Studio 之前先看這裡：熱蠟、肌膚管理、臉部鬆筋與身體放鬆的施作前後注意事項、改期與定金規則，以及基隆店址、公車與停車方式。',
       type:'WebPage'
     },
     '/services/women-waxing/':{
-      title:'基隆女性熱蠟除毛｜VIO私密處・腋下・四肢｜77waxing',
-      description:'基隆女性熱蠟除毛服務，包含 VIO 私密處、腋下、手腳與細部熱蠟整理。77waxing 採預約制一對一服務。',
+      title:'基隆女性熱蠟除毛｜VIO私密處・腋下・四肢｜77Studio',
+      description:'基隆女性熱蠟除毛服務，包含 VIO 私密處、腋下、手腳與細部熱蠟整理。77Studio 採預約制一對一服務。',
       serviceType:'女性熱蠟除毛'
     },
     '/services/men-waxing/':{
-      title:'基隆男性熱蠟除毛｜私密處・胸腹背・四肢｜77waxing',
-      description:'基隆男性熱蠟除毛服務，包含私密處、胸腹背、腋下、四肢與細部熱蠟整理。77waxing 採預約制一對一服務。',
+      title:'基隆男性熱蠟除毛｜私密處・胸腹背・四肢｜77Studio',
+      description:'基隆男性熱蠟除毛服務，包含私密處、胸腹背、腋下、四肢與細部熱蠟整理。77Studio 採預約制一對一服務。',
       serviceType:'男性熱蠟除毛'
     },
     '/services/skin-care/':{
-      title:'基隆清粉刺・肌膚管理｜臉部保養・粉刺護理｜77waxing',
+      title:'基隆清粉刺・肌膚管理｜臉部保養・粉刺護理｜77Studio',
       description:'基隆清粉刺與肌膚管理服務，提供臉部保養、粉刺清潔、鬆筋與身體肌膚保養，依當日肌膚狀況評估。',
       serviceType:'清粉刺與肌膚管理'
     },
     '/services/bust-care/':{
-      title:'基隆美胸保養｜胸部按摩・身體保養｜77waxing',
-      description:'77waxing 基隆美胸保養服務，依時間與需求安排不同保養流程，採預約制一對一服務。',
+      title:'基隆美胸保養｜胸部按摩・身體保養｜77Studio',
+      description:'77Studio 基隆美胸保養服務，依時間與需求安排不同保養流程，採預約制一對一服務。',
       serviceType:'美胸保養'
     },
     '/menu/':{
-      title:'基隆熱蠟除毛價目｜女性・男性除毛價格｜77waxing',
-      description:'檢視 77waxing 基隆熱蠟除毛與美容保養價目，包含女性、男性熱蠟除毛、清粉刺、肌膚管理與美胸保養。',
+      title:'基隆熱蠟除毛價目｜女性・男性除毛價格｜77Studio',
+      description:'檢視 77Studio 基隆熱蠟除毛與美容保養價目，包含女性、男性熱蠟除毛、清粉刺、肌膚管理與美胸保養。',
       type:'WebPage'
     },
     '/space/':{
-      title:'77美學工作室空間｜基隆一對一預約制美容工作室｜77waxing',
-      description:'檢視基隆 77美學工作室空間。77waxing 採預約制一對一服務，提供更自在與安心的熱蠟除毛及美容保養環境。',
+      title:'七七美學空間｜基隆一對一預約制美容工作室｜77Studio',
+      description:'檢視基隆七七美學空間。77Studio 採預約制一對一服務，提供更自在與安心的熱蠟除毛及美容保養環境。',
       type:'WebPage'
     },
     '/courses/':{
-      title:'熱蠟除毛教學｜77waxing 基隆 77美學工作室',
-      description:'77waxing 熱蠟除毛教學與課程資訊，由基隆 77美學工作室提供。',
+      title:'熱蠟除毛教學｜77Studio 基隆七七美學空間',
+      description:'77Studio 熱蠟除毛教學與課程資訊，由基隆七七美學空間提供。',
       type:'WebPage'
     }
   };
@@ -95,8 +95,8 @@
   const businessSchema=()=>({
     '@type':['BeautySalon','LocalBusiness'],
     '@id':BUSINESS_ID,
-    name:'77美學工作室',
-    alternateName:'77waxing',
+    name:'77Studio',
+    alternateName:['七七美學空間','77waxing'],
     url:`${SITE}/`,
     description:HOME_DESCRIPTION,
     image:`${SITE}/assets/77waxing-wordmark.svg`,
@@ -123,7 +123,7 @@
         '@type':'WebSite',
         '@id':`${SITE}/#website`,
         url:`${SITE}/`,
-        name:'77waxing｜77美學工作室',
+        name:'77Studio｜七七美學空間',
         inLanguage:'zh-Hant-TW',
         publisher:{'@id':BUSINESS_ID}
       },
@@ -172,7 +172,7 @@
     setMeta('meta[property="og:description"]',{property:'og:description',content:config.description});
     setMeta('meta[property="og:type"]',{property:'og:type',content:'website'});
     setMeta('meta[property="og:locale"]',{property:'og:locale',content:'zh_TW'});
-    setMeta('meta[property="og:site_name"]',{property:'og:site_name',content:'77waxing'});
+    setMeta('meta[property="og:site_name"]',{property:'og:site_name',content:'77Studio'});
     setMeta('meta[property="og:url"]',{property:'og:url',content:canonical});
     setMeta('meta[name="twitter:card"]',{name:'twitter:card',content:'summary'});
     setMeta('meta[name="twitter:title"]',{name:'twitter:title',content:config.title});
