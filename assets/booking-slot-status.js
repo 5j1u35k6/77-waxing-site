@@ -2,8 +2,6 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/f
 import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 
-const TIMES = [];
-for (let minutes = 480; minutes <= 1200; minutes += 30) TIMES.push(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
 let db = null;
 let started = false;
 let queued = false;
@@ -34,19 +32,6 @@ function syncSubscriptions() {
 }
 // 關閉的時段只代表不能從那時開始（店家 2026-12-31），不看施作時間有沒有碰到。
 const closedStart = (date, time) => Boolean(manualByDate.get(date)?.has(time));
-function insertBlockedButton(container, date, time) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "slot blocked";
-  button.disabled = true;
-  button.dataset.slotDate = date;
-  button.dataset.slotTime = time;
-  button.dataset.slotStatusAdded = "1";
-  button.setAttribute("aria-label", `${time} 不可預約`);
-  button.innerHTML = `<b>${time}</b>`;
-  const next = [...container.querySelectorAll("[data-slot-time]")].find((node) => String(node.dataset.slotTime || "") > time);
-  if (next) container.insertBefore(button, next); else container.appendChild(button);
-}
 function augment() {
   queued = false;
   const root = document.querySelector("#booking");
@@ -56,16 +41,10 @@ function augment() {
   rail.querySelectorAll(".daycol").forEach((column) => {
     const date = column.querySelector(".dayhead[data-visible-date]")?.dataset.visibleDate || "";
     const container = column.querySelector(".times");
-    if (!date || !container) return;
+    // 當天設定還沒讀到前，保留 booking-core 畫好的狀態，避免關閉的時段閃一下。
+    if (!date || !container || !manualByDate.has(date)) return;
     const existing = new Map([...container.querySelectorAll("[data-slot-time]")].map((button) => [button.dataset.slotTime, button]));
     existing.forEach((button, time) => {
-      button.querySelectorAll("small").forEach((node) => node.remove());
-      if (button.classList.contains("held")) {
-        button.disabled = true;
-        button.classList.remove("blocked");
-        delete button.dataset.manualBlocked;
-        return;
-      }
       const manual = closedStart(date, time);
       if (manual) {
         if (button.dataset.manualBlocked !== "1") {
@@ -75,18 +54,12 @@ function augment() {
         button.classList.add("blocked");
         button.classList.remove("pick");
         button.disabled = true;
-        button.setAttribute("aria-label", `${time} 不可預約`);
       } else if (button.dataset.manualBlocked === "1") {
         button.classList.remove("blocked");
         button.disabled = button.dataset.manualWasDisabled === "1";
-        button.removeAttribute("aria-label");
         delete button.dataset.manualBlocked;
         delete button.dataset.manualWasDisabled;
       }
-    });
-    TIMES.forEach((time) => {
-      if (existing.has(time)) return;
-      insertBlockedButton(container, date, time);
     });
   });
 }
@@ -96,7 +69,7 @@ function schedule() {
   requestAnimationFrame(augment);
 }
 function hasValidPickedSlot() {
-  return Boolean(document.querySelector("#booking:not(.booking-closed) [data-dayrail] .daycol:not([hidden]) .slot.pick:not([hidden]):not(.blocked):not(.held):not(:disabled)"));
+  return Boolean(document.querySelector("#booking:not(.booking-closed) [data-dayrail] .daycol:not([hidden]) .slot.pick:not([hidden]):not(.blocked):not(:disabled)"));
 }
 function returnToSlotStep() {
   const root = document.querySelector("#booking");
