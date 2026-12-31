@@ -16,6 +16,8 @@ let slotDate = taipeiToday();
 let slotLocks = new Map();
 let manualTimes = new Set();
 let manualMeta = {};
+let extraTimes = new Set();
+let dayLoaded = false;
 let unsubSlotLocks = null;
 let unsubManual = null;
 let enhanceQueued = false;
@@ -170,6 +172,14 @@ function timeOptions() {
   for (let mins = first; mins <= last; mins += 30) list.push(`${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`);
   return list;
 }
+// 特殊時段：只在某一天多開放、平常不顯示的開始時間，存在當天的 availability 文件。
+function halfHours() { return Array.from({ length: 48 }, (_, index) => addMinutes("00:00", index * 30)); }
+function dayTimes() { return [...new Set([...timeOptions(), ...extraTimes])].sort(); }
+// 顧客頁的一般時段只在 08:00–20:00 內；營業時間設得更寬時，超出的時間仍要能加成特殊時段。
+function extraCandidates() {
+  const shown = new Set(timeOptions().filter((time) => time >= "08:00" && time <= "20:00"));
+  return halfHours().filter((time) => !shown.has(time) && !extraTimes.has(time) && !lockAt(time));
+}
 function manualDocId(dateValue) { return `availability_${dateValue}`; }
 function metaKey(time) { return String(time || "").replace(":", ""); }
 function currentReason() {
@@ -202,7 +212,8 @@ function renderSlotGrid() {
   if (!node) return;
   const grid = node.querySelector("[data-slot-grid]");
   if (!grid) return;
-  grid.innerHTML = timeOptions().map((time) => {
+  renderExtraOptions(node);
+  grid.innerHTML = dayTimes().map((time) => {
     const lock = lockAt(time);
     if (lock) {
       const held = lock.state === "held";
@@ -212,6 +223,7 @@ function renderSlotGrid() {
       const meta = manualMeta[metaKey(time)] || {};
       return `<button type="button" class="admin-slot-button manual" data-slot-toggle="${time}" title="點一下恢復開放"><b>${time}</b><small>${esc(meta.reason || "店家保留")}</small></button>`;
     }
+    if (extraTimes.has(time)) return `<button type="button" class="admin-slot-button extra" data-slot-extra-remove="${time}" title="點一下移除這個特殊時段"><b>${time}</b><small>特殊時段</small></button>`;
     return `<button type="button" class="admin-slot-button" data-slot-toggle="${time}" title="點一下設為不可預約"><b>${time}</b><small>可預約</small></button>`;
   }).join("");
   grid.querySelectorAll("[data-slot-toggle]").forEach((button) => {
@@ -238,7 +250,37 @@ function renderSlotGrid() {
     };
   });
 }
+function renderExtraOptions(node) {
+  const select = node.querySelector("[data-slot-extra-time]");
+  if (!select) return;
+  const candidates = extraCandidates(), selected = select.value;
+  select.innerHTML = `<option value="">選擇時間</option>${candidates.map((time) => `<option value="${time}">${time}</option>`).join("")}`;
+  select.value = candidates.includes(selected) ? selected : "";
+}
+// 儲存會覆寫當天整份清單；當天資料還沒載入時不能存，否則會清掉原本的設定。
+function requireDayLoaded() { if (!dayLoaded) throw new Error("SLOT_DAY_NOT_LOADED"); }
+async function saveExtraTimes(nextExtras, nextBlocked = manualTimes) {
+  requireDayLoaded();
+  await setDoc(doc(db, "settings", manualDocId(slotDate)), {
+    kind: "availability_override",
+    date: slotDate,
+    extraTimes: [...nextExtras].sort(),
+    blockedTimes: [...nextBlocked].sort(),
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
+}
+async function addExtraTime(time) {
+  const nextBlocked = new Set(manualTimes);
+  nextBlocked.delete(time);
+  await saveExtraTimes(new Set([...extraTimes, time]), nextBlocked);
+}
+async function removeExtraTime(time) {
+  const next = new Set(extraTimes);
+  next.delete(time);
+  await saveExtraTimes(next);
+}
 async function saveManualState(nextTimes, nextMeta) {
+  requireDayLoaded();
   await setDoc(doc(db, "settings", manualDocId(slotDate)), {
     kind: "availability_override",
     date: slotDate,
@@ -255,6 +297,8 @@ function subscribeSlotDate(dateValue) {
   slotLocks = new Map();
   manualTimes = new Set();
   manualMeta = {};
+  extraTimes = new Set();
+  dayLoaded = false;
   unsubSlotLocks = onSnapshot(query(collection(db, "availabilityLocks"), where("date", "==", dateValue)), (snapshot) => {
     if(generation!==slotGeneration)return;
     slotLocks = new Map();
@@ -269,6 +313,8 @@ function subscribeSlotDate(dateValue) {
     if(generation!==slotGeneration)return;
     const value = snapshot.exists() ? snapshot.data() : {};
     manualTimes = new Set(Array.isArray(value.blockedTimes) ? value.blockedTimes.map(String) : []);
+    dayLoaded = true;
+    extraTimes = new Set(Array.isArray(value.extraTimes) ? value.extraTimes.map(String) : []);
     manualMeta = value.blockMeta && typeof value.blockMeta === "object" ? value.blockMeta : {};
     renderSlotGrid();
   }, (error) => console.error("manual availability", error));
@@ -277,7 +323,7 @@ function renderSlotView() {
   if (route() !== "slots") return;
   const node = showSlotWorkspace();
   if (!node) return setTimeout(renderSlotView, 80);
-  node.innerHTML = `<div class="admin-slot-shell" data-admin-slot-view data-version="${VERSION}"><div class="admin-slot-head"><div><span class="tag">AVAILABILITY</span><h3>時段功能</h3><p class="muted">設定休息、其他行程或私人安排；顧客端會直接顯示為灰色不可選時段。</p></div></div><div class="admin-slot-controls"><label>日期<input type="date" data-slot-date value="${esc(slotDate)}"></label><label>原因<select data-slot-reason><option>其他行程</option><option>休息</option><option>私人行程</option><option>暫停預約</option></select></label><label>備註（只在後台使用）<input type="text" data-slot-note placeholder="可留空"></label></div><div class="admin-slot-actions"><button type="button" class="primary" data-block-day>將當天空白時段全部設為不可預約</button><button type="button" data-open-day>恢復當天店家設定的時段</button></div><div class="admin-slot-legend"><span><i class="free"></i>可預約</span><span><i class="held"></i>顧客暫時保留</span><span><i class="booked"></i>已預約／店家保留</span></div><div class="admin-slot-note" data-slot-message></div><div class="admin-slot-grid" data-slot-grid></div></div>`;
+  node.innerHTML = `<div class="admin-slot-shell" data-admin-slot-view data-version="${VERSION}"><div class="admin-slot-head"><div><span class="tag">AVAILABILITY</span><h3>時段功能</h3><p class="muted">設定休息、其他行程或私人安排；顧客端會直接顯示為灰色不可選時段。</p></div></div><div class="admin-slot-controls"><label>日期<input type="date" data-slot-date value="${esc(slotDate)}"></label><label>原因<select data-slot-reason><option>其他行程</option><option>休息</option><option>私人行程</option><option>暫停預約</option></select></label><label>備註（只在後台使用）<input type="text" data-slot-note placeholder="可留空"></label></div><div class="admin-slot-actions"><button type="button" class="primary" data-block-day>將當天空白時段全部設為不可預約</button><button type="button" data-open-day>恢復當天店家設定的時段</button><button type="button" data-extra-open aria-expanded="false" aria-controls="admin-slot-extra">新增特殊時段</button></div><div class="admin-slot-extra" id="admin-slot-extra" data-slot-extra hidden><label>特殊時段<select data-slot-extra-time></select></label><button type="button" class="primary" data-extra-add>加入</button><button type="button" data-extra-close>關閉</button><p>只在選好的這一天開放，顧客預約頁也會出現。點下方的特殊時段可以移除。</p></div><div class="admin-slot-legend"><span><i class="free"></i>可預約</span><span><i class="extra"></i>特殊時段</span><span><i class="held"></i>顧客暫時保留</span><span><i class="booked"></i>已預約／店家保留</span></div><div class="admin-slot-note" data-slot-message></div><div class="admin-slot-grid" data-slot-grid></div></div>`;
   node.querySelector("[data-slot-date]").onchange = (event) => {
     slotDate = event.target.value || taipeiToday();
     subscribeSlotDate(slotDate);
@@ -290,7 +336,7 @@ function renderSlotView() {
     try {
       const next = new Set(manualTimes);
       const nextMeta = { ...manualMeta };
-      timeOptions().forEach((time) => {
+      dayTimes().forEach((time) => {
         if (lockAt(time)) return;
         next.add(time);
         nextMeta[metaKey(time)] = { reason: currentReason(), note: currentNote() };
@@ -316,6 +362,33 @@ function renderSlotView() {
       message.textContent = "更新失敗，請稍後再試。";
     } finally { button.disabled = false; }
   };
+  const extraPanel = node.querySelector("[data-slot-extra]"), extraOpen = node.querySelector("[data-extra-open]");
+  const toggleExtra = (open) => { extraPanel.hidden = !open; extraOpen.setAttribute("aria-expanded", String(open)); };
+  extraOpen.onclick = () => toggleExtra(extraPanel.hidden);
+  node.querySelector("[data-extra-close]").onclick = () => { toggleExtra(false); extraOpen.focus(); };
+  const updateExtra = async (button, action, done) => {
+    const message = node.querySelector("[data-slot-message]");
+    button.disabled = true;
+    message.textContent = "更新中…";
+    try {
+      await action();
+      message.textContent = done;
+    } catch (error) {
+      console.error("extra slot update failed", error);
+      message.textContent = "更新失敗，請稍後再試。";
+    } finally { button.disabled = false; }
+  };
+  node.querySelector("[data-extra-add]").onclick = (event) => {
+    const time = node.querySelector("[data-slot-extra-time]").value;
+    if (!time) { node.querySelector("[data-slot-message]").textContent = "請先選擇要新增的時間。"; return; }
+    updateExtra(event.currentTarget, () => addExtraTime(time), `已新增 ${slotDate} ${time} 特殊時段。`);
+  };
+  node.querySelector("[data-slot-grid]").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-slot-extra-remove]");
+    if (!button) return;
+    const time = button.dataset.slotExtraRemove;
+    updateExtra(button, () => removeExtraTime(time), `已移除 ${slotDate} ${time} 特殊時段。`);
+  });
   renderSlotGrid();
   subscribeSlotDate(slotDate);
 }
@@ -365,7 +438,7 @@ function init() {
       const generation=++authGeneration;++slotGeneration;
       privateListeners.forEach(unsubscribe=>unsubscribe());privateListeners=[];
       if(unsubSlotLocks)unsubSlotLocks();if(unsubManual)unsubManual();unsubSlotLocks=null;unsubManual=null;
-      bookings=[];general={};slotLocks=new Map();manualTimes=new Set();manualMeta={};closeCustomerModal();
+      bookings=[];general={};slotLocks=new Map();manualTimes=new Set();manualMeta={};extraTimes=new Set();dayLoaded=false;closeCustomerModal();
       if (!user || user.isAnonymous) return;
       startData(generation);
       if (route() === "slots") renderSlotView();

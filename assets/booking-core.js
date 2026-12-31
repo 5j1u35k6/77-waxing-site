@@ -1,5 +1,5 @@
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { collection, doc, getDocsFromServer, query, runTransaction, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { collection, doc, getDocFromServer, getDocsFromServer, query, runTransaction, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, normalizeDurationMinutes, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
@@ -203,6 +203,11 @@ function buildCatalog(source) {
   return catalog;
 }
 
+// 店家在後台替某一天加開的特殊時段（08:00–20:00 以外也可以）；只接受整點與半點，才會對上時段鎖。
+const extraTimesOf = (value) => Array.isArray(value?.extraTimes) ? value.extraTimes.map(String).filter((time) => /^([01]\d|2[0-3]):[03]0$/.test(time)) : [];
+// 時段鎖只記同一天，特殊時段的施作不能跨過午夜。
+const endsSameDay = (time, blockMinutes) => timeMinutes(time) + blockMinutes <= 24 * 60;
+
 async function loadLocks(anchorDate) {
   await ensureSignedIn();
   const earliestDate = taipeiToday();
@@ -211,7 +216,11 @@ async function loadLocks(anchorDate) {
   const endDate = addDays(startDate, 6);
   const windowDates = Array.from({ length: 7 }, (_, index) => addDays(startDate, index));
   const locksByDate = new Map();
-  const snapshot = await getDocsFromServer(query(collection(db, "availabilityLocks"), where("date", ">=", startDate), where("date", "<=", endDate)));
+  const [snapshot, daySnapshot] = await Promise.all([
+    getDocsFromServer(query(collection(db, "availabilityLocks"), where("date", ">=", startDate), where("date", "<=", endDate))),
+    getDocFromServer(doc(db, "settings", `availability_${anchorDate}`)),
+  ]);
+  const extrasByDate = new Map([[anchorDate, extraTimesOf(daySnapshot.exists() ? daySnapshot.data() : null)]]);
   snapshot.forEach((snapshotDoc) => {
     const value = snapshotDoc.data();
     const date = String(value.date || "");
@@ -221,7 +230,7 @@ async function loadLocks(anchorDate) {
     day.set(time, value.state === "confirmed" ? "hidden" : "held");
     locksByDate.set(date, day);
   });
-  return { startDate, endDate, windowDates, locksByDate };
+  return { startDate, endDate, windowDates, locksByDate, extrasByDate };
 }
 
 function slotState(locksByDate, date, time, blockMinutes) {
@@ -333,7 +342,7 @@ async function mount(root) {
   let selectedDate = earliestDate;
   let selectedTime = "";
   let calendarMonth = monthStart(earliestDate);
-  let availability = { windowDates: [], locksByDate: new Map() };
+  let availability = { windowDates: [], locksByDate: new Map(), extrasByDate: new Map() };
   let availabilityRequest = 0;
   const nextButton = root.querySelector('[data-step="1"] [data-next]');
   const prefillNote = root.querySelector('[data-booking-prefill-note]');
@@ -572,8 +581,9 @@ async function mount(root) {
     const visibleDates = availability.windowDates.includes(selectedDate) ? [selectedDate] : availability.windowDates.slice(0, 1);
     rail.innerHTML = visibleDates.map((date) => {
       const label = shortDate(date);
-      const slots = TIMES.map((time) => ({ time, state: slotState(availability.locksByDate, date, time, selectedItem.blockMinutes) })).filter((slot) => slot.state !== "hidden").map((slot) => sameDayTooSoon(date, slot.time) ? { ...slot, state: "past" } : slot);
-      return `<article class="daycol ${date === selectedDate ? "on" : ""}"><button type="button" class="dayhead" data-visible-date="${date}"><small>${label.weekday}</small><b>${label.label}</b></button><div class="times">${slots.map((slot) => `<button type="button" class="slot ${slot.state === "held" ? "held" : ""} ${slot.state === "past" ? "past" : ""} ${selectedDate === date && selectedTime === slot.time ? "pick" : ""}" data-slot-date="${date}" data-slot-time="${slot.time}" ${slot.state === "held" || slot.state === "past" ? "disabled" : ""}><b>${slot.time}</b>${slot.state === "held" ? "<small>保留中</small>" : ""}</button>`).join("")}${slots.some((slot) => slot.state !== "past") ? "" : `<p class="booking-no-slots muted">這一天已沒有可預約的時段，請選其他日期。</p>`}</div></article>`;
+      const extras = new Set((availability.extrasByDate.get(date) || []).filter((time) => endsSameDay(time, selectedItem.blockMinutes)));
+      const slots = [...new Set([...TIMES, ...extras])].sort().map((time) => ({ time, state: slotState(availability.locksByDate, date, time, selectedItem.blockMinutes) })).filter((slot) => slot.state !== "hidden").map((slot) => sameDayTooSoon(date, slot.time) ? { ...slot, state: "past" } : slot);
+      return `<article class="daycol ${date === selectedDate ? "on" : ""}"><button type="button" class="dayhead" data-visible-date="${date}"><small>${label.weekday}</small><b>${label.label}</b></button><div class="times">${slots.map((slot) => `<button type="button" class="slot ${slot.state === "held" ? "held" : ""} ${slot.state === "past" ? "past" : ""} ${selectedDate === date && selectedTime === slot.time ? "pick" : ""}" data-slot-date="${date}" data-slot-time="${slot.time}" ${extras.has(slot.time) ? "data-slot-extra" : ""} ${slot.state === "held" || slot.state === "past" ? "disabled" : ""}><b>${slot.time}</b>${slot.state === "held" ? "<small>保留中</small>" : ""}</button>`).join("")}${slots.some((slot) => slot.state !== "past") ? "" : `<p class="booking-no-slots muted">這一天已沒有可預約的時段，請選其他日期。</p>`}</div></article>`;
     }).join("");
     rail.querySelectorAll("[data-visible-date]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.visibleDate; selectedTime = ""; drawRail(); });
     rail.querySelectorAll("[data-slot-time]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.slotDate; selectedTime = button.dataset.slotTime; drawRail(); });
@@ -711,8 +721,9 @@ async function mount(root) {
         if (settings.bookingEnabled === false) throw new Error("BOOKING_CLOSED");
         const today = taipeiToday();
         const blocked = new Set(Array.isArray(manual.blockedTimes) ? manual.blockedTimes.map(String) : []);
+        const isExtra = extraTimesOf(manual).includes(bookedTime) && endsSameDay(bookedTime, bookedItem.blockMinutes);
         if (bookedDate < today || sameDayTooSoon(bookedDate, bookedTime) || bookedDate > lastBookableDate(today)
-          || bookedTime < (settings.bookingStartTime || "08:00") || bookedTime > (settings.bookingEndTime || "20:00")
+          || (!isExtra && (bookedTime < (settings.bookingStartTime || "08:00") || bookedTime > (settings.bookingEndTime || "20:00")))
           || lockTimes.some(time => blocked.has(time))) throw new Error("SLOT_CONFLICT");
         if (lockSnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
         // 顧客備註太長時截短的是備註本身，施作前要知道的資料一定保留。
