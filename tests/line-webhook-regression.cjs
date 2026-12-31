@@ -303,6 +303,15 @@ test('77select LINE messages never link to the shop admin, and finished orders h
     assert.equal('footer' in card.contents,!['completed','cancelled'].includes(status),status);
   }
 });
+test('77waxing LINE messages never link to the admin, and the customer never gets the store card',()=>{
+  for(const status of ['pending_confirmation','pending_payment','confirmed','cancelled']){
+    const r=runtime(); const b={...booking,status,rejectionReasonCode:status==='cancelled'?'conflict':''};
+    r.c.lineNotifyBooking_(b,{},`k:${status}`);
+    const customer=r.pushes().filter(p=>p.to===CUSTOMER); assert.equal(customer.length,1,status);
+    assert.equal(customer[0].messages[0].type,'text',status);
+    assert.doesNotMatch(JSON.stringify([r.pushes(),r.c.lineStoreBookingCard_(b),r.c.lineStoreReasonCard_(b),r.c.linePaymentCard_(b)]),/77studio\.win\/admin|開啟後台/,status);
+  }
+});
 test('one failed recipient does not stop the others and is resent on retry',()=>{
   const ADMIN2='U'+'e'.repeat(32);
   for(const victim of [CUSTOMER,STORE]) for(const mode of ['throw','500']){
