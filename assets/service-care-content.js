@@ -1,6 +1,6 @@
 // Shared website / Apps Script content. Tests enforce ServiceCare.gs parity.
 globalThis.WaxingServiceCare = (() => {
-  const version = '20261026-care1';
+  const version = '20261231-care2';
   const safety = '以下為 77waxing 服務提醒，非醫療診斷或療效保證。若有疾病、用藥、懷孕、傷口或持續不適，請先告知店家，必要時諮詢醫師；勿自行停藥。';
   const during = ['開始前會確認服務範圍與當天狀況；施作中如有疼痛、灼熱或其他不適，請立即告知，暫停並評估是否繼續。'];
   const guides = {
@@ -98,23 +98,25 @@ globalThis.WaxingServiceCare = (() => {
     if (['women', 'men'].includes(key) || /熱蠟|waxing/i.test(context)) return ['wax'];
     if (/胸腹/.test(name)) return ['bust', 'general'];
     if (key === 'bust' || /美胸|胸部保養|bust-care|胸部放鬆|胸放鬆/.test(context + name)) return ['bust'];
-    if (/\u64a5筋|鬆筋|臉部按摩/.test(name) || /臉部放鬆|massage-price-list/.test(context)) return ['face', 'massage'];
+    if (key === 'face' || /\u64a5筋|鬆筋|臉部按摩/.test(name) || /臉部放鬆|massage-price-list/.test(context)) return ['face', 'massage'];
     if (/skin-body|美背|屁屁|肩頸胸|臀部|背部/.test(context + name)) return ['general'];
-    if (/臉部保養|facial/.test(context) || (key === 'skin' && (group.id === 'skin-face' || /臉部|粉刺|CICA|安瓶|水光|外泌|濃縮原液|矽晶煥膚/.test(name)))) return ['face'];
+    if (/臉部保養|facial/.test(context) || key === 'skin') return ['face'];
     return ['general'];
   }
   function forSelection(category, item, group, addons = []) {
     return [...new Set([...resolve(category, item, group), ...addons.flatMap(name => resolve(category, {name}, {}))])].map(id => ({id, ...guides[id]}));
   }
   function forBooking(booking) {
-    const name = String(booking?.serviceName || '');
-    const parts = name.split(/[｜|]/);
-    const categoryName = parts.length > 1 ? parts.shift() : '';
-    const itemName = parts.join('｜') || name;
-    const key = /女性熱蠟|女士熱蠟|男士熱蠟/.test(categoryName) ? 'women' : /肌膚/.test(categoryName) ? 'skin' : /美胸|胸部|身體保養/.test(categoryName) ? 'bust' : /鬆筋/.test(categoryName) ? 'face' : '';
     const addonLine = String(booking?.note || '').split('\n').find(line => line.trim().startsWith('[加購項目]')) || '';
     const addons = addonLine.replace('[加購項目]', '').split('、').map(v => v.trim()).filter(Boolean);
-    return forSelection({key, name:categoryName}, {name:itemName}, {}, addons);
+    // 一筆預約可以跨分類、多項目：「女士熱蠟｜全腿 + 腋下｜小腹線、肌膚管理｜日常清粉刺」，每一項都要對應到。
+    const picks = String(booking?.serviceName || '').split(/、(?=[^｜|、]+[｜|])/).flatMap((segment, index) => {
+      const at = segment.search(/[｜|]/);
+      const categoryName = at < 0 ? '' : segment.slice(0, at).trim();
+      const key = /女性熱蠟|女士熱蠟|男士熱蠟/.test(categoryName) ? 'women' : /肌膚/.test(categoryName) ? 'skin' : /美胸|胸部|身體保養/.test(categoryName) ? 'bust' : /鬆筋/.test(categoryName) ? 'face' : '';
+      return segment.slice(at + 1).split(' + ').flatMap(name => forSelection({key, name:categoryName}, {name:name.trim()}, {}, index ? [] : addons));
+    });
+    return picks.filter((guide, index) => picks.findIndex(entry => entry.id === guide.id) === index);
   }
   return {version, safety, guides, resolve, forSelection, forBooking};
 })();

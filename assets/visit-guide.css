@@ -1,0 +1,74 @@
+/* 預約須知與如何前往（/services/）：色票、字體與元件沿用首頁 index.html。 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6efe4,#221c17);--bg2:light-dark(#ecdfcc,#2e261f);
+  --ink:light-dark(#43342a,#f2e8db);--soft:light-dark(#5f4e41,#d3c2b0);
+  --line:light-dark(#e0d2bf,#43372d);--wood:light-dark(#8a6540,#d6b28a);--card:light-dark(#fffaf2,#2a221c)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.9 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.05em;overflow-x:clip}
+a{color:inherit;text-underline-offset:4px}
+[hidden]{display:none!important}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
+header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px)}
+.hd{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:14px max(5vw,18px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-right:auto;min-height:38px}
+.brand b{font:400 16px Jost,"Noto Sans TC",sans-serif;letter-spacing:.18em}
+.mark{width:24px;height:33px;background:var(--ink);-webkit-mask:url(/assets/home/mark.png) center/contain no-repeat;mask:url(/assets/home/mark.png) center/contain no-repeat}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;background:var(--ink);color:var(--bg);text-decoration:none;font:400 14px/1.4 "Noto Sans TC",sans-serif;letter-spacing:.08em;border:1px solid var(--ink);border-radius:999px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:13px;white-space:nowrap}
+.top{text-align:center;padding:clamp(40px,7vw,72px) 20px clamp(32px,5vw,48px)}
+.top h1{margin:0 0 8px;font-weight:500;font-size:clamp(25px,3.4vw,34px);line-height:1.5;letter-spacing:.12em}
+.top p{margin:0;color:var(--soft)}
+.jump,.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:24px}
+.sec{max-width:760px;margin:0 auto;padding:0 max(5vw,18px) clamp(48px,7vw,72px)}
+.sec h2{margin:0 0 20px;text-align:center;font-weight:500;font-size:21px;line-height:1.6;letter-spacing:.16em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.ask{margin:0 0 12px;text-align:center;color:var(--soft)}
+.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pills button{min-height:44px;padding:6px 18px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:14.5px;line-height:1.5;cursor:pointer}
+.pills button:hover{border-color:var(--wood)}
+.pills button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#items{margin-top:24px}
+#mine{margin-bottom:28px}
+#guide{margin-top:24px}
+.hint{margin:0;text-align:center;color:var(--soft)}
+.bk{text-align:center}
+.bk+.bk,.bk+.pills{margin-top:12px}
+.bk span{display:block;font-size:14px;color:var(--soft)}
+.bk b{display:block;font-weight:500;font-size:20px;line-height:1.7}
+#mine .pills{margin-top:12px}
+.guide h3{margin:0 0 6px;font-weight:500;font-size:17px;letter-spacing:.08em}
+.guide h4{margin:14px 0 2px;font-weight:500;font-size:14.5px;color:var(--wood)}
+.guide .for{margin:0 0 14px;color:var(--soft);font-size:14px}
+.card ul:not(.v-small){margin:0;padding-left:1.2em}
+.card li{padding:3px 0}
+.card li::marker{color:var(--wood)}
+.card details{border-top:1px solid var(--line);margin-top:16px}
+.card details+details{margin-top:0}
+.card details:last-of-type{margin-bottom:-10px}
+.card details>:last-child:not(summary){margin-bottom:16px}
+summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;cursor:pointer;list-style:none;font-weight:500}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:300 20px/1 Georgia,serif;color:var(--soft)}
+details[open]>summary:after{content:"−"}
+.card>p:first-child{margin:0}
+.period{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:var(--bg2)}
+.safety{margin:14px 4px 0;font-size:13px;line-height:1.8;color:var(--soft)}
+.place{text-align:center;margin-bottom:24px}
+.v-addr{margin:0;font-weight:500;font-size:clamp(18px,2vw,21px);line-height:1.6;letter-spacing:.08em}
+.v-land{margin:4px 0 0;color:var(--soft)}
+.place .acts{margin-top:18px}
+.v-small{list-style:none;margin:0}
+.v-small li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:7px 0;color:var(--soft)}
+.v-small b{color:var(--ink);font-weight:500}
+.end{text-align:center}
+.end p{margin:0 0 18px;color:var(--soft)}
+.end .more{margin:18px 0 0}
+footer{background:var(--bg2);padding:48px max(5vw,18px);text-align:center;font-size:13px;color:var(--soft)}
+footer .mark{width:26px;height:36px;margin:0 auto 14px}
+footer p{margin:0 0 6px}
+footer .fb{font-weight:500;font-size:16px;color:var(--ink);letter-spacing:.16em}
+footer .legal{margin-top:18px}
+@media(max-width:600px){.card{padding:18px 18px}.hd{padding-block:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

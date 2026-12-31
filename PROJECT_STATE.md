@@ -36,6 +36,13 @@
 - 小幫手用珊瑚橘 `#e9b399`（之前頁尾用過的顏色，店家 2026-12-23）；每次進首頁先顯示「有疑問？問小幫手」，5 秒後收合成對話框問號圖示，不再另外跳提示泡泡。
 - 小幫手視窗高度固定 612px（店家 2026-12-30 截圖），切分類或多問幾題都不變，內容在裡面捲動；螢幕較矮時才縮到畫面放得下。
 
+## 預約須知與如何前往（`/services/`，店家 2026-12-31）
+
+- 給預約好的客人看：`services/index.html` + `assets/visit-guide.js`／`visit-guide.css`，樣式沿用首頁。LINE 通知的「施作前注意事項」和預約完成畫面都連到這頁。
+- 已用 LINE 登入的客人自動顯示自己接下來的預約（待確認、待付定金、已確認），最近的先選；沒登入也能看，自己選分類，同分類須知不同時再選項目。`?for=wax,face`（`service-care-content.js` 的 guides 代號）可直接指定須知。
+- 分類讀 `services/catalog-main`，須知只有 `assets/service-care-content.js` 一份，定金規則只有 `DEPOSIT_RULES` 一份。交通資訊和首頁 `#visit` 各有一份 HTML，要一起改（`tests/service-care.cjs` 會比對）。
+- `/services/<分類>/` 四個舊服務頁仍是舊版面（`catalog-dynamic.js`）。
+
 ## 預約前台
 
 - 日期時段步驟：先在月曆選日期，下方只列出那一天的所有時段（2026-12-09 店家指示）。
