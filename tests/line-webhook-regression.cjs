@@ -271,4 +271,40 @@ test('storeInfo is labelled by delivery method in store card and customer texts'
   assert.match(r.c.lineShopDetailText_({...order,deliveryMethod:'7-11',storeInfo:'基隆門市'}),/門市：基隆門市/);
   assert.doesNotMatch(r.c.lineShopDetailText_({...order,storeInfo:''}),/取貨時間/);
 });
+test('every order status sends the order info to the customer and all admins',()=>{
+  const ADMIN2='U'+'e'.repeat(32);
+  for(const status of ['pending','confirmed','packing','ready','shipped','completed','cancelled']){
+    const r=runtime(); r.c.lineAdminUserIds_=()=>[STORE,ADMIN2];
+    const o={...order,id:'o1',status,shippingFee:60,total:1060,deliveryMethod:'home',storeInfo:'台北市',trackingNumber:'T99',cancellationReason:'缺貨'};
+    r.c.fetchDocs_=()=>[{...o},{}];
+    r.c.handleShopOrderPost_({orderId:'o1',idToken:'x'}); r.c.handleShopOrderPost_({orderId:'o1',idToken:'x'});
+    assert.deepEqual(r.pushes().map(p=>p.to),[CUSTOMER,STORE,ADMIN2],status);
+    const texts=[r.pushes()[0].messages[0].text,r.pushes()[1].messages[0].contents.body.contents[1].text];
+    for(const t of texts){assert.match(t,/S001[\s\S]*精華[\s\S]*運費：NT\$60[\s\S]*總計：NT\$1,060[\s\S]*宅配[\s\S]*台北市[\s\S]*T99/,status);if(status==='cancelled')assert.match(t,/缺貨/);}
+  }
+});
+test('the admin who tapped gets only the reply card, the other admin gets the notice',()=>{
+  const ADMIN2='U'+'e'.repeat(32); const r=shopRuntime(); r.c.lineAdminUserIds_=()=>[STORE,ADMIN2];
+  shopTap(r,'a=shop&do=confirm&o=o1');
+  assert.deepEqual(r.pushes().map(p=>p.to),[CUSTOMER,ADMIN2]);
+  assert.match(r.replies()[0].messages[0].text,/已用 LINE 通知顧客/);
+});
+test('customer without LINE: admins are told, and never told the customer was notified',()=>{
+  const ADMIN2='U'+'e'.repeat(32); const r=shopRuntime({...order,ownerUid:'anon',items:[order.items[0]]}); r.c.lineAdminUserIds_=()=>[STORE,ADMIN2];
+  shopTap(r,'a=shop&do=confirm&o=o1');
+  assert.deepEqual(r.pushes().map(p=>p.to),[ADMIN2]);
+  assert.match(JSON.stringify(r.pushes()[0]),/顧客沒有收到 LINE 通知/); assert.match(r.replies()[0].messages[0].text,/顧客沒有收到 LINE 通知/);
+});
+test('one failed recipient does not stop the others and is resent on retry',()=>{
+  const ADMIN2='U'+'e'.repeat(32);
+  for(const victim of [CUSTOMER,STORE]) for(const mode of ['throw','500']){
+    const r=runtime(); r.c.lineAdminUserIds_=()=>[STORE,ADMIN2]; r.c.fetchDocs_=()=>[{...order,id:'o1',status:'packing'},{}];
+    const real=r.c.UrlFetchApp.fetch; let fail=true;
+    r.c.UrlFetchApp.fetch=(url,o)=>{if(fail&&JSON.parse(o.payload).to===victim){fail=false;if(mode==='throw')throw new Error('timeout');return {getResponseCode:()=>500,getContentText:()=>''};}return real(url,o);};
+    r.c.handleShopOrderPost_({orderId:'o1',idToken:'x'}); assert.equal(r.pushes().length,2);
+    if(victim===CUSTOMER)assert.match(JSON.stringify(r.pushes()[0]),/顧客沒有收到 LINE 通知/);
+    r.c.handleShopOrderPost_({orderId:'o1',idToken:'x'}); r.c.handleShopOrderPost_({orderId:'o1',idToken:'x'});
+    assert.deepEqual(r.pushes().map(p=>p.to).sort(),[CUSTOMER,STORE,ADMIN2].sort(),victim+mode);
+  }
+});
 if(failures) process.exitCode=1;

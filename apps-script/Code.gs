@@ -1,6 +1,6 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2026-12-31-admin-accounts';
+const SCRIPT_VERSION = '2026-12-31-shop-order-line';
 const WEBSITE_URL = 'https://77studio.win/';
 const SHOP_URL = 'https://77select.win/';
 
@@ -99,9 +99,10 @@ function handleShopOrderPost_(payload) {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty(key) === '1') return json_({ ok:true, duplicate:true, kind:'shop_order', version:SCRIPT_VERSION });
 
-  const sent = lineNotifyShopOrder_(order, settings, key);
-  if (sent) props.setProperty(key, '1');
-  console.log(JSON.stringify({ event:'shop_notify_result', orderId, status:order.status, sent }));
+  const result = lineNotifyShopOrder_(order, settings, key);
+  const sent = result.store || result.customer;
+  if (result.done) props.setProperty(key, '1');
+  console.log(JSON.stringify({ event:'shop_notify_result', orderId, status:order.status, store:result.store, customer:result.customer }));
   return json_({ ok:true, sent, kind:'shop_order', status:order.status, version:SCRIPT_VERSION });
 }
 
@@ -150,6 +151,7 @@ function shopDeliveryText_(value) {
   if (value === 'pickup') return '工作室自取';
   if (value === '7-11') return '7-11 店到店';
   if (value === 'family') return '全家店到店';
+  if (value === 'home') return '宅配';
   return value || '—';
 }
 

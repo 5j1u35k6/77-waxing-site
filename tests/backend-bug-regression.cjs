@@ -156,11 +156,12 @@ test('failed push is retried only for the failed recipient',()=>{
   c.lineNotifyBooking_(booking,{},'partial:pending_confirmation'); c.lineNotifyBooking_(booking,{},'partial:pending_confirmation');
   assert.equal(pushes.filter(p=>p.to===CUSTOMER).length,1); assert.equal(pushes.filter(p=>p.to===STORE).length,1);
 });
-test('shop orders: new order to store and customer, shipped/completed to customer with 77select link',()=>{
+test('shop orders: new order to store and customer, shipped/completed to both with order info',()=>{
   const {c,pushes}=runtime(); const order={status:'pending',ownerUid:'line_'+CUSTOMER,customerName:'測試',orderNo:'TEST',items:[]};
   c.lineNotifyShopOrder_(order,{},'shop:o1:pending'); assert.deepEqual(pushes.map(p=>p.to).sort(),[STORE,CUSTOMER].sort());
   pushes.length=0; for(const status of ['shipped','completed']) c.lineNotifyShopOrder_({...order,status},{},`shop:o1:${status}`);
-  assert.deepEqual(pushes.map(p=>p.to),[CUSTOMER,CUSTOMER]);
-  assert.match(pushes[1].text,/https:\/\/77select\.win\//);
+  assert.deepEqual(pushes.map(p=>p.to),[CUSTOMER,STORE,CUSTOMER,STORE]);
+  assert.match(pushes[0].text,/訂單編號：TEST[\s\S]*總計/);
+  assert.match(pushes[2].text,/https:\/\/77select\.win\//);
 });
 if(failures) process.exitCode=1;
