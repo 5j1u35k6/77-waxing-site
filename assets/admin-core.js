@@ -110,9 +110,9 @@ async function renderSettings(){
   let live=settings;
   try{const snap=await getDoc(doc(db,"settings","general"));if(snap.exists())live={...live,...snap.data()};}catch{}
   if(generation!==dataGeneration||currentView!=="settings")return;
-  const start=live.bookingStartTime||"08:00",end=live.bookingEndTime||"20:00",max=Number(live.maxAdvanceDays||60),enabled=live.bookingEnabled!==false,notice=live.bookingNotice||"";
+  const start=live.bookingStartTime||"08:00",end=live.bookingEndTime||"20:00",enabled=live.bookingEnabled!==false,notice=live.bookingNotice||"";
   const timeOptions=Array.from({length:25},(_,i)=>{const mins=480+i*30;return `${pad(Math.floor(mins/60))}:${pad(mins%60)}`;});
-  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">SETTINGS</span><h3>網站設定</h3></div></div><div class="settings-grid"><label class="setting-switch"><span><b>開放線上預約</b><small>關閉時顧客無法選擇服務與時段</small></span><input type="checkbox" name="bookingEnabled" ${enabled?"checked":""}><i></i></label><label>每日最早可約時間<select name="bookingStartTime">${timeOptions.map(t=>`<option ${t===start?"selected":""}>${t}</option>`).join("")}</select></label><label>每日最晚開始時間<select name="bookingEndTime">${timeOptions.map(t=>`<option ${t===end?"selected":""}>${t}</option>`).join("")}</select></label><label>最遠可預約天數<input name="maxAdvanceDays" type="number" min="7" max="180" value="${max}"></label><label class="full">預約頁公告<textarea name="bookingNotice" rows="4" placeholder="例如：近期較忙，送出後請等待確認。">${escapeHtml(notice)}</textarea></label></div><div class="actions"><button class="btn dark" type="button" data-save-settings>儲存網站設定</button><span class="muted" data-settings-message></span></div>`;
+  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">SETTINGS</span><h3>網站設定</h3></div></div><div class="settings-grid"><label class="setting-switch"><span><b>開放線上預約</b><small>關閉時顧客無法選擇服務與時段</small></span><input type="checkbox" name="bookingEnabled" ${enabled?"checked":""}><i></i></label><label>每日最早可約時間<select name="bookingStartTime">${timeOptions.map(t=>`<option ${t===start?"selected":""}>${t}</option>`).join("")}</select></label><label>每日最晚開始時間<select name="bookingEndTime">${timeOptions.map(t=>`<option ${t===end?"selected":""}>${t}</option>`).join("")}</select></label><label>開放預約範圍<small>每月 25 號自動開放下個月整個月，25 號以前只能預約到當月月底。</small></label><label class="full">預約頁公告<textarea name="bookingNotice" rows="4" placeholder="例如：近期較忙，送出後請等待確認。">${escapeHtml(notice)}</textarea></label></div><div class="actions"><button class="btn dark" type="button" data-save-settings>儲存網站設定</button><span class="muted" data-settings-message></span></div>`;
   w.querySelector("[data-save-settings]").onclick=async()=>{
     const button=w.querySelector("[data-save-settings]");
     const msg=w.querySelector("[data-settings-message]");
@@ -123,7 +123,6 @@ async function renderSettings(){
       bookingEnabled:w.querySelector('[name="bookingEnabled"]').checked,
       bookingStartTime:a,
       bookingEndTime:b,
-      maxAdvanceDays:Number(w.querySelector('[name="maxAdvanceDays"]').value||60),
       bookingNotice:w.querySelector('[name="bookingNotice"]').value.trim()
     };
     button.disabled=true;
@@ -138,7 +137,6 @@ async function renderSettings(){
       const verified=saved.bookingEnabled===expected.bookingEnabled
         && String(saved.bookingStartTime||"")===expected.bookingStartTime
         && String(saved.bookingEndTime||"")===expected.bookingEndTime
-        && Number(saved.maxAdvanceDays)===expected.maxAdvanceDays
         && String(saved.bookingNotice||"")===expected.bookingNotice;
       if(!verified)throw new Error("settings verification mismatch");
       settings={...saved};

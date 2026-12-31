@@ -1,14 +1,14 @@
 import { onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { lastBookableDate } from "./booking-window.js?v=20261231-monthly";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 
 let db=null,auth=null,settings={};
 
-function bookingDateKey(offset=0){
+function bookingDateKey(){
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
-  const date=new Date(Date.UTC(Number(values.year),Number(values.month)-1,Number(values.day)+offset));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}-${String(date.getUTCDate()).padStart(2,'0')}`;
+  return `${values.year}-${values.month}-${values.day}`;
 }
 
 function applyBookingSettings(){
@@ -35,9 +35,7 @@ function applyBookingSettings(){
     banner.hidden=false;
   }else if(banner)banner.hidden=true;
   const start=settings.bookingStartTime||'08:00',end=settings.bookingEndTime||'20:00';
-  const configuredMax=Number(settings.maxAdvanceDays||60);
-  const max=Number.isFinite(configuredMax)&&configuredMax>0?configuredMax:60;
-  const minKey=bookingDateKey(0),maxKey=bookingDateKey(max);
+  const minKey=bookingDateKey(),maxKey=lastBookableDate(minKey);
   const outside=date=>!date||date<minKey||date>maxKey;
   root.querySelectorAll('[data-slot-time]').forEach(el=>{
     const t=el.dataset.slotTime||'';
