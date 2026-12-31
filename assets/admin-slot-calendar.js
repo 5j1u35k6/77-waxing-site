@@ -57,7 +57,7 @@
       picker=document.createElement('div');
       picker.className='admin-slot-date-picker';
       picker.dataset.adminSlotDatePicker='1';
-      picker.innerHTML='<small>日期</small><button type="button" class="admin-slot-date-trigger" data-slot-date-trigger aria-haspopup="dialog" aria-expanded="false"><b data-slot-date-label></b><span>選擇日期</span></button>';
+      picker.innerHTML='<small>日期</small><div class="admin-slot-date-row"><button type="button" class="admin-slot-date-step" data-slot-date-step="-1" aria-label="前一天" title="前一天">‹</button><button type="button" class="admin-slot-date-trigger" data-slot-date-trigger aria-haspopup="dialog" aria-expanded="false" title="選擇日期"><b data-slot-date-label></b></button><button type="button" class="admin-slot-date-step" data-slot-date-step="1" aria-label="後一天" title="後一天">›</button></div>';
       controls.insertBefore(picker,controls.firstElementChild);
     }
 
@@ -85,7 +85,13 @@
     const close=modal.querySelector('[data-slot-cal-close]');
     let month=monthStart(input.value||minimum);
 
-    const syncTrigger=()=>{label.textContent=dateLabel(input.value||minimum);};
+    const steps=[...picker.querySelectorAll('[data-slot-date-step]')];
+    const syncTrigger=()=>{
+      const value=input.value||minimum;
+      label.textContent=dateLabel(value);
+      trigger.setAttribute('aria-label',`${dateLabel(value)}，選擇日期`);
+      steps[0].disabled=value<=earliestDate();
+    };
     const closeDialog=(focusTrigger=false)=>{setOpen(modal,trigger,false);if(focusTrigger)trigger.focus();};
     const draw=()=>{
       const selected=input.value;
@@ -126,6 +132,12 @@
       setOpen(modal,trigger,true);
       close.focus();
     };
+    steps.forEach(button=>button.onclick=()=>{
+      const value=addDays(input.value||earliestDate(),Number(button.dataset.slotDateStep));
+      if(value<earliestDate())return;
+      input.value=value;
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+    });
     close.onclick=()=>closeDialog(true);
     modal.addEventListener('click',event=>{if(event.target===modal)closeDialog(true);});
     input.addEventListener('change',()=>{
