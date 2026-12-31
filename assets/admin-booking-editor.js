@@ -4,16 +4,17 @@ import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=2026120
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { appointmentStartMs } from "./deposit-rules.js?v=20261209-3";
 import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
+import { closedFor, extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-typed";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const addMinutes=(time,amount)=>{const [h,m]=String(time).split(':').map(Number);const total=h*60+m+amount;return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
 const MAX_SLOTS=24;
 const DAY_SLOTS=48;
-const toSlot=time=>{const [h,m]=String(time||'').split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*2+Math.floor(m/30):NaN};
-const slotTime=slot=>addMinutes('00:00',slot*30);
-// 從第幾格開始、共幾格（一格半小時）→ 每一格的開始時間。
+const toSlot=time=>{const [h,m]=String(time||'').split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*2+m/30:NaN};
+const slotTime=slot=>addMinutes('00:00',Math.round(slot*30));
+// 從第幾格開始、共幾格（一格半小時）→ 每一格的開始時間。特殊時段（例如 19:45）的格數會有小數。
 const slotTimes=(start,count)=>Array.from({length:count},(_,i)=>slotTime(start+i));
 const lockIdFor=(date,time)=>`${date}_${time.replace(':','')}`;
-const validRange=(start,count)=>Number.isInteger(start)&&Number.isInteger(count)&&start>=0&&count>=1&&count<=MAX_SLOTS&&start+count<=DAY_SLOTS;
+const validRange=(start,count)=>Number.isFinite(start)&&Number.isInteger(count)&&start>=0&&count>=1&&count<=MAX_SLOTS&&Math.round(start*30)+count*30<=DAY_SLOTS*30;
 const minutesText=minutes=>[Math.floor(minutes/60)?`${Math.floor(minutes/60)} 小時`:'',minutes%60?`${minutes%60} 分鐘`:''].filter(Boolean).join(' ');
 const slotsFor=minutes=>Math.min(MAX_SLOTS,Math.max(1,Math.ceil(minutes/30)));
 // 店家改了預約時長時，施作時間跟著改；沒有改就維持原本的施作時間。
@@ -38,7 +39,7 @@ function serviceOptions(current,currentDuration,catalog){
 function editorState(row){
   return JSON.stringify(['status','preferredDate','preferredTime','lockIds','lockTimes','serviceName','durationMinutes','actualDurationMinutes','bufferMinutes','depositRequired','depositAmount','paymentStatus'].map(key=>row[key]??null));
 }
-async function saveBookingEdit(firestore,id,original,{startTime,slots,serviceName,durationMinutes,depositMode,amountRaw,transferLast5}){
+async function saveBookingEdit(firestore,id,original,{startTime,slots,serviceName,durationMinutes,depositMode,amountRaw,transferLast5,knownTimes=[]}){
   if(!validRange(toSlot(startTime),slots))throw new Error('BOOKING_TIME_INVALID');
   const reservedMinutes=slots*30;
   if(!Number.isFinite(durationMinutes)||durationMinutes<=0||durationMinutes>reservedMinutes)throw new Error('BOOKING_DURATION_EXCEEDS_LOCKS');
@@ -56,7 +57,8 @@ async function saveBookingEdit(firestore,id,original,{startTime,slots,serviceNam
     const ownedIds=new Set(locks.map(lock=>lock.ref.id)),keep=new Set(lockIds);
     const added=lockTimes.map((time,i)=>({time,id:lockIds[i]})).filter(slot=>!ownedIds.has(slot.id)).map(slot=>({...slot,ref:doc(firestore,'availabilityLocks',slot.id)}));
     const addedSnaps=await Promise.all(added.map(slot=>tx.get(slot.ref)));
-    if(addedSnaps.some(snap=>snap.exists()&&snap.data().bookingId!==id))throw new Error('BOOKING_SLOT_TAKEN');
+    const nearbySnaps=await Promise.all(nearbyLockTimes(lockTimes,knownTimes).filter(time=>!ownedIds.has(lockIdFor(date,time))).map(time=>tx.get(doc(firestore,'availabilityLocks',lockIdFor(date,time)))));
+    if([...addedSnaps,...nearbySnaps].some(snap=>snap.exists()&&snap.data().bookingId!==id))throw new Error('BOOKING_SLOT_TAKEN');
     locks.filter(lock=>!keep.has(lock.ref.id)).forEach(lock=>tx.delete(lock.ref));
     const lockState=fresh.status==='pending_confirmation'?'held':'confirmed';
     added.forEach(slot=>tx.set(slot.ref,{bookingId:id,date,time:slot.time,state:lockState,createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
@@ -81,14 +83,15 @@ const SAVE_ERRORS={
   BOOKING_STATUS_CHANGED:'這筆預約或保留時段已變更，請關閉後重新開啟。',
   BOOKING_LOCK_CONFLICT:'這筆預約或保留時段已變更，請關閉後重新開啟。',
 };
-// 當天其他預約占用的時段，以及店家自己關閉的時段。讀不到時先不擋，儲存時還會再檢查一次。
-async function loadDaySlots(firestore,id,date){
+// 當天其他預約占用的時段，以及店家自己關閉的時段。打開時讀不到先不擋；儲存時（strict）讀不到就不能存。
+async function loadDaySlots(firestore,id,date,strict=false){
+  const orElse=fallback=>error=>{if(strict)throw error;console.error(error);return fallback;};
   const [locks,manual]=await Promise.all([
-    getDocs(query(collection(firestore,'availabilityLocks'),where('date','==',date))).catch(error=>{console.error(error);return {docs:[]};}),
-    getDoc(doc(firestore,'settings',`availability_${date}`)).catch(error=>{console.error(error);return null;}),
+    getDocs(query(collection(firestore,'availabilityLocks'),where('date','==',date))).catch(orElse({docs:[]})),
+    getDoc(doc(firestore,'settings',`availability_${date}`)).catch(orElse(null)),
   ]);
-  const blocked=manual?.exists()?manual.data().blockedTimes:[];
-  return {taken:new Set(locks.docs.map(row=>row.data()).filter(lock=>lock.bookingId!==id).map(lock=>lock.time)),blocked:new Set(Array.isArray(blocked)?blocked.map(String):[])};
+  const settings=manual?.exists()?manual.data():{},blocked=settings.blockedTimes;
+  return {known:[...locks.docs.map(row=>String(row.data().time||'')),...extraTimesOf(settings)],taken:new Set(locks.docs.map(row=>row.data()).filter(lock=>lock.bookingId!==id).map(lock=>lock.time)),blocked:new Set(Array.isArray(blocked)?blocked.map(String):[])};
 }
 async function openEditor(id){
   const firestore=ensureDb();
@@ -111,8 +114,8 @@ async function openEditor(id){
   const close=()=>{host.hidden=true;host.innerHTML='';};
   const save=find('[data-editor-save]'),message=find('[data-editor-message]'),range=find('[data-editor-range]');
   const update=()=>{
-    const times=slotTimes(start,slots),conflict=times.find(time=>day.taken.has(time)),closed=times.some(time=>day.blocked.has(time));
-    const changed=start!==original.start||slots!==original.slots;
+    const times=slotTimes(start,slots),conflict=[...day.taken].find(time=>times.some(own=>lockOverlaps(own,time))),closed=closedFor(day.blocked,times[0],times);
+    const changed=slotTime(start)!==slotTime(original.start)||slots!==original.slots;
     find('[data-editor-value="start"]').textContent=slotTime(start);
     find('[data-editor-value="slots"]').textContent=minutesText(slots*30);
     host.querySelectorAll('[data-editor-step]').forEach(button=>{
@@ -135,13 +138,14 @@ async function openEditor(id){
   serviceSelect.onchange=()=>{
     const minutes=Number(serviceSelect.selectedOptions[0]?.dataset.duration)||originalDuration;
     service=serviceSelect.selectedIndex===0?{minutes:originalDuration,slots:original.slots}:{minutes,slots:slotsFor(minutes)};
-    slots=Math.min(service.slots,DAY_SLOTS-start);
+    slots=Math.min(service.slots,Math.floor(DAY_SLOTS-start));
     update();
   };
   save.onclick=async()=>{
     save.disabled=true;save.textContent='儲存中…';message.textContent='';
     try{
-      await saveBookingEdit(firestore,id,row,{startTime:slotTime(start),slots,serviceName:serviceSelect.value,durationMinutes:durationFor(service.minutes,service.slots,slots),depositMode:find('[data-editor-deposit]').value,amountRaw:find('[data-editor-deposit-amount]').value.trim(),transferLast5:find('[data-editor-transfer]').value.trim()});
+      const {known}=await loadDaySlots(firestore,id,row.preferredDate,true);
+      await saveBookingEdit(firestore,id,row,{startTime:slotTime(start),slots,serviceName:serviceSelect.value,durationMinutes:durationFor(service.minutes,service.slots,slots),depositMode:find('[data-editor-deposit]').value,amountRaw:find('[data-editor-deposit-amount]').value.trim(),transferLast5:find('[data-editor-transfer]').value.trim(),knownTimes:known});
       message.textContent=`已儲存，預約時間 ${rangeText(start,slots)}。`;
       setTimeout(close,650);
     }catch(error){

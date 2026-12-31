@@ -50,7 +50,7 @@ const helperCode = source('assets/admin-booking-locks.js');
 function helper(s) { return context(helperCode, s); }
 function editor(s) {
   const locks = helper(s);
-  return context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/admin-booking-editor.js'), { ...s, readBookingLocks: locks.readBookingLocks,
+  return context(source('assets/deposit-rules.js') + source('assets/booking-extras.js') + source('assets/slot-overlap.js') + source('assets/admin-booking-editor.js'), { ...s, readBookingLocks: locks.readBookingLocks,
     getApps: () => [{}], getApp: () => ({}), getFirestore: () => ({}), publicCatalog: value => value,
     loadCatalog: async () => [] });
 }
@@ -122,6 +122,15 @@ function editor(s) {
     const taken = bookingStore({ 'availabilityLocks/2026-10-30_2200': { bookingId: 'B', state: 'held' } });
     await assert.rejects(editor(taken).saveBookingEdit({}, 'A', booking(), { ...selection, slots: 6 }), /BOOKING_SLOT_TAKEN/);
     assert.equal(taken.writes.length, 0);
+  }
+  {
+    // 特殊時段 19:45：開始時間維持原樣，撞到不在整點／半點的鎖也要擋。
+    const s = bookingStore();
+    await editor(s).saveBookingEdit({}, 'A', booking(), { ...selection, startTime: '19:45', slots: 2, durationMinutes: 60 });
+    assert.equal(s.rows.get('bookings/A').preferredTime, '19:45'); assert.deepEqual(s.rows.get('bookings/A').lockTimes, ['19:45', '20:15']);
+    const near = bookingStore({ 'availabilityLocks/2026-10-30_1915': { bookingId: 'B', state: 'held' } });
+    await assert.rejects(editor(near).saveBookingEdit({}, 'A', booking(), { ...selection, startTime: '19:30', knownTimes: ['19:15'] }), /BOOKING_SLOT_TAKEN/);
+    assert.equal(near.writes.length, 0);
   }
   {
     // 提早半小時並縮短成一小時：新增 19:30，釋出 20:30 以後的時段。

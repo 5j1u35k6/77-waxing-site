@@ -5,6 +5,7 @@ import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, normalizeDurationMinutes, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
 import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261222-1';
 import { bookingWindowText, lastBookableDate } from "./booking-window.js?v=20261231-monthly";
+import { closedFor, extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-typed";
 import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261222-late";
 import { PREGNANCY_MAX_WEEKS, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, bookingHealthNote, inPeriodRisk, isFemalePrivateItem, shiftDate, PERIOD_RISK_DAYS, validPregnancyWeeks } from "./booking-extras.js?v=20261222-1";
 import { showPeriodGuide, showPeriodWarning } from "./period-care-ui.js?v=20261222-1";
@@ -203,8 +204,6 @@ function buildCatalog(source) {
   return catalog;
 }
 
-// 店家在後台替某一天加開的特殊時段（08:00–20:00 以外也可以）；只接受整點與半點，才會對上時段鎖。
-const extraTimesOf = (value) => Array.isArray(value?.extraTimes) ? value.extraTimes.map(String).filter((time) => /^([01]\d|2[0-3]):[03]0$/.test(time)) : [];
 // 時段鎖只記同一天，特殊時段的施作不能跨過午夜。
 const endsSameDay = (time, blockMinutes) => timeMinutes(time) + blockMinutes <= 24 * 60;
 
@@ -235,7 +234,8 @@ async function loadLocks(anchorDate) {
 
 function slotState(locksByDate, date, time, blockMinutes) {
   const day = locksByDate.get(date) || new Map();
-  const states = blockTimes(time, blockMinutes).map((blockedTime) => day.get(blockedTime)).filter(Boolean);
+  const needed = blockTimes(time, blockMinutes);
+  const states = [...day].filter(([lockTime]) => needed.some((neededTime) => lockOverlaps(lockTime, neededTime))).map(([, state]) => state);
   if (states.includes("hidden")) return "hidden";
   if (states.includes("held")) return "held";
   return "available";
@@ -707,6 +707,10 @@ async function mount(root) {
       const lockIds = lockTimes.map((time) => lockId(bookedDate, time));
       const bookingRef = doc(collection(db, "bookings"));
       const lockRefs = lockIds.map((id) => doc(db, "availabilityLocks", id));
+      // 當天已有的時段鎖可能不在整點／半點，送出前重新讀一次，交易內才知道要核對哪些鎖。
+      const dayLocks = await getDocsFromServer(query(collection(db, "availabilityLocks"), where("date", "==", bookedDate)));
+      const dayLockTimes = [];
+      dayLocks.forEach((snapshot) => dayLockTimes.push(String(snapshot.data().time || "")));
       const phoneMetadataNote = `[手機國際資訊] ${phone.country.name} ${phone.country.dial}｜${phone.international}`;
       const compatibilityNote = [note, phoneMetadataNote].filter(Boolean).join("\n").slice(0, 1000) || null;
       // includeExtras=false：線上 rules 還沒更新時，把懷孕與例假資料改寫進備註。
@@ -724,8 +728,10 @@ async function mount(root) {
         const isExtra = extraTimesOf(manual).includes(bookedTime) && endsSameDay(bookedTime, bookedItem.blockMinutes);
         if (bookedDate < today || sameDayTooSoon(bookedDate, bookedTime) || bookedDate > lastBookableDate(today)
           || (!isExtra && (bookedTime < (settings.bookingStartTime || "08:00") || bookedTime > (settings.bookingEndTime || "20:00")))
-          || lockTimes.some(time => blocked.has(time))) throw new Error("SLOT_CONFLICT");
+          || closedFor(blocked, bookedTime, lockTimes)) throw new Error("SLOT_CONFLICT");
         if (lockSnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
+        const nearbySnapshots = await Promise.all(nearbyLockTimes(lockTimes, [...dayLockTimes, ...extraTimesOf(manual)]).map(time => transaction.get(doc(db, "availabilityLocks", lockId(bookedDate, time)))));
+        if (nearbySnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
         // 顧客備註太長時截短的是備註本身，施作前要知道的資料一定保留。
         const withRequiredNote = (text, required) => [text.slice(0, 1000 - required.length - 1), required].filter(Boolean).join("\n") || null;
         const bookingData = { ownerUid: user.uid, customerName: name, customerPhone: phone.local, customerLineId: lineId || null, customerGender: gender, customerBirthday: birthday, serviceName: bookedServiceName, preferredDate: bookedDate, preferredTime: bookedTime, status: "pending_confirmation", isFirstVisit: firstVisit, depositRequired: null, depositAmount: null, paymentStatus: "not_requested", durationMinutes: bookedItem.durationMinutes, bufferMinutes: bookedItem.blockMinutes - bookedItem.durationMinutes, lockIds, lockTimes, note: withRequiredNote((includePhoneMetadata ? note : compatibilityNote) || "", [includeExtras ? "" : extrasNote, healthNote].filter(Boolean).join("\n")), createdAt: serverTimestamp(), updatedAt: serverTimestamp() };

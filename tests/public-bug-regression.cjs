@@ -50,14 +50,14 @@ test('Latest availability request wins and old slots cannot be selected while re
   assert.equal(cleared, 2);
 });
 
-const slotRules = context(part('assets/booking-core.js', 'const timeMinutes =', '\nconst sameDayTooSoon') + part('assets/booking-core.js', 'const extraTimesOf =', '\nasync function loadLocks') + ';Object.assign(this,{extraTimesOf,endsSameDay});');
+const slotRules = context(read('assets/slot-overlap.js').replace(/^export /gm, '') + part('assets/booking-core.js', 'const endsSameDay =', '\nasync function loadLocks').replace(/timeMinutes/g, 'minutesOf') + ';Object.assign(this,{closedFor,extraTimesOf,nearbyLockTimes,endsSameDay});');
 function bookingTransaction(general = {}, manual = {}, locks = {}, overrides = {}) {
   const writes = [], reads = [];
   const state = context(part('assets/booking-core.js', '      const writeBooking = async', '\n      const attempts = ') + ';this.writeBooking=writeBooking;', {
     db: {}, user: { uid: 'fixture-member' }, name: '虛構測試', phone: { local: '0900000000', international: '+886900000000', country: { name: 'Taiwan', dial: '+886' } }, lineId: '', gender: 'male', birthday: '2000-01-02', note: '', compatibilityNote: '', firstVisit: true, bookingExtras: { customerPregnancy: 'yes', customerLastPeriodDate: null }, extrasNote: '[懷孕] 懷孕中', healthNote: '[懷孕週數] 12 週', ...overrides,
     bookedServiceName: '熱蠟｜測試', selectedCategory: { name: '熱蠟' }, bookedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 }, selectedItem: { name: '測試', durationMinutes: 90, blockMinutes: 90 },
     bookedDate: '2026-10-27', selectedDate: '2026-10-27', bookedTime: '20:00', selectedTime: '20:00', lockTimes: ['20:00', '20:30', '21:00'], lockIds: ['d_2000', 'd_2030', 'd_2100'], lockRefs: ['2000', '2030', '2100'].map(id => ({ collection: 'availabilityLocks', id })), bookingRef: { collection: 'bookings', id: 'fixture' },
-    doc: (_db, collection, id) => ({ collection, id }), serverTimestamp: () => 1, taipeiToday: () => '2026-10-26', lastBookableDate, extraTimesOf: slotRules.extraTimesOf, endsSameDay: slotRules.endsSameDay, sameDayTooSoon: (date, time) => date === '2026-10-26' && time < '21:00',
+    doc: (_db, collection, id) => ({ collection, id }), serverTimestamp: () => 1, taipeiToday: () => '2026-10-26', lastBookableDate, ...slotRules, dayLockTimes: Object.values(locks).map(lock => lock.time).filter(Boolean), lockId: (_date, time) => time.replace(':', ''), sameDayTooSoon: (date, time) => date === '2026-10-26' && time < '21:00',
     runTransaction: async (_db, operation) => operation({
       get: async ref => { assert.equal(writes.length, 0, 'All reads must precede writes'); reads.push(ref); return snapshot(ref.collection === 'settings' ? ref.id === 'general' ? general : manual : locks[ref.id]); },
       set: (ref, data) => writes.push({ ref, data }),
@@ -102,7 +102,22 @@ test('Special slots open one day beyond the opening hours but still respect lock
     const refused = bookingTransaction(early, manual, locks); await assert.rejects(refused.state.writeBooking(true), /SLOT_CONFLICT/); assert.equal(refused.writes.length, 0);
   }
   const midnight = bookingTransaction({}, { extraTimes: ['23:00'] }); midnight.state.bookedTime = '23:00'; await assert.rejects(midnight.state.writeBooking(true), /SLOT_CONFLICT/);
-  assert.deepEqual([...slotRules.extraTimesOf({ extraTimes: ['06:30', '14:15', '24:00', 'x', null] })], ['06:30']);
+  assert.deepEqual([...slotRules.extraTimesOf({ extraTimes: ['06:30', '14:15', '24:00', '7:00', 'x', null] })], ['06:30', '14:15']);
+});
+
+test('Typed special slots off the half hour never double-book with neighbours', async () => {
+  const typed = (manual, locks) => { const b = bookingTransaction({ bookingEndTime: '18:00' }, manual, locks); Object.assign(b.state, { bookedTime: '19:45', lockTimes: ['19:45', '20:15'] }); b.state.lockRefs = ['1945', '2015'].map(id => ({ collection: 'availabilityLocks', id })); return b; };
+  const open = typed({ extraTimes: ['19:45'] }, {}); await open.state.writeBooking(true); assert.equal(open.writes[0].data.preferredTime, '19:45');
+  for (const time of ['19:30', '20:00', '20:30']) await assert.rejects(typed({ extraTimes: ['19:45'] }, { [time.replace(':', '')]: { time } }).state.writeBooking(true), /SLOT_CONFLICT/, time);
+  const after = typed({ extraTimes: ['19:45'] }, { 2045: { time: '20:45' }, 1915: { time: '19:15' } }); await after.state.writeBooking(true); assert.ok(after.writes.length);
+  // 一般 20:00 的預約：撞到 19:45 的鎖（特殊時段已移除也一樣），20:00–21:30 之外的不擋。
+  for (const manual of [{ extraTimes: ['19:45'] }, {}]) await assert.rejects(bookingTransaction({}, manual, { 1945: { time: '19:45' } }).state.writeBooking(true), /SLOT_CONFLICT/);
+  await bookingTransaction({}, {}, { 1915: { time: '19:15' }, 2130: { time: '21:30' } }).state.writeBooking(true);
+  // 剛好在交易途中出現的鎖：靠當天的特殊時段得知要核對 19:45。
+  await assert.rejects(bookingTransaction({}, { extraTimes: ['19:45'] }, { 1945: {} }).state.writeBooking(true), /SLOT_CONFLICT/);
+  const closed = (blocked, start, locks) => slotRules.closedFor(new Set(blocked), start, locks);
+  assert.equal(closed(['19:45'], '19:45', ['19:45', '20:15']), true); assert.equal(closed(['19:45'], '20:00', ['20:00', '20:30']), false);
+  assert.equal(closed(['19:30'], '19:45', ['19:45', '20:15']), false); assert.equal(closed(['19:30', '20:00'], '19:45', ['19:45']), false); assert.equal(closed(['20:30'], '19:45', ['19:45', '20:15']), true); assert.equal(closed(['20:30'], '20:00', ['20:00', '20:30']), true); assert.equal(closed(['19:30'], '20:00', ['20:00']), false);
 });
 
 test('Submission persists the clicked selection even if the UI changes during the transaction', async () => {
