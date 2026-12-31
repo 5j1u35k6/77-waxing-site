@@ -18,9 +18,9 @@
       type:'AboutPage'
     },
     '/services/':{
-      title:'基隆熱蠟除毛服務｜女性・男性・肌膚管理｜77waxing',
-      description:'77waxing 基隆熱蠟除毛服務，包含女性與男性私密處、腋下、四肢熱蠟，以及清粉刺、肌膚管理與美胸保養。',
-      type:'CollectionPage'
+      title:'預約須知與如何前往｜77waxing 基隆熱蠟・肌膚管理',
+      description:'來 77waxing 之前先看這裡：熱蠟、肌膚管理、臉部鬆筋與身體放鬆的施作前後注意事項、改期與定金規則，以及基隆店址、公車與停車方式。',
+      type:'WebPage'
     },
     '/services/women-waxing/':{
       title:'基隆女性熱蠟除毛｜VIO私密處・腋下・四肢｜77waxing',

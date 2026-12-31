@@ -20,5 +20,14 @@ for(const [serviceName,expected] of [
   ['身體放鬆｜腹部緊實課程',['general']],['身體放鬆｜進階胸腹課程',['bust','general']]
 ])assert.deepEqual(Array.from(care.forBooking({serviceName}),v=>v.id),expected,serviceName);
 assert.deepEqual(Array.from(care.forBooking({serviceName:'肌膚管理｜全方位臉部撥筋',note:'[加購項目] 臉部熱蠟'}),v=>v.id),['face','massage','wax']);
+for(const [serviceName,expected] of [
+  ['女士熱蠟｜全腿 + 腋下｜小腹線｜小鬍子、肌膚管理｜全臉細緻清潔',['wax','face']],
+  ['男士熱蠟｜胸腹、臉部鬆筋｜全方位臉部鬆筋、身體放鬆｜腹部緊實課程',['wax','face','massage','general']],
+  ['肌膚管理｜杜鵑花煥膚',['face']],['身體放鬆｜進階胸腹課程 + 基礎胸部放鬆',['bust','general']]
+])assert.deepEqual(Array.from(care.forBooking({serviceName}),v=>v.id),expected,serviceName);
+assert.deepEqual(Array.from(care.forBooking({serviceName:'臉部鬆筋｜全方位臉部鬆筋',note:'[加購項目] 頭肩頸加強、杜鵑花煥膚'}),v=>v.id),['face','massage'],'face add-ons use the face guides');
+// 交通資訊在首頁與預約須知頁各有一份，內容必須相同。
+const access=file=>[...fs.readFileSync(path.join(root,file),'utf8').matchAll(/<li><b>(?:營業|找入口|公車|機車|汽車)<\/b>.*?<\/li>|<p class="v-(?:addr|land)">.*?<\/p>/g)].map(match=>match[0]);
+assert.equal(access('index.html').length,7);assert.deepEqual(access('services/index.html'),access('index.html'),'homepage and visit guide access info must match');
 for(const guide of Object.values(care.guides))for(const stage of ['before','during','after'])assert.ok(guide[stage].length);
 console.log('PASS: correct service mapping, unknown/body fallback, combined addons, complete stages; browser and Apps Script care content match.');
