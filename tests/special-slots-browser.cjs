@@ -43,61 +43,74 @@ let rows={'admins/admin':{},'settings/general':{bookingStartTime:'10:00',booking
   try{
     // 後台：按鈕緊接在「恢復當天店家設定的時段」右邊。
     let {page,close}=await open('/admin/',{width:1280,height:900});
-    const select=page.locator('[data-slot-extra-time]'),message=page.locator('[data-slot-message]'),extra=time=>page.locator(`[data-slot-extra-remove="${time}"]`);
+    const input=page.locator('[data-slot-extra-time]'),message=page.locator('[data-slot-message]');
+    let extra=time=>page.locator(`[data-slot-extra-remove="${time}"]`);
     await openSlots(page);await pickDay(page);
     const [restore,button]=await Promise.all(['[data-open-day]','[data-extra-open]'].map(s=>page.locator(s).boundingBox()));
     assert.ok(button.x>restore.x&&Math.abs(button.y-restore.y)<2,'the new button sits right of the restore button');
     await page.locator('[data-extra-open]').click();
-    const options=await select.locator('option').allTextContents();
-    assert.ok(options.includes('09:30')&&options.includes('18:30')&&!options.includes('10:00')&&!options.includes('18:00'),'only times that are not shown can be added');
-    await page.locator('[data-extra-add]').click();assert.match(await message.innerText(),/請先選擇/);
-    for(const time of ['07:00','19:30','22:00']){await select.selectOption(time);await page.locator('[data-extra-add]').click();await extra(time).waitFor();}
-    assert.equal(await select.locator('option[value="19:30"]').count(),0);
-    assert.deepEqual((await saved(page)).extraTimes,['07:00','19:30','22:00']);
+    for(const [typed,problem] of [['',/24 小時制/],['25:00',/24 小時制/],['abc',/24 小時制/],['23:45',/最晚/],['10:00',/平常就有/]]){await input.fill(typed);await page.locator('[data-extra-add]').click();assert.match(await message.innerText(),problem,typed);}
+    for(const [typed,time] of [['7:00','07:00'],['715','07:15'],['1945','19:45'],['２２：００','22:00']]){await input.fill(typed);await input.press('Enter');await extra(time).waitFor();await page.waitForFunction(()=>!document.querySelector('[data-slot-extra-time]').value);}
+    await input.fill('19:45');await input.press('Enter');assert.match(await message.innerText(),/已經是特殊時段/);await input.fill('');
+    assert.match(await extra('19:45').innerText(),/特殊・未預約/);
+    assert.deepEqual((await saved(page)).extraTimes,['07:00','07:15','19:45','22:00']);
     await shot(page,'後台-新增特殊時段');
     await page.evaluate(()=>{window.failWrites=true});await extra('07:00').click();await page.waitForFunction(()=>/更新失敗/.test(document.querySelector('[data-slot-message]').textContent));
     assert.equal(await extra('07:00').count(),1);await page.evaluate(()=>{window.failWrites=false});
-    await extra('07:00').click();await extra('07:00').waitFor({state:'detached'});assert.deepEqual((await saved(page)).extraTimes,['19:30','22:00']);
+    await extra('07:00').click();await extra('07:00').waitFor({state:'detached'});assert.deepEqual((await saved(page)).extraTimes,['07:15','19:45','22:00']);
     // 換日期後當天資料還沒載入就按：不能覆寫已存的設定。
-    await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await extra('19:30').waitFor({state:'detached'});
+    await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await extra('19:45').waitFor({state:'detached'});
     await page.evaluate(()=>{window.holdReads=true});await pickDay(page);
-    for(const button of ['[data-extra-add]','[data-block-day]','[data-open-day]']){await select.selectOption('07:00');await message.evaluate(el=>{el.textContent=''});await page.locator(button).click();await page.waitForFunction(()=>/更新失敗/.test(document.querySelector('[data-slot-message]').textContent));}
-    assert.deepEqual((await saved(page)).extraTimes,['19:30','22:00']);
-    await page.evaluate(()=>{window.holdReads=false});await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await pickDay(page);await extra('19:30').waitFor();
+    for(const button of ['[data-extra-add]','[data-block-day]','[data-open-day]']){await input.fill('07:00');await message.evaluate(el=>{el.textContent=''});await page.locator(button).click();await page.waitForFunction(()=>/更新失敗/.test(document.querySelector('[data-slot-message]').textContent));}
+    assert.deepEqual((await saved(page)).extraTimes,['07:15','19:45','22:00']);
+    await page.evaluate(()=>{window.holdReads=false});await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await pickDay(page);await extra('19:45').waitFor();
     // 整天關閉包含特殊時段；恢復後特殊時段還在。
-    await page.locator('[data-block-day]').click();await page.waitForFunction(()=>document.querySelectorAll('.admin-slot-button.manual').length===19);
-    await page.locator('[data-open-day]').click();await extra('19:30').waitFor();
+    await page.locator('[data-block-day]').click();await page.waitForFunction(()=>document.querySelectorAll('.admin-slot-button.manual').length===20);
+    // 整天關閉後再加開 14:15：提醒後面有關閉的時段。
+    await input.fill('14:15');await input.press('Enter');await extra('14:15').waitFor();await page.waitForFunction(()=>/已新增.*15:00 是關閉的時段/.test(document.querySelector('[data-slot-message]').textContent));
+    await extra('14:15').click();await extra('14:15').waitFor({state:'detached'});
+    await page.locator('[data-open-day]').click();await extra('19:45').waitFor();
     // 別天不受影響。
-    await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await extra('19:30').waitFor({state:'detached'});
+    await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await extra('19:45').waitFor({state:'detached'});
     await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);
     assert.ok(await page.locator('.admin-slot-shell').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'no sideways overflow on phones');
     await close();
-    // 顧客：當天多出 19:30、22:00；營業時間外的其他時段仍不顯示。
+    // 顧客：當天多出 19:45、22:00；營業時間外的其他時段仍不顯示。
     ({page,close}=await open('/booking/',{width:390,height:844}));
     const slot=time=>page.locator(`[data-dayrail] [data-slot-time="${time}"]`),next=page.locator('.step.on [data-next]');
     const chooseDay=async day=>{if(await page.locator(`[data-anchor-date="${day}"]`).count()===0)await page.locator('[data-month-next]').click();await page.locator(`[data-anchor-date="${day}"]`).click();await page.locator(`.dayhead[data-visible-date="${day}"]`).waitFor();await page.waitForTimeout(200);};
     const service=async id=>{await page.locator(`[data-booking-item="${id}"]`).click();const care=page.locator('.care-close');if(await care.isVisible())await care.click();};
     await service('short');await next.click();await chooseDay(DAY);
-    assert.ok(await slot('19:30').isVisible()&&await slot('22:00').isVisible());
+    assert.ok(await slot('19:45').isVisible()&&await slot('22:00').isVisible());
     for(const time of ['09:30','18:30','19:00','20:00'])assert.equal(await slot(time).isVisible(),false,time+' stays hidden');
-    await slot('19:30').scrollIntoViewIfNeeded();await slot('19:30').click();await page.waitForTimeout(200);await shot(page,'顧客預約頁-特殊時段');
-    await chooseDay('2027-01-09');assert.equal(await slot('22:00').count(),0);assert.equal(await slot('19:30').isVisible(),false);
+    await slot('19:45').scrollIntoViewIfNeeded();await slot('19:45').click();await page.waitForTimeout(200);await shot(page,'顧客預約頁-特殊時段');
+    await chooseDay('2027-01-09');assert.equal(await slot('22:00').count(),0);assert.equal(await slot('19:45').isVisible(),false);
     // 2.5 小時的項目從 22:00 開始會跨過午夜，不提供。
     await page.locator('.step.on [data-prev]').click();await service('short');await service('long');await next.click();await chooseDay(DAY);
-    assert.equal(await slot('22:00').count(),0);assert.ok(await slot('19:30').isVisible());
-    await slot('19:30').click();await next.click();
+    assert.equal(await slot('22:00').count(),0);assert.ok(await slot('19:45').isVisible());
+    await slot('19:45').click();await next.click();
     await page.evaluate(()=>{const set=(name,value)=>{const el=document.querySelector(`#booking [name="${name}"]`);if(!el)return;if(el.type==='checkbox')el.checked=true;else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};set('name','測試顧客');set('phone','0912345678');set('birthday','1995-05-05');set('gender','male');set('transferLast5','12345');set('ok',true);});
     await next.click();await page.waitForTimeout(300);
     assert.equal(await page.locator('.step.on').getAttribute('data-step'),'4',page.dialogs.join('|'));
     await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
     await close();
     const booking=Object.entries(rows).find(([key])=>key.startsWith('bookings/'))[1];
-    assert.equal(booking.preferredTime,'19:30');assert.deepEqual(booking.lockTimes,['19:30','20:00','20:30','21:00','21:30']);
+    assert.equal(booking.preferredTime,'19:45');assert.deepEqual(booking.lockTimes,['19:45','20:15','20:45','21:15','21:45']);
     // 後台：有預約的特殊時段顯示已保留，不能移除，也不能再加被佔用的時間。
     ({page,close}=await open('/admin/',{width:1280,height:900}));
     await openSlots(page);await pickDay(page);
-    await page.locator('.admin-slot-button.held',{hasText:'19:30'}).waitFor();assert.equal(await page.locator('[data-slot-extra-remove="19:30"]').count(),0);
-    assert.equal(await page.locator('[data-slot-extra-time] option[value="20:30"]').count(),0);assert.equal(await page.locator('[data-slot-extra-time] option[value="06:00"]').count(),1);
+    await page.locator('.admin-slot-button.held',{hasText:'19:45'}).waitFor();assert.equal(await page.locator('[data-slot-extra-remove="19:45"]').count(),0);
+    assert.match(await page.locator('[data-slot-extra-state="held"]').innerText(),/特殊・待確認/);
+    await page.locator('[data-extra-open]').click();await page.locator('[data-slot-extra-time]').fill('20:30');await page.locator('[data-extra-add]').click();assert.match(await page.locator('[data-slot-message]').innerText(),/重疊/);
+    // 店家確認後變成「已預約」，沒人約的 07:15 仍是「未預約」，22:00 被長項目佔到。
+    await page.evaluate(()=>{for(const [key,row] of Object.entries(window.mockRows))if(key.startsWith('availabilityLocks/'))row.state='confirmed';});
+    await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await pickDay(page);
+    await page.locator('[data-slot-extra-state="booked"]').waitFor();assert.match(await page.locator('[data-slot-extra-state="booked"]').innerText(),/19:45\s+特殊・已預約/);assert.match(await extra('07:15').innerText(),/未預約/);assert.match(await page.locator('[data-slot-extra-state="overlap"]').innerText(),/22:00\s+特殊・時間重疊/);
+    await page.locator('[data-slot-message]').evaluate(el=>{el.textContent=''});await page.locator('[data-slot-extra-time]').fill('');await page.locator('.admin-slot-grid').scrollIntoViewIfNeeded();await page.mouse.wheel(0,900);await shot(page,'後台-分辨有沒有預約');
+    // 編輯這筆預約：開始時間維持 19:45，不會被改成 19:30。
+    await page.mouse.wheel(0,-2000);await page.locator('.sidebar a',{hasText:'預約管理'}).click();await page.mouse.move(900,600);
+    await page.locator('[data-booking-edit]').first().click();assert.match(await page.locator('[data-editor-range]').innerText(),/19:45–22:15/);
+    await page.locator('[data-editor-step="start"][data-step="-1"]').click();await page.locator('[data-editor-save]').click();await page.waitForFunction(()=>Object.entries(window.mockRows).some(([key,row])=>key.startsWith('bookings/')&&row.preferredTime==='19:15'));
     await close();
     assert.deepEqual(errors,[]);
     console.log('PASS: special slots added/removed in admin, shown and booked on that day only, midnight and other hours refused.');

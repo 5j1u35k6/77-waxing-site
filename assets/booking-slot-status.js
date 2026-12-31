@@ -1,5 +1,6 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { closedFor } from "./slot-overlap.js?v=20261231-typed";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 
 const TIMES = [];
@@ -55,7 +56,7 @@ function syncSubscriptions() {
 }
 function overlapsManual(date, time, minutes) {
   const blocked = manualByDate.get(date) || new Set();
-  return blockTimes(time, minutes).some((point) => blocked.has(point));
+  return closedFor(blocked, time, blockTimes(time, minutes));
 }
 function insertBlockedButton(container, date, time) {
   const button = document.createElement("button");
