@@ -6,7 +6,7 @@
 
 - 正式站為 GitHub Pages 靜態前台：`/`、`/about/`、`/first-visit/`、`/beginner/`、`/booking/`、`/admin/`。
 - 正式資產使用穩定名稱，不再以 `v1/v2/v3/v4` 表示目前版本；核心入口為 `nav.js`、`booking-core.js`、`admin-core.js`、`admin-firebase.js`、`admin-dashboard.js`、`catalog.css`、`footer.css`、`beginner.css`。
-- 上線蓋板（店家 2026-12-31）：`assets/launch-cover.js`＋`launch-cover.css`＋插畫 `launch-77.svg`，首頁 `<body>` 最前面載入；77select `store/` 有相同的一份，改一邊要同步。每台裝置每天每站顯示一次，`?cover=1` 一定顯示，從另一站蓋板過來（`?from=cover`）或直接開某個區塊時不顯示。點蓋板本身沒有作用，只有按鈕有作用。「恭喜77！（粵語）」的木棒數兩站、所有訪客共用，由 Cloudflare Worker `77-launch-cheer`（`cloudflare/launch-cheer/worker.js`，Durable Object）即時同步，不寫 Firestore；每 150 根疊滿整個蓋板就清空重疊。下架：移除首頁的 script 與 css 兩行。
+- 上線蓋板（店家 2026-12-31）：`assets/launch-cover.js`＋`launch-cover.css`＋插畫 `launch-77.webp`，首頁 `<body>` 最前面載入；樣式是置中的小卡片、後面看得到變暗的官網（店家給的參考圖），不是全螢幕；77select `store/` 有相同的一份，改一邊要同步。每台裝置每天、兩站分別跳一次（店家 2026-12-31；從另一站蓋板過來也照跳），`?cover=1` 一定顯示，直接開某個區塊或商品時不顯示。點蓋板本身沒有作用，只有按鈕有作用。「恭喜晒77！」（粵語寫法）的木棒數兩站、所有訪客共用，由 Cloudflare Worker `77-launch-cheer`（`cloudflare/launch-cheer/worker.js`，Durable Object）即時同步，不寫 Firestore；從螢幕最底往上疊，每 100 根疊過蓋板頂端就清空重疊。下架：移除首頁的 script 與 css 兩行。
 - 連結頁 `/link/`（店家 2026-12-31，給 IG 自我介紹用）：`link/index.html` + `assets/link-page.js`，77waxing 與 77select 合併一頁。價目讀 `services/catalog-main`，明星商品讀 77select 的 `shopProducts`／`storefront.stars`（預設清單用 77select `store/catalog.js`），不在這頁另存價格。網址改變時要重做 `assets/link/qr.svg`。
 - Firebase Authentication + Cloud Firestore 是正式資料層。
 - 公開前台匿名 Firebase Auth 固定使用獨立命名 app `77waxing-public`；不得與管理後台 `[DEFAULT]` 的管理員登入共用 Auth persistence，避免公開頁面匿名登入覆蓋後台 session。
