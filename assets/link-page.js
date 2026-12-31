@@ -141,7 +141,7 @@ function toast(message) {
 }
 $("share").addEventListener("click", async () => {
   try {
-    if (navigator.share) return await navigator.share({ title: "77waxing × 77select", url: PAGE_URL });
+    if (navigator.share) return await navigator.share({ title: "77Studio × 77select", url: PAGE_URL });
     await navigator.clipboard.writeText(PAGE_URL);
     toast("已複製這一頁的網址");
   } catch (error) {
