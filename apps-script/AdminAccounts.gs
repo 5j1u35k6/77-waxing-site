@@ -198,3 +198,15 @@ function adminAuthRequest_(suffix, body) {
   if (/^USER_NOT_FOUND/.test(reason)) throw new Error('admin_missing');
   throw new Error(`firebase_auth_admin_${code}_${reason.split(' ')[0].slice(0, 60)}`);
 }
+
+// 在 Apps Script 編輯器手動執行：確認服務帳號有權限管理登入帳號。對象是不存在的 uid，不會改到任何人。
+function testAdminAuthAccess() {
+  try {
+    adminAuthRequest_(':update', { localId:'admin_access_check_missing_user', displayName:'check' });
+  } catch (error) {
+    const message = String(error && error.message || error);
+    if (message === 'admin_missing') { console.log('權限正常'); return; }
+    throw new Error(`沒有管理登入帳號的權限：${message}`);
+  }
+  throw new Error('檢查用的 uid 不應該存在');
+}
