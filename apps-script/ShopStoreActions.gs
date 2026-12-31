@@ -6,7 +6,7 @@
 //   complete（完成）：待取貨／已出貨 → 已完成
 //   cancel（取消）：未完成的訂單 → 已取消（附原因），已扣的庫存照接單時記錄的內容加回。
 // 所有寫入用 Firestore commit 一次送出，並以每份文件的 updateTime 當前提：後台同時改了就不會蓋掉。
-// 改完狀態用跟後台一樣的方式通知顧客。只有店家收件人能按。
+// 改完狀態用跟後台一樣的方式通知顧客與其他管理員。只有店家收件人能按。
 const SHOP_ACTIONS = {
   confirm:{ label:'接單', from:['pending'] },
   packing:{ label:'處理中', from:['confirmed'], to:'packing' },
@@ -25,7 +25,8 @@ const SHOP_DEFAULT_POINT_PRICE = 1380;
 const shopInt_ = value => Math.max(0, Math.round(Number(value) || 0));
 
 // ---------- 卡片 ----------
-function lineShopOrderCard_(o, title) {
+// Flex 單段文字最多 2000 字，超過 LINE 會整則退回，所以先截斷。
+function lineShopOrderCard_(o, title, warning) {
   return {
     type:'flex',
     altText:`${title || '77select 新訂單'}：${o.customerName || '未命名'} ${o.orderNo || ''}`.trim(),
@@ -33,8 +34,8 @@ function lineShopOrderCard_(o, title) {
       type:'bubble',
       body:{ type:'box', layout:'vertical', spacing:'md', contents:[
         { type:'text', text:title || '77select 新訂單', weight:'bold', size:'xl', wrap:true },
-        { type:'text', text:lineShopDetailText_(o), wrap:true, size:'sm' },
-      ] },
+        { type:'text', text:lineShopDetailText_(o).slice(0, 1990), wrap:true, size:'sm' },
+      ].concat(warning ? [{ type:'text', text:warning, wrap:true, size:'sm', weight:'bold', color:'#B3261E' }] : []) },
       footer:{ type:'box', layout:'vertical', spacing:'sm', contents:lineShopNextButtons_(o).concat([
         { type:'button', style:'link', height:'sm', action:{ type:'uri', label:'開啟商店後台', uri:`${SHOP_URL}admin.html` } },
       ]) },
@@ -46,6 +47,7 @@ function lineShopDetailText_(o) {
   const note = String(o.note || '').trim();
   return [
     `狀態：${SHOP_STATUS_TEXT[o.status] || o.status || '—'}`,
+    o.status === 'cancelled' ? `取消原因：${shopCancelReason_(o)}` : '',
     `姓名：${o.customerName || '未命名'}`,
     `電話：${o.phone || '—'}`,
     lineShopSummary_(o),
@@ -116,9 +118,9 @@ function lineShopActionPostback_(event, userId, data, token) {
   const settings = identityAdminGetDoc_('shopSettings', 'public') || {};
   const key = shopDispatchKey_(order.id, updated.status);
   const props = PropertiesService.getScriptProperties();
-  let notified = props.getProperty(key) === '1';
-  if (!notified && lineNotifyShopOrder_(updated, settings, key)) { props.setProperty(key, '1'); notified = true; }
-  const tail = notified ? '已用 LINE 通知顧客。' : '這位顧客沒有綁定 LINE，請自行聯絡。';
+  const result = lineNotifyShopOrder_(updated, settings, key, userId);
+  if (result.done) props.setProperty(key, '1');
+  const tail = result.customer ? '已用 LINE 通知顧客。' : '顧客沒有收到 LINE 通知，請自行聯絡。';
   if (data.do === 'cancel') return lineReply_(event.replyToken, `已取消（${SHOP_CANCEL_REASONS[data.r]}）\n${updated.customerName || '顧客'}｜${updated.orderNo || ''}\n${tail}`, token);
   const extra = data.do === 'ship' ? '\n物流編號請到商店後台補上。' : '';
   return lineReply_(event.replyToken, [

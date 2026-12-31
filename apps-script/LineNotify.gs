@@ -87,13 +87,21 @@ function lineNotice_(dispatchKey, audience, to, text, token, extraMessages, rela
   // 後台多個分頁、狀態事件與 Firestore 監聽可能同時送來同一筆通知；
   // 先在鎖裡「佔位」再推播，避免同一則訊息被送好幾次。
   if (key && !lineClaimNotice_(props, key)) return false;
-  const response = UrlFetchApp.fetch(LINE_PUSH_URL, {
-    method:'post',
-    contentType:'application/json',
-    headers:{ Authorization:'Bearer ' + token },
-    payload:JSON.stringify({ to, messages:lineMessages_(text).concat(extraMessages || []).slice(0, 5) }),
-    muteHttpExceptions:true,
-  });
+  let response;
+  try {
+    response = UrlFetchApp.fetch(LINE_PUSH_URL, {
+      method:'post',
+      contentType:'application/json',
+      headers:{ Authorization:'Bearer ' + token },
+      payload:JSON.stringify({ to, messages:lineMessages_(text).concat(extraMessages || []).slice(0, 5) }),
+      muteHttpExceptions:true,
+    });
+  } catch (error) {
+    // 連線失敗只影響這一位，釋放佔位讓之後可以重送，也不擋住其他收件人。
+    console.warn(JSON.stringify({ event:'line_push_error', audience, message:String(error && error.message || error).slice(0, 300) }));
+    if (key) props.deleteProperty(key);
+    return false;
+  }
   const code = response.getResponseCode();
   if (code !== 200) {
     console.warn(JSON.stringify({ event:'line_push_failed', audience, code, body:response.getContentText().slice(0, 300) }));
@@ -171,9 +179,10 @@ function lineAdminUserIds_() {
   }
 }
 
-function lineNotifyStore_(dispatchKey, text, token, relays) {
+// skipUserId：不需要通知的那位（例如剛剛自己按按鈕的管理員）。
+function lineNotifyStore_(dispatchKey, text, token, relays, skipUserId) {
   let sent = false;
-  lineStoreUserIds_().forEach(to => {
+  lineStoreUserIds_().filter(to => to !== skipUserId).forEach(to => {
     if (lineNotice_(dispatchKey, `line-store:${to}`, to, text, token, null, relays)) sent = true;
   });
   return sent;
@@ -189,60 +198,70 @@ function testLineStoreMessage() {
   ids.forEach(to => console.log(`${to}：${lineNotice_('', 'test', to, '77waxing 店家通知測試成功 ✓', token) ? '已送出' : '送出失敗，請看上方記錄'}`));
 }
 
-// 77select 產品訂單：新訂單通知店家與顧客，之後每次狀態更新只通知顧客。
-function lineNotifyShopOrder_(o, s, dispatchKey) {
-  let sent = false;
+// 77select 產品訂單：每一次狀態更新都把訂單資訊傳給顧客與所有管理員（店家 2026-12-31）。
+// actorUserId：在 LINE 卡片上按按鈕的管理員，已經會收到回覆卡片，不再另外推播給同一人。
+// 回傳 { store, customer, done }：customer 代表顧客確實收到（包含先前已送過）；
+// done 代表該收到的人都收到了，呼叫端才能把這個狀態記成「已送完」，否則之後重送會補給漏掉的人。
+function lineNotifyShopOrder_(o, s, dispatchKey, actorUserId) {
+  const result = { store:false, customer:false, done:false };
   try {
     const props = PropertiesService.getScriptProperties();
     const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
-    if (!token) return false;
+    if (!token) return result;
     const status = String(o.status || 'pending');
-    if (status === 'pending') {
-      // 店家收到附按鈕的卡片，可以直接在 LINE 處理訂單（ShopStoreActions.gs）。
-      if (lineNotifyStore_(dispatchKey, lineShopOrderCard_(o), token)) sent = true;
-    }
     const text = lineShopCustomerText_(o, s);
-    const customerUserId = text ? lineCustomerUserId_(o) : '';
-    if (text && customerUserId) {
-      if (lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token)) sent = true;
-    }
+    if (!text) return result;
+    const delivered = audience => props.getProperty(`${dispatchKey}:recipient:${audience}`) === '1';
+    const customerUserId = lineCustomerUserId_(o);
+    if (customerUserId) result.customer = lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token) || delivered('line-customer');
+    // 店家收到附按鈕的卡片，可以直接在 LINE 處理訂單（ShopStoreActions.gs）。
+    const title = status === 'pending' ? '77select 新訂單' : `77select 訂單${SHOP_STATUS_TEXT[status]}`;
+    const card = lineShopOrderCard_(o, title, result.customer ? '' : '⚠️ 顧客沒有收到 LINE 通知，請自行聯絡。');
+    result.store = lineNotifyStore_(dispatchKey, card, token, null, actorUserId);
+    result.done = (result.store || result.customer) && (!customerUserId || result.customer)
+      && lineStoreUserIds_().every(id => id === actorUserId || delivered(`line-store:${id}`));
   } catch (error) {
     console.error(JSON.stringify({ event:'line_shop_notify_error', status:o && o.status, message:String(error && error.message || error) }));
   }
-  return sent;
+  return result;
 }
 
 function lineShopSummary_(o) {
   const pricing = shopPricing_(o);
+  const info = String(o.storeInfo || '').trim();
+  const tracking = String(o.trackingNumber || '').trim();
   return [
     `訂單編號：${String(o.orderNo || '').trim() || '—'}`,
     `商品：\n${shopItemsText_(o)}`,
+    pricing.discount > 0 ? `優惠折抵：-NT$${shopNumber_(pricing.discount)}` : '',
+    pricing.shippingFee > 0 ? `運費：NT$${shopNumber_(pricing.shippingFee)}` : '',
     `總計：NT$${shopNumber_(pricing.total)}`,
     `取貨方式：${shopDeliveryText_(o.deliveryMethod)}`,
-    String(o.storeInfo || '').trim() ? `${shopStoreInfoLabel_(o)}：${String(o.storeInfo).trim()}` : '',
+    info ? `${shopStoreInfoLabel_(o)}：${info}` : '',
     `付款方式：${shopPaymentText_(o.paymentMethod)}`,
+    tracking ? `物流編號：${tracking}` : '',
   ].filter(Boolean).join('\n');
 }
 
 function lineShopCustomerText_(o, s) {
-  const name = String(o.customerName || '').trim() || '你';
-  const orderNo = String(o.orderNo || '').trim() || '—';
+  const hello = `${String(o.customerName || '').trim() || '你'} 您好，`;
+  const summary = lineShopSummary_(o);
   const status = String(o.status || 'pending');
-  if (status === 'pending') return `${name} 您好，謝謝你訂購 77 Select！已收到你的訂單，目前狀態是「待接單」。\n\n${lineShopSummary_(o)}\n\n確認後會再傳 LINE 通知你。有需要修改，直接在這裡回覆訊息就可以了。`;
-  if (status === 'confirmed') return `${name} 您好，你的訂單已接單，我們會開始準備商品。\n\n訂單編號：${orderNo}`;
-  if (status === 'packing') return `${name} 您好，你的訂單正在準備中。\n\n訂單編號：${orderNo}`;
+  if (status === 'pending') return `${hello}謝謝你訂購 77 Select！已收到你的訂單，目前狀態是「待接單」。\n\n${summary}\n\n確認後會再傳 LINE 通知你。有需要修改，直接在這裡回覆訊息就可以了。`;
+  if (status === 'confirmed') return `${hello}你的訂單已接單，我們會開始準備商品。\n\n${summary}`;
+  if (status === 'packing') return `${hello}你的訂單正在準備中。\n\n${summary}`;
   if (status === 'ready') {
-    const info = String(o.storeInfo || '').trim();
-    const pickup = info ? `${shopStoreInfoLabel_(o)}：${info}` : String(s && s.pickupNote || '').trim();
-    return `${name} 您好，你的訂單已經準備完成，可以取貨了 🤎\n\n訂單編號：${orderNo}\n取貨方式：${shopDeliveryText_(o.deliveryMethod)}${pickup ? `\n${pickup}` : ''}`;
+    const note = String(o.storeInfo || '').trim() ? '' : String(s && s.pickupNote || '').trim();
+    return `${hello}你的訂單已經準備完成，可以取貨了 🤎\n\n${summary}${note ? `\n${note}` : ''}`;
   }
-  if (status === 'shipped') return `${name} 您好，你的訂單已出貨。\n\n訂單編號：${orderNo}${o.trackingNumber ? `\n物流編號：${o.trackingNumber}` : ''}`;
-  if (status === 'completed') return `${name} 您好，這筆訂單已完成，謝謝你的訂購！\n\n訂單編號：${orderNo}\n${SHOP_URL}`;
-  if (status === 'cancelled') {
-    const reason = String(o.cancellationReason || o.cancelReason || '').trim() || '未提供';
-    return `${name} 您好，你的這筆訂單已取消。\n\n訂單編號：${orderNo}\n取消原因：${reason}\n\n有疑問或想重新訂購，直接在這裡回覆訊息就可以了。`;
-  }
+  if (status === 'shipped') return `${hello}你的訂單已出貨。\n\n${summary}`;
+  if (status === 'completed') return `${hello}這筆訂單已完成，謝謝你的訂購！\n\n${summary}\n\n${SHOP_URL}`;
+  if (status === 'cancelled') return `${hello}你的這筆訂單已取消。\n\n取消原因：${shopCancelReason_(o)}\n\n${summary}\n\n有疑問或想重新訂購，直接在這裡回覆訊息就可以了。`;
   return '';
+}
+
+function shopCancelReason_(o) {
+  return String(o.cancellationReason || o.cancelReason || '').trim() || '未提供';
 }
 
 // storeInfo 依取貨方式代表不同內容：自取＝顧客選的取貨時間、宅配＝地址、超商＝門市。
@@ -250,9 +269,4 @@ function shopStoreInfoLabel_(o) {
   if (o.deliveryMethod === 'pickup') return '取貨時間';
   if (o.deliveryMethod === 'home') return '地址';
   return '門市';
-}
-
-function lineShopStoreText_(o) {
-  const note = String(o.note || '').trim();
-  return `77select 新訂單\n\n姓名：${o.customerName || '未命名'}\n電話：${o.phone || '—'}\n${lineShopSummary_(o)}${note ? `\n備註：${note}` : ''}\n\n請到商店後台確認：${SHOP_URL}admin.html`;
 }
