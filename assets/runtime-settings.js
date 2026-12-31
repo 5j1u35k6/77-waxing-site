@@ -41,7 +41,7 @@ function applyBookingSettings(){
     const t=el.dataset.slotTime||'';
     el.hidden=!enabled||outside(el.dataset.slotDate)||(!('slotExtra' in el.dataset)&&(t<start||t>end));
   });
-  root.querySelectorAll('[data-anchor-date]').forEach(el=>{el.disabled=!enabled||outside(el.dataset.anchorDate)});
+  root.querySelectorAll('[data-anchor-date]').forEach(el=>{el.disabled=!enabled||outside(el.dataset.anchorDate)||el.dataset.dayFull==='1'});
   root.querySelectorAll('[data-visible-date]').forEach(el=>{
     const unavailable=!enabled||outside(el.dataset.visibleDate);
     el.disabled=unavailable;
