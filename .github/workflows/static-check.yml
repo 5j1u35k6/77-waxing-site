@@ -64,7 +64,8 @@ jobs:
           grep -q 'auth = getAuth(app)' "$file"
           grep -q 'db = getFirestore(app)' "$file"
           grep -q 'setPersistence(auth, browserLocalPersistence)' "$file"
-          grep -q 'return snapshot.exists();' "$file"
+          grep -q 'await adminAccess(db, currentUser)' "$file"
+          grep -q 'if (!snapshot.exists()) return "none";' assets/admin-accounts.js
       - name: Check public and admin Firebase auth isolation
         shell: bash
         run: |
