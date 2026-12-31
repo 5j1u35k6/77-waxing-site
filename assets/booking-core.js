@@ -1,5 +1,5 @@
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { collection, doc, getDocFromServer, getDocsFromServer, query, runTransaction, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { collection, doc, documentId, getDocFromServer, getDocsFromServer, onSnapshot, query, runTransaction, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, normalizeDurationMinutes, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
@@ -206,21 +206,10 @@ function buildCatalog(source) {
 // 時段鎖只記同一天，特殊時段的施作不能跨過午夜。
 const endsSameDay = (time, blockMinutes) => timeMinutes(time) + blockMinutes <= 24 * 60;
 
-async function loadLocks(anchorDate) {
-  await ensureSignedIn();
-  const earliestDate = taipeiToday();
-  const naturalStart = addDays(anchorDate, -3);
-  const startDate = naturalStart < earliestDate ? earliestDate : naturalStart;
-  const endDate = addDays(startDate, 6);
-  const windowDates = Array.from({ length: 7 }, (_, index) => addDays(startDate, index));
+const closedTimesOf = (value) => new Set(Array.isArray(value?.blockedTimes) ? value.blockedTimes.map(String) : []);
+
+function groupLocks(snapshot) {
   const locksByDate = new Map();
-  const [snapshot, daySnapshot] = await Promise.all([
-    getDocsFromServer(query(collection(db, "availabilityLocks"), where("date", ">=", startDate), where("date", "<=", endDate))),
-    getDocFromServer(doc(db, "settings", `availability_${anchorDate}`)),
-  ]);
-  const daySettings = daySnapshot.exists() ? daySnapshot.data() : {};
-  const extrasByDate = new Map([[anchorDate, extraTimesOf(daySettings)]]);
-  const closedByDate = new Map([[anchorDate, new Set(Array.isArray(daySettings.blockedTimes) ? daySettings.blockedTimes.map(String) : [])]]);
   snapshot.forEach((snapshotDoc) => {
     const value = snapshotDoc.data();
     const date = String(value.date || "");
@@ -230,13 +219,32 @@ async function loadLocks(anchorDate) {
     day.add(time);
     locksByDate.set(date, day);
   });
-  return { startDate, endDate, windowDates, locksByDate, extrasByDate, closedByDate };
+  return locksByDate;
+}
+
+async function loadLocks(anchorDate) {
+  // 畫面只列出選好的那一天，所以只讀那一天；整個月的狀態由 watchMonth 負責。
+  await ensureSignedIn();
+  const today = taipeiToday();
+  const date = anchorDate < today ? today : anchorDate;
+  const [snapshot, daySnapshot] = await Promise.all([
+    getDocsFromServer(query(collection(db, "availabilityLocks"), where("date", "==", date))),
+    getDocFromServer(doc(db, "settings", `availability_${date}`)),
+  ]);
+  const daySettings = daySnapshot.exists() ? daySnapshot.data() : {};
+  return { windowDates: [date], locksByDate: groupLocks(snapshot), extrasByDate: new Map([[date, extraTimesOf(daySettings)]]), closedByDate: new Map([[date, closedTimesOf(daySettings)]]) };
 }
 
 // 和任何一筆預約（待確認或已確認）重疊就不能選。
 function overlapsBooking(locksByDate, date, time, blockMinutes) {
   const needed = blockTimes(time, blockMinutes);
   return [...(locksByDate.get(date) || [])].some((lockTime) => needed.some((neededTime) => lockOverlaps(lockTime, neededTime)));
+}
+
+// 某一天還沒過、也沒和其他預約重疊的開始時間（不含店家關閉的判斷）。時段列表和月曆反灰共用這一份。
+function freeStarts(date, locksByDate, extras, blockMinutes) {
+  const earliest = date === taipeiToday() ? taipeiNowMinutes() + SAME_DAY_LEAD_MINUTES : 0;
+  return [...new Set([...TIMES, ...extras])].sort().filter((time) => timeMinutes(time) >= earliest && !overlapsBooking(locksByDate, date, time, blockMinutes));
 }
 
 function bookingMarkup(catalog) {
@@ -554,6 +562,81 @@ async function mount(root) {
     if (nextStep === 3) syncHealthPanel();
   };
 
+  const sameDayExtras = (times) => (times || []).filter((time) => endsSameDay(time, selectedItem.blockMinutes));
+
+  // 月曆反灰（店家 2026-12-31）：看到哪個月就即時監聽哪個月的預約與店家設定，沒有任何可選時段的日期反灰。
+  // 資料還沒讀到或讀取失敗時不反灰，點進去仍會看到當天真正的時段。
+  const months = new Map();
+  let generalSettings = null;
+  let watchingGeneral = false;
+  const isFullDay = (date) => {
+    const month = months.get(date.slice(0, 7));
+    if (!selectedItem || !generalSettings || !month?.locksByDate || !month.settingsByDate || date > month.endDate) return false;
+    const day = month.settingsByDate.get(date);
+    const extras = new Set(sameDayExtras(extraTimesOf(day)));
+    const closed = closedTimesOf(day);
+    const opens = generalSettings.bookingStartTime || "08:00";
+    const closes = generalSettings.bookingEndTime || "20:00";
+    return !freeStarts(date, month.locksByDate, extras, selectedItem.blockMinutes).some((time) => !closed.has(time) && (extras.has(time) || (time >= opens && time <= closes)));
+  };
+  // 只改格子的狀態、不重畫月曆，資料更新時不會打斷正在點選的人。
+  const markFullDays = () => {
+    const today = taipeiToday();
+    const lastDate = lastBookableDate(today);
+    root.querySelectorAll("[data-anchor-date]").forEach((button) => {
+      const date = button.dataset.anchorDate;
+      const outside = date < today || date > lastDate;
+      const full = !outside && isFullDay(date);
+      button.classList.toggle("full", full);
+      // runtime-settings.js 也會設定 disabled，靠 data-day-full 知道這一天要維持不能點。
+      if (full) { button.dataset.dayFull = "1"; button.setAttribute("aria-label", `${shortDate(date).label} 沒有可預約的時段`); }
+      else { delete button.dataset.dayFull; button.removeAttribute("aria-label"); }
+      button.disabled = outside || full || generalSettings?.bookingEnabled === false;
+    });
+  };
+  const watchMonth = async (monthKey) => {
+    const today = taipeiToday();
+    const lastDate = lastBookableDate(today);
+    const monthEnd = addDays(moveMonth(`${monthKey}-01`, 1), -1);
+    const startDate = `${monthKey}-01` < today ? today : `${monthKey}-01`;
+    const endDate = monthEnd > lastDate ? lastDate : monthEnd;
+    if (startDate > endDate || months.get(monthKey)?.endDate === endDate) return;
+    months.get(monthKey)?.stop();
+    const stops = [];
+    const month = { endDate, locksByDate: null, settingsByDate: null, stop: () => stops.splice(0).forEach((stop) => stop()) };
+    months.set(monthKey, month);
+    const failed = (error) => { console.error("booking month availability", error); month.stop(); if (months.get(monthKey) === month) months.delete(monthKey); markFullDays(); };
+    const updated = () => {
+      if (!root.isConnected) return month.stop();
+      markFullDays();
+      // 選好的那一天有變動時，下面的時段一起更新，不會出現日期反灰卻還列著時段。
+      if (step !== 2 || !month.locksByDate || !month.settingsByDate || selectedDate.slice(0, 7) !== monthKey || !availability.windowDates.includes(selectedDate)) return;
+      const day = month.settingsByDate.get(selectedDate);
+      const locks = month.locksByDate.get(selectedDate) || new Set();
+      const signature = (lockTimes, extraTimes) => JSON.stringify([[...lockTimes].sort(), [...extraTimes].sort()]);
+      if (signature(locks, extraTimesOf(day)) === signature(availability.locksByDate.get(selectedDate) || [], availability.extrasByDate.get(selectedDate) || [])) return;
+      availability = { windowDates: [selectedDate], locksByDate: new Map([[selectedDate, locks]]), extrasByDate: new Map([[selectedDate, extraTimesOf(day)]]), closedByDate: new Map([[selectedDate, closedTimesOf(day)]]) };
+      if (!freeStarts(selectedDate, availability.locksByDate, new Set(sameDayExtras(extraTimesOf(day))), selectedItem.blockMinutes).includes(selectedTime)) selectedTime = "";
+      drawRail();
+    };
+    try {
+      await ensureSignedIn();
+      if (months.get(monthKey) !== month) return;
+      if (!watchingGeneral) {
+        watchingGeneral = true;
+        onSnapshot(doc(db, "settings", "general"), (snapshot) => { generalSettings = snapshot.exists() ? snapshot.data() : {}; markFullDays(); }, (error) => { console.error("booking general settings", error); watchingGeneral = false; });
+      }
+      stops.push(
+        onSnapshot(query(collection(db, "availabilityLocks"), where("date", ">=", startDate), where("date", "<=", endDate)), (snapshot) => { month.locksByDate = groupLocks(snapshot); updated(); }, failed),
+        onSnapshot(query(collection(db, "settings"), where(documentId(), ">=", `availability_${startDate}`), where(documentId(), "<=", `availability_${endDate}`)), (snapshot) => {
+          month.settingsByDate = new Map();
+          snapshot.forEach((snapshotDoc) => month.settingsByDate.set(snapshotDoc.id.slice("availability_".length), snapshotDoc.data()));
+          updated();
+        }, failed),
+      );
+    } catch (error) { failed(error); }
+  };
+
   const drawCalendar = () => {
     const lastDate = lastBookableDate(taipeiToday());
     root.querySelector("[data-month-label]").textContent = monthLabel(calendarMonth);
@@ -565,6 +648,8 @@ async function mount(root) {
     root.querySelectorAll("[data-anchor-date]").forEach((button) => {
       button.onclick = async () => { anchorDate = button.dataset.anchorDate; selectedDate = anchorDate; selectedTime = ""; calendarMonth = monthStart(anchorDate); await refreshAvailability(); };
     });
+    markFullDays();
+    if (step === 2) watchMonth(calendarMonth.slice(0, 7));
   };
 
   const drawRail = () => {
@@ -579,9 +664,9 @@ async function mount(root) {
     const visibleDates = availability.windowDates.includes(selectedDate) ? [selectedDate] : availability.windowDates.slice(0, 1);
     rail.innerHTML = visibleDates.map((date) => {
       const label = shortDate(date);
-      const extras = new Set((availability.extrasByDate.get(date) || []).filter((time) => endsSameDay(time, selectedItem.blockMinutes)));
+      const extras = new Set(sameDayExtras(availability.extrasByDate.get(date)));
       const closed = availability.closedByDate.get(date) || new Set();
-      const slots = [...new Set([...TIMES, ...extras])].sort().filter((time) => !sameDayTooSoon(date, time) && !overlapsBooking(availability.locksByDate, date, time, selectedItem.blockMinutes));
+      const slots = freeStarts(date, availability.locksByDate, extras, selectedItem.blockMinutes);
       return `<article class="daycol ${date === selectedDate ? "on" : ""}"><button type="button" class="dayhead" data-visible-date="${date}"><small>${label.weekday}</small><b>${label.label}</b></button><div class="times">${slots.map((time) => `<button type="button" class="slot ${closed.has(time) ? "blocked" : selectedDate === date && selectedTime === time ? "pick" : ""}" data-slot-date="${date}" data-slot-time="${time}" ${extras.has(time) ? "data-slot-extra" : ""} ${closed.has(time) ? 'disabled data-manual-blocked="1" data-manual-was-disabled="0"' : ""}><b>${time}</b></button>`).join("")}<p class="booking-no-slots muted">這一天沒有可預約的時段，請選其他日期。</p></div></article>`;
     }).join("");
     rail.querySelectorAll("[data-visible-date]").forEach((button) => button.onclick = () => { selectedDate = button.dataset.visibleDate; selectedTime = ""; drawRail(); });
@@ -589,13 +674,13 @@ async function mount(root) {
   };
 
   // 手機分頁放著不關再回來時，時段反灰要跟著現在時間更新（店家 2026-12-09 回報）。
-  const redrawIfShowingSlots = () => { if (step === 2 && selectedItem && document.visibilityState !== "hidden") drawRail(); };
+  const redrawIfShowingSlots = () => { if (step === 2 && selectedItem && document.visibilityState !== "hidden") { drawRail(); markFullDays(); } };
   setInterval(redrawIfShowingSlots, 60 * 1000);
   document.addEventListener("visibilitychange", redrawIfShowingSlots);
   window.addEventListener("pageshow", redrawIfShowingSlots);
   window.addEventListener("focus", redrawIfShowingSlots);
 
-  // 第一步選項目時，先在背景抓今天起一週的時段，按下一步就不用再等（1 分鐘內有效）。
+  // 第一步選項目時，先在背景抓今天的時段，按下一步就不用再等（1 分鐘內有效）。
   let prefetchedLocks = { date: anchorDate, at: Date.now(), promise: loadLocks(anchorDate) };
   prefetchedLocks.promise.catch(() => { prefetchedLocks = null; });
 
@@ -607,13 +692,14 @@ async function mount(root) {
     sync.textContent = "正在確認可預約時段…";
     sync.classList.add("loading");
     root.querySelector('[data-dayrail]').replaceChildren();
+    drawCalendar();
     try {
       const warm = prefetchedLocks && prefetchedLocks.date === requestedDate && Date.now() - prefetchedLocks.at < 60 * 1000 ? prefetchedLocks.promise : null;
       prefetchedLocks = null;
       const next = await (warm || loadLocks(requestedDate));
       if (request !== availabilityRequest || !root.isConnected) return;
       availability = next;
-      drawCalendar();
+      markFullDays();
       drawRail();
       sync.textContent = `${shortDate(selectedDate).label}（${shortDate(selectedDate).weekday}）可預約的時段`;
     } catch (error) {
