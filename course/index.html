@@ -12,13 +12,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* 全頁深色；底色在深咖、深綠之間交替，方框是手繪虛線 SVG，橫線一律用直線 */
+/* 全頁深色；底色在深咖、深綠之間交替，對話區例外用淺綠；方框是直角實線、不填底色，橫線一律用直線 */
 :root{color-scheme:dark;--ink:#f5ede2;--soft:#d8cab8;--butter:#f1dcbd;--wood:#d8b48c;--rule:rgba(241,220,189,.3);
 --c1:#3a2f28;--c2:#2c3b32;--c3:#3c5044;--c4:#332a24;--c5:#34463b;--c6:#25332b;--c7:#3b3029;--c8:#2b2420;--c9:#304137;--c10:#352b25;--c11:#374a3e;--c12:#212e27;--hd:60px;
---dash:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23dcc6a6' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M3 29C2.6 24 3.4 19 5.6 14.6M10 8.6C14 5 19 3.4 25 3.2M95 3.4C101 3 107 4.4 111.6 8.4M115 13.6C117 18.6 117.6 23 117 28.6M117.2 92C117.6 98 116.6 103 114.2 107M110 112C106 115.6 100 117.2 94 116.6M26 117C20 117.4 14.6 116 10 112.4M5.8 107.6C3.6 103 2.6 98 3.2 92.6M34 3.4L46 2.6M54 3.6L68 3M76 2.4L87 3.6M34 116.4L47 117.4M55 116.6L67 117.2M75 117.6L87 116.8M3.4 36L2.6 48M3.8 56L3 68M2.6 76L3.4 86M116.6 35L117.4 47M116.8 55L117.6 67M117.4 75L116.6 86'/%3E%3C/svg%3E");
---solid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23f1dcbd' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M30 3.4C16 3 3.6 8 3.4 30C3 42 4 50 3.2 62S3.8 80 3.4 90C3.4 108 10 117 30 116.6C42 117.4 52 116 62 116.8S80 117.2 90 116.6C108 117 117 110 116.6 90C117.4 78 116 70 116.8 60S116.2 42 116.6 30C117 12 110 3.6 90 3.4C78 2.8 70 4 60 3.2S42 3.8 30 3.4Z'/%3E%3C/svg%3E");
---line:linear-gradient(var(--rule),var(--rule));
---ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23f1dcbd' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M24 3.6C12 1.6 3.4 9 3.2 20.4C3 30.6 11 37.2 20.6 36.8C30.6 36.4 37.4 28.6 36.6 18.8C35.8 9.4 28.6 3.4 18.4 4.8'/%3E%3C/svg%3E")}
+--frame:#dcc6a6;
+--line:linear-gradient(var(--rule),var(--rule))}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:var(--hd);scroll-snap-type:y proximity}
 body{margin:0;background:var(--c4);color:var(--ink);font:400 15px/1.85 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.04em;overflow-x:clip}
@@ -32,9 +30,8 @@ button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
 [hidden]{display:none!important}
 .nb{display:inline-block}
-/* 手繪框：虛線用 --dash，選取與重點用 --solid */
-.card,.feats li,.facts,.who li,.num li,.kit li,.tabs button,.goal,.phone{border:1px solid transparent;border-image:var(--dash) 30/30px round}
-.tabs button[aria-selected=true],.phone{border-image-source:var(--solid);border-image-repeat:stretch}
+/* 方框 */
+.card,.feats li,.facts,.who li,.num li,.kit li,.tabs button,.goal,.phone,.ans,.slide img{border:1px solid var(--frame);border-radius:0}
 /* 頂列與目錄 */
 header{position:sticky;top:0;z-index:30;background:var(--c8);border-bottom:1px solid var(--rule)}
 .hd{max-width:1100px;height:var(--hd);margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
@@ -86,12 +83,14 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 .who{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .who li{padding:22px}
 .who p{color:var(--soft);margin-top:6px}
-.who b,.num b{width:36px;height:36px;display:grid;place-items:center;background:var(--ring) center/contain no-repeat;font:600 16px/1 "Noto Serif TC",serif;color:var(--butter);margin-bottom:10px}
+.who b,.num b{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--butter);border-radius:50%;font:600 16px/1 "Noto Serif TC",serif;color:var(--butter);margin-bottom:10px}
 .intro{min-height:70svh;display:grid;place-items:center;text-align:center}
 .intro h2{font-size:clamp(25px,4vw,42px);line-height:1.75}
 /* 你的擔心 */
-.worry{background:var(--c2)}
-.worry .bg{opacity:.1}
+.worry{background:#d6dfd2;color:#3e342d}
+.worry .bg{opacity:.12}
+.worry .k,.worry .sub{color:#6f5847}
+.worry .t:after{background:#8a6444}
 .chat{display:grid;gap:14px}
 .q,.a{border-radius:18px;padding:12px 18px;max-width:86%;color:#3e342d}
 .q{background:#fff;justify-self:start;border-bottom-left-radius:4px;font-weight:500}
@@ -105,7 +104,7 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:28px 0 24px}
 .tabs button{min-height:60px;padding:8px 6px;background:none;color:var(--soft);line-height:1.45;font-weight:500}
 .tabs small{display:block;font-size:11px;letter-spacing:.14em;font-weight:400}
-.tabs button[aria-selected=true]{color:var(--butter);font-weight:700}
+.tabs button[aria-selected=true]{border-color:var(--butter);box-shadow:inset 0 0 0 1.5px var(--butter);color:var(--butter);font-weight:700}
 .ph{text-align:center;font:600 22px/1.6 "Noto Serif TC",serif;margin-bottom:6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .grid2 .card{padding:20px 22px}
@@ -153,12 +152,12 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 #helper{background:var(--c6)}
 .phone{max-width:330px;margin:0 auto 28px;padding:24px 22px 28px}
 .phone-h{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
-.phone-h img{width:36px;height:36px;background:var(--ring) center/contain no-repeat;padding:9px;object-fit:contain}
+.phone-h img{width:36px;height:36px;border:1px solid var(--butter);border-radius:50%;padding:9px;object-fit:contain}
 .search{margin:14px 0 10px;border:1px solid var(--rule);border-radius:99px;color:var(--soft);font-size:13px;padding:8px 16px}
-.ans{border:1px dashed rgba(241,220,189,.45);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:13px;font-weight:500}
+.ans{padding:12px 14px;margin-top:12px;font-size:13px;font-weight:500}
 .ans i{display:block;height:7px;border-radius:9px;background:rgba(241,220,189,.2);margin-top:9px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:22px}
-.stats div+div{border-left:1px dashed rgba(241,220,189,.45)}
+.stats div+div{border-left:1px solid rgba(241,220,189,.45)}
 .stats b{display:block;font:600 clamp(24px,4vw,32px)/1.4 "Noto Serif TC",serif;color:var(--butter)}
 .stats span{font-size:13px;display:block;padding:0 4px}
 .order{margin-top:28px}
@@ -166,7 +165,7 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 /* 回饋 */
 #voice{background:var(--c7)}
 .car{max-width:560px;margin:0 auto}
-.slide img{width:100%;height:min(62svh,560px);object-fit:contain;padding:14px;border:1px solid transparent;border-image:var(--dash) 30/30px round}
+.slide img{width:100%;height:min(62svh,560px);object-fit:contain;padding:14px}
 .slide figcaption{text-align:center;margin-top:12px;font-weight:500}
 .car-nav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 .car-nav button{min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:99px;background:none}
@@ -202,11 +201,11 @@ details p{color:var(--soft);padding:0 2px 18px}
 .price h3{text-align:center}
 .flow{margin:26px 0 44px;display:grid;grid-template-columns:repeat(4,1fr);counter-reset:f}
 .flow li{counter-increment:f;position:relative;text-align:center;padding:52px 10px 0;font-size:15px;line-height:1.75}
-.flow li:before{content:counter(f);position:absolute;top:0;left:50%;margin-left:-20px;width:40px;height:40px;background:var(--ring) center/contain no-repeat;color:var(--butter);display:grid;place-items:center;font:600 17px/1 "Noto Serif TC",serif}
+.flow li:before{content:counter(f);position:absolute;top:0;left:50%;margin-left:-20px;width:40px;height:40px;border:1px solid var(--butter);border-radius:50%;color:var(--butter);display:grid;place-items:center;font:600 17px/1 "Noto Serif TC",serif}
 .flow li+li:after{content:"";position:absolute;top:20px;right:calc(50% + 24px);width:calc(100% - 48px);height:1px;background:rgba(241,220,189,.6)}
 .flow b{font-weight:700;color:var(--butter)}
 .where{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:26px}
-.where div+div{border-left:1px dashed rgba(241,220,189,.45)}
+.where div+div{border-left:1px solid rgba(241,220,189,.45)}
 .where dt{font-size:13px;color:var(--wood)}
 .where dd{font-weight:500}
 .price details{background:var(--line) 0 0/100% 1px no-repeat,var(--line) 0 100%/100% 1px no-repeat;max-width:680px;margin:0 auto}
