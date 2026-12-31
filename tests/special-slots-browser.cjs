@@ -22,7 +22,7 @@ export const serverTimestamp=()=>1;export const deleteField=()=>null;export cons
 export const writeBatch=()=>({delete(){},set(){},update(){},commit:async()=>{}});
 export const runTransaction=async(_d,fn)=>{const w=[];const out=await fn({get:getDoc,set:(r,d)=>w.push(()=>rows[r.path]=structuredClone(d)),update:(r,d)=>w.push(()=>rows[r.path]={...rows[r.path],...d}),delete:r=>w.push(()=>delete rows[r.path])});w.forEach(f=>f());emit();return out};`;
 const DAY='2027-01-08',item=(id,name,minutes)=>({id,name,durationMinutes:minutes,durationLabel:`約 ${minutes} 分鐘`,priceLabel:'$999',enabled:true});
-let rows={'admins/admin':{},'settings/general':{bookingStartTime:'10:00',bookingEndTime:'18:00'},
+let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['14:00']},'settings/general':{bookingStartTime:'10:00',bookingEndTime:'18:00'},
   'services/catalog-main':{categories:[{key:'women',slug:'women-waxing',name:'女士熱蠟',en:'WOMEN',enabled:true,notes:[],groups:[{id:'g',title:'主部位',kind:'main',items:[item('short','手臂',60),item('long','腿部',150)]}]}]}};
 (async()=>{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}/77-waxing-site`;
@@ -84,7 +84,9 @@ let rows={'admins/admin':{},'settings/general':{bookingStartTime:'10:00',booking
     assert.ok(await slot('19:45').isVisible()&&await slot('22:00').isVisible());
     for(const time of ['09:30','18:30','19:00','20:00'])assert.equal(await slot(time).isVisible(),false,time+' stays hidden');
     await slot('19:45').scrollIntoViewIfNeeded();await slot('19:45').click();await page.waitForTimeout(200);await shot(page,'顧客預約頁-特殊時段');
-    await chooseDay('2027-01-09');assert.equal(await slot('22:00').count(),0);assert.equal(await slot('19:45').isVisible(),false);
+    await chooseDay('2027-01-09');await page.locator('.slot.blocked[data-slot-time="14:00"]').waitFor();
+    // 關閉的時段一定要看得出反灰（曾被預約頁主題樣式蓋掉，看起來像可以選）。
+    const look=time=>slot(time).evaluate(el=>{const s=getComputedStyle(el);return s.backgroundColor+s.color});assert.notEqual(await look('14:00'),await look('15:00'),'closed slots look different from open ones');assert.equal(await slot('14:00').isDisabled(),true);await slot('14:00').scrollIntoViewIfNeeded();await shot(page,'顧客預約頁-關閉時段反灰');assert.equal(await slot('22:00').count(),0);assert.equal(await slot('19:45').isVisible(),false);
     // 2.5 小時的項目從 22:00 開始會跨過午夜，不提供。
     await page.locator('.step.on [data-prev]').click();await service('short');await service('long');await next.click();await chooseDay(DAY);
     assert.equal(await slot('22:00').count(),0);assert.ok(await slot('19:45').isVisible());
