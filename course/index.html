@@ -115,6 +115,15 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 .kit li{background:#fff;border-radius:14px;padding:14px 8px 10px;text-align:center;font-size:13px}
 .kit img{width:100%;height:84px;object-fit:contain;margin-bottom:8px}
 /* 教學方式 */
+.teach{padding:0;background:var(--mint)}
+.teach-top{position:relative;aspect-ratio:2.05;max-height:88svh;width:100%;overflow:hidden;color:#fffaf2;background:var(--deep)}
+.teach-bg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.teach-bg img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.teach-ov{position:absolute;inset:0;background:linear-gradient(rgba(46,36,29,.68),rgba(46,36,29,.5) 32%,rgba(46,36,29,.3))}
+.teach-h{position:relative;padding:clamp(36px,5vw,72px) 20px 0;text-shadow:0 1px 12px rgba(46,36,29,.55)}
+.teach-h .k{color:#f3e6d6}
+.teach-h .t{margin:0}
+.teach>.in{padding:clamp(28px,4vw,48px) 20px clamp(60px,8vw,96px);max-width:800px}
 .lead{text-align:center;font:500 18px/1.9 "Noto Serif TC",serif;margin-bottom:24px}
 .num{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .num li{background:#fff;border-radius:16px;padding:18px 20px}
@@ -189,6 +198,11 @@ details p{color:var(--coffee);padding:0 2px 18px}
   .about .in{margin:0;width:440px;padding:0}
 }
 @media(max-width:640px){
+  .teach-top{aspect-ratio:auto;max-height:none}
+  .teach-bg{position:static;grid-template-columns:1fr 1fr}
+  .teach-bg img{aspect-ratio:3/4}
+  .teach-bg img:nth-child(2){grid-column:1/-1;order:-1;aspect-ratio:4/5}
+  .teach-h{position:absolute;inset:0 0 auto}
   .who{gap:10px}.who li{padding:16px 14px}.who h3{font-size:15px;letter-spacing:.02em}
   .where div{padding:14px 12px}.where dd{font-size:14px;letter-spacing:.02em}
   .quad{grid-template-columns:1fr 1fr}
@@ -365,11 +379,16 @@ details p{color:var(--coffee);padding:0 2px 18px}
   </div>
 </section>
 
-<section id="intimate" style="background:var(--mint)">
+<section class="teach" id="intimate">
+  <div class="teach-top">
+    <div class="teach-bg"><img src="/assets/course/teach-1.webp" alt="上課時兩人一起練習熱蠟操作" width="664" height="905" loading="lazy"><img src="/assets/course/teach-2.webp" alt="綺綺在旁邊，看學員為模特兒操作熱蠟" width="756" height="1165" loading="lazy"><img src="/assets/course/teach-3.webp" alt="上課時手把手練習撕除熱蠟" width="724" height="1030" loading="lazy"></div>
+    <div class="teach-ov"></div>
+    <div class="teach-h">
+      <p class="k">TEACHING</p>
+      <h2 class="t">手把手教學，<span class="nb">陪你一步一步做到</span></h2>
+    </div>
+  </div>
   <div class="in">
-    <p class="k">TEACHING</p>
-    <h2 class="t">手把手教學，<span class="nb">陪你一步一步做到</span></h2>
-    <div class="pair body" style="margin-bottom:12px"><img src="/assets/course/coach-1-crop.webp" alt="綺綺在旁邊，看學員為模特兒操作熱蠟" width="648" height="864" loading="lazy"><img src="/assets/course/coach-2.webp" alt="學員為模特兒操作熱蠟" width="824" height="1100" loading="lazy"></div>
     <div id="class">
       <div class="pair" style="margin-bottom:12px"><img src="/assets/course/class-1.webp" alt="學員笑著準備上蠟" width="675" height="900" loading="lazy"><img src="/assets/course/class-2.webp" alt="學員專注操作" width="675" height="900" loading="lazy"></div>
       <div class="quad"><img src="/assets/course/student-1.webp" alt="學員實作中" width="675" height="900" loading="lazy"><img src="/assets/course/student-3.webp" alt="學員實作中" width="675" height="900" loading="lazy"><img src="/assets/course/student-4-crop.webp" alt="學員實作中" width="489" height="652" loading="lazy"><img src="/assets/course/student-5.webp" alt="學員實作中" width="675" height="900" loading="lazy"></div>
