@@ -22,7 +22,9 @@ export const serverTimestamp=()=>1;export const deleteField=()=>null;export cons
 export const writeBatch=()=>({delete(){},set(){},update(){},commit:async()=>{}});
 export const runTransaction=async(_d,fn)=>{const w=[];const out=await fn({get:getDoc,set:(r,d)=>w.push(()=>rows[r.path]=structuredClone(d)),update:(r,d)=>w.push(()=>rows[r.path]={...rows[r.path],...d}),delete:r=>w.push(()=>delete rows[r.path])});w.forEach(f=>f());emit();return out};`;
 const DAY='2027-01-08',item=(id,name,minutes)=>({id,name,durationMinutes:minutes,durationLabel:`約 ${minutes} 分鐘`,priceLabel:'$999',enabled:true});
-let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['14:00']},'settings/general':{bookingStartTime:'10:00',bookingEndTime:'18:00'},
+let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['14:00']},
+  // 店家只開 10:00、11:30、17:30 三個開始時間。
+  'settings/availability_2027-01-05':{blockedTimes:['10:30','11:00','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','18:00']},'settings/general':{bookingStartTime:'10:00',bookingEndTime:'18:00'},
   'services/catalog-main':{categories:[{key:'women',slug:'women-waxing',name:'女士熱蠟',en:'WOMEN',enabled:true,notes:[],groups:[{id:'g',title:'主部位',kind:'main',items:[item('short','手臂',60),item('long','腿部',150)]}]}]}};
 (async()=>{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}/77-waxing-site`;
@@ -66,9 +68,6 @@ let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['1
     await page.evaluate(()=>{window.holdReads=false});await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await pickDay(page);await extra('19:45').waitFor();
     // 整天關閉包含特殊時段；恢復後特殊時段還在。
     await page.locator('[data-block-day]').click();await page.waitForFunction(()=>document.querySelectorAll('.admin-slot-button.manual').length===20);
-    // 整天關閉後再加開 14:15：提醒後面有關閉的時段。
-    await input.fill('14:15');await input.press('Enter');await extra('14:15').waitFor();await page.waitForFunction(()=>/已新增.*15:00 是關閉的時段/.test(document.querySelector('[data-slot-message]').textContent));
-    await extra('14:15').click();await extra('14:15').waitFor({state:'detached'});
     await page.locator('[data-open-day]').click();await extra('19:45').waitFor();
     // 別天不受影響。
     await page.locator('[data-slot-date-trigger]').click();await page.locator('[data-slot-cal-date="2027-01-09"]').click();await extra('19:45').waitFor({state:'detached'});
@@ -90,6 +89,11 @@ let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['1
     // 2.5 小時的項目從 22:00 開始會跨過午夜，不提供。
     await page.locator('.step.on [data-prev]').click();await service('short');await service('long');await next.click();await chooseDay(DAY);
     assert.equal(await slot('22:00').count(),0);assert.ok(await slot('19:45').isVisible());
+    // 2.5 小時的項目：只開三個開始時間時，三個都能選，其他反灰。
+    await chooseDay('2027-01-05');await page.locator('.slot.blocked[data-slot-time="10:30"]').waitFor();
+    assert.deepEqual(await page.locator('[data-dayrail] .slot:visible:not(:disabled)').evaluateAll(list=>list.map(el=>el.dataset.slotTime)),['10:00','11:30','17:30']);
+    await page.locator('[data-dayrail]').scrollIntoViewIfNeeded();await shot(page,'顧客預約頁-只開三個開始時間');
+    await chooseDay(DAY);
     await slot('19:45').click();await next.click();
     await page.evaluate(()=>{const set=(name,value)=>{const el=document.querySelector(`#booking [name="${name}"]`);if(!el)return;if(el.type==='checkbox')el.checked=true;else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};set('name','測試顧客');set('phone','0912345678');set('birthday','1995-05-05');set('gender','male');set('transferLast5','12345');set('ok',true);});
     await next.click();await page.waitForTimeout(300);

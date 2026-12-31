@@ -5,7 +5,7 @@ import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, normalizeDurationMinutes, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
 import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261222-1';
 import { bookingWindowText, lastBookableDate } from "./booking-window.js?v=20261231-monthly";
-import { closedFor, extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-typed";
+import { extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-start";
 import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261222-late";
 import { PREGNANCY_MAX_WEEKS, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, bookingHealthNote, inPeriodRisk, isFemalePrivateItem, shiftDate, PERIOD_RISK_DAYS, validPregnancyWeeks } from "./booking-extras.js?v=20261222-1";
 import { showPeriodGuide, showPeriodWarning } from "./period-care-ui.js?v=20261222-1";
@@ -728,7 +728,8 @@ async function mount(root) {
         const isExtra = extraTimesOf(manual).includes(bookedTime) && endsSameDay(bookedTime, bookedItem.blockMinutes);
         if (bookedDate < today || sameDayTooSoon(bookedDate, bookedTime) || bookedDate > lastBookableDate(today)
           || (!isExtra && (bookedTime < (settings.bookingStartTime || "08:00") || bookedTime > (settings.bookingEndTime || "20:00")))
-          || closedFor(blocked, bookedTime, lockTimes)) throw new Error("SLOT_CONFLICT");
+          // 關閉的時段只代表不能從那時開始，不佔用前一筆預約的施作時間（店家 2026-12-31）。
+          || blocked.has(bookedTime)) throw new Error("SLOT_CONFLICT");
         if (lockSnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");
         const nearbySnapshots = await Promise.all(nearbyLockTimes(lockTimes, [...dayLockTimes, ...extraTimesOf(manual)]).map(time => transaction.get(doc(db, "availabilityLocks", lockId(bookedDate, time)))));
         if (nearbySnapshots.some(snapshot => snapshot.exists())) throw new Error("SLOT_CONFLICT");

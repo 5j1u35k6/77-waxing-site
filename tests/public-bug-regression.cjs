@@ -50,7 +50,7 @@ test('Latest availability request wins and old slots cannot be selected while re
   assert.equal(cleared, 2);
 });
 
-const slotRules = context(read('assets/slot-overlap.js').replace(/^export /gm, '') + part('assets/booking-core.js', 'const endsSameDay =', '\nasync function loadLocks').replace(/timeMinutes/g, 'minutesOf') + ';Object.assign(this,{closedFor,extraTimesOf,nearbyLockTimes,endsSameDay});');
+const slotRules = context(read('assets/slot-overlap.js').replace(/^export /gm, '') + part('assets/booking-core.js', 'const endsSameDay =', '\nasync function loadLocks').replace(/timeMinutes/g, 'minutesOf') + ';Object.assign(this,{extraTimesOf,nearbyLockTimes,endsSameDay});');
 function bookingTransaction(general = {}, manual = {}, locks = {}, overrides = {}) {
   const writes = [], reads = [];
   const state = context(part('assets/booking-core.js', '      const writeBooking = async', '\n      const attempts = ') + ';this.writeBooking=writeBooking;', {
@@ -69,7 +69,7 @@ function bookingTransaction(general = {}, manual = {}, locks = {}, overrides = {
 test('Booking transaction rechecks closure, manual overlap, date and opening-time limits', async () => {
   for (const [settings, manual, message] of [
     [{ bookingEnabled: false }, {}, /BOOKING_CLOSED/],
-    [{}, { blockedTimes: ['20:30'] }, /SLOT_CONFLICT/],
+    [{}, { blockedTimes: ['20:00'] }, /SLOT_CONFLICT/],
     [{ bookingEndTime: '19:30' }, {}, /SLOT_CONFLICT/],
   ]) {
     const state = bookingTransaction(settings, manual); await assert.rejects(state.state.writeBooking(true), message); assert.equal(state.writes.length, 0);
@@ -82,7 +82,7 @@ test('Booking transaction rechecks closure, manual overlap, date and opening-tim
   const nextMonth = bookingTransaction({ maxAdvanceDays: 1 }); nextMonth.state.bookedDate = '2026-11-30'; await nextMonth.state.writeBooking(true); assert.equal(nextMonth.writes[0].data.preferredDate, '2026-11-30');
   const future = bookingTransaction(); future.state.bookedDate = '2026-12-01'; await assert.rejects(future.state.writeBooking(true), /SLOT_CONFLICT/);
   const before25 = bookingTransaction(); before25.state.taipeiToday = () => '2026-10-24'; before25.state.bookedDate = '2026-11-01'; await assert.rejects(before25.state.writeBooking(true), /SLOT_CONFLICT/);
-  const valid = bookingTransaction({}, { blockedTimes: ['19:30', '21:30'] }); await valid.state.writeBooking(true);
+  const valid = bookingTransaction({}, { blockedTimes: ['19:30', '20:30', '21:00', '21:30'] }); await valid.state.writeBooking(true);
   assert.equal(valid.reads.length, 5); assert.equal(valid.writes.length, 4);
   assert.equal(valid.writes[0].data.customerBirthday, '2000-01-02'); assert.equal(valid.writes[0].data.customerPhoneInternational, '+886900000000');
   const compatible = bookingTransaction(); await compatible.state.writeBooking(false); assert.equal('customerPhoneInternational' in compatible.writes[0].data, false);
@@ -98,7 +98,7 @@ test('Booking transaction rechecks closure, manual overlap, date and opening-tim
 test('Special slots open one day beyond the opening hours but still respect locks and midnight', async () => {
   const early = { bookingEndTime: '19:30' }, special = { extraTimes: ['20:00'] };
   const open = bookingTransaction(early, special); await open.state.writeBooking(true); assert.equal(open.writes[0].data.preferredTime, '20:00');
-  for (const [manual, locks] of [[{ extraTimes: ['21:00'] }, {}], [{ ...special, blockedTimes: ['20:30'] }, {}], [special, { '2030': { state: 'held' } }]]) {
+  for (const [manual, locks] of [[{ extraTimes: ['21:00'] }, {}], [{ ...special, blockedTimes: ['20:00'] }, {}], [special, { '2030': { state: 'held' } }]]) {
     const refused = bookingTransaction(early, manual, locks); await assert.rejects(refused.state.writeBooking(true), /SLOT_CONFLICT/); assert.equal(refused.writes.length, 0);
   }
   const midnight = bookingTransaction({}, { extraTimes: ['23:00'] }); midnight.state.bookedTime = '23:00'; await assert.rejects(midnight.state.writeBooking(true), /SLOT_CONFLICT/);
@@ -115,9 +115,6 @@ test('Typed special slots off the half hour never double-book with neighbours', 
   await bookingTransaction({}, {}, { 1915: { time: '19:15' }, 2130: { time: '21:30' } }).state.writeBooking(true);
   // 剛好在交易途中出現的鎖：靠當天的特殊時段得知要核對 19:45。
   await assert.rejects(bookingTransaction({}, { extraTimes: ['19:45'] }, { 1945: {} }).state.writeBooking(true), /SLOT_CONFLICT/);
-  const closed = (blocked, start, locks) => slotRules.closedFor(new Set(blocked), start, locks);
-  assert.equal(closed(['19:45'], '19:45', ['19:45', '20:15']), true); assert.equal(closed(['19:45'], '20:00', ['20:00', '20:30']), false);
-  assert.equal(closed(['19:30'], '19:45', ['19:45', '20:15']), false); assert.equal(closed(['19:30', '20:00'], '19:45', ['19:45']), false); assert.equal(closed(['20:30'], '19:45', ['19:45', '20:15']), true); assert.equal(closed(['20:30'], '20:00', ['20:00', '20:30']), true); assert.equal(closed(['19:30'], '20:00', ['20:00']), false);
 });
 
 test('Submission persists the clicked selection even if the UI changes during the transaction', async () => {
