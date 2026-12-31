@@ -1,0 +1,91 @@
+/* 預約行事曆滿版：收起頁首、縮小留白，月和週填滿整個視窗。字級與格子高度由 admin-calendar-fit.js 決定。 */
+body.admin-page .dash:has(>.admin-v2-workspace:not([hidden])>.calendar-fit){padding:12px 14px}
+body.admin-page .dash:has(>.admin-v2-workspace:not([hidden])>.calendar-fit)>:not(.admin-v2-workspace){display:none}
+body.admin-page .admin-v2-workspace:has(>.calendar-fit){margin:0;padding:10px 12px 12px;overflow:visible}
+.calendar-bar{display:flex;align-items:center;gap:8px 14px;margin-bottom:8px}
+body.admin-page .calendar-bar h3{margin:0;font:500 18px/1.4 "Noto Sans TC",sans-serif;letter-spacing:.08em;white-space:nowrap}
+.calendar-bar>strong{font-size:16px;white-space:nowrap}
+.calendar-bar .calendar-toolbar{margin:0;gap:6px;flex-direction:row;align-items:center}
+.calendar-bar .calendar-toolbar button{height:32px;min-width:34px;white-space:nowrap}
+.calendar-bar .calendar-mode{margin-left:auto}
+.calendar-bar .calendar-mode{padding:3px}
+.calendar-bar .calendar-mode button{height:30px;min-height:0;padding:0 14px;line-height:1}
+
+.calendar-fit :is(.admin-week-calendar,.admin-month-calendar){font-size:var(--cal-font,12px);line-height:1.3;letter-spacing:0;overflow:visible;padding:0}
+.calendar-fit :is(.cal-booking,.month-event) :is(b,span,small,button){font-size:inherit;letter-spacing:0}
+.calendar-fit :is(.cal-booking,.month-event) i{font-style:normal}
+
+/* 週：桌機七欄 */
+.calendar-fit .admin-week-calendar{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(auto,1fr);gap:6px}
+.calendar-fit .week-day{min-width:0;min-height:auto;overflow:visible}
+body.admin-page .calendar-fit .week-day{border-radius:12px!important}
+.calendar-fit .week-day>header{padding:5px 9px;border-radius:11px 11px 0 0}
+.calendar-fit .week-day>header small{font-size:12px}
+.calendar-fit .week-day>div{gap:.4em;padding:5px;align-content:start}
+.calendar-fit[data-mode=week] .admin-week-calendar:not(.is-compact,.is-dense) .cal-booking{padding:.35em .5em}
+.calendar-fit[data-mode=week] .cal-booking{gap:0;border-radius:8px;overflow-wrap:anywhere;min-width:0}
+.calendar-fit[data-mode=week] .cal-booking>small{opacity:.8}
+.calendar-fit .cal-booking .cal-status{display:inline-block;white-space:nowrap}
+.calendar-fit .cal-booking .cal-mark{display:inline-block}
+.calendar-fit .cal-service{font-style:normal}
+/* 預約多：時間和姓名併成一行；再多：服務名稱縮成一行（滑鼠移上去看全名），狀態一定留著 */
+.calendar-fit :is(.is-compact,.is-dense) .cal-booking{display:block;padding:1px 5px;line-height:1.25}
+.calendar-fit :is(.is-compact,.is-dense) .week-day>div{gap:3px;padding:3px}
+.calendar-fit :is(.is-compact,.is-dense) .cal-booking>small{display:block}
+.calendar-fit .is-dense .cal-booking>small{display:flex;gap:.3em;white-space:nowrap}
+.calendar-fit .is-dense .cal-reply{display:none}
+.calendar-fit .is-dense .cal-service{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* 月：只畫當月需要的週數，每週等高；預約多的那一週自動變高 */
+.calendar-fit .admin-month-weekdays{min-width:0}
+.calendar-fit .admin-month-weekdays span{padding:0 0 3px;opacity:.7}
+.calendar-fit .admin-month-calendar{min-width:0;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(auto,1fr)}
+.calendar-fit .month-day{min-width:0;min-height:auto;padding:2px 4px 3px}
+.calendar-fit .month-day>header{font-size:12px;line-height:18px}
+.calendar-fit .month-day.today>header{width:auto;min-width:20px;height:18px;padding:0 4px;border-radius:9px}
+.calendar-fit .month-day>div{gap:2px;margin-top:1px;align-content:start;align-items:start}
+.calendar-fit .month-event{padding:1px 4px;border-radius:5px;border-left:3px solid #b08a62;color:inherit;font-family:inherit;font-size:inherit;line-height:1.3;white-space:normal;overflow-wrap:anywhere;letter-spacing:0;min-width:0}
+.calendar-fit .month-event.status-confirmed{border-left-color:#89957b;background:#edf0e8}
+.calendar-fit .month-event.status-pending_payment{border-left-color:#bd8d6c;background:#f2e8df}
+.calendar-fit .month-event.status-completed{opacity:.6}
+/* 整個月都很滿時：一格排兩欄，只留開始時間 */
+.calendar-fit .is-dense .month-day>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 2px}
+.calendar-fit :is(.is-compact,.is-dense) .month-day{padding-bottom:1px}
+.calendar-fit .is-compact .month-day>div{gap:1px}
+.calendar-fit :is(.is-compact,.is-dense) .month-event{padding:0 2px;border-left-width:2px;line-height:1.2}
+.calendar-fit .is-dense .month-event i{display:none}
+
+.calendar-fit .is-overflow{grid-auto-rows:auto!important}
+
+@media(max-width:850px){
+  body.admin-page .dash:has(>.admin-v2-workspace:not([hidden])>.calendar-fit){padding:8px}
+  body.admin-page .admin-v2-workspace:has(>.calendar-fit){padding:8px}
+  .calendar-bar{flex-wrap:wrap;gap:6px 8px}
+  body.admin-page .calendar-bar h3{display:none}
+  .calendar-bar .calendar-toolbar button{padding:0 9px}
+  .calendar-bar .calendar-mode button{padding:0 11px}
+}
+/* 手機寬度放不下七欄文字：週改成一天一列，月格子只留開始時間與姓名（點日期看當天全部） */
+@media(max-width:700px){
+  .calendar-fit .admin-week-calendar{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(auto,1fr);gap:4px}
+  .calendar-fit .week-day{display:grid;grid-template-columns:46px minmax(0,1fr)}
+  .calendar-fit .week-day>header{flex-direction:column;justify-content:center;padding:2px;border-radius:11px 0 0 11px;line-height:1.3}
+  .calendar-fit .week-day>div{padding:3px;gap:2px;align-content:center}
+  .calendar-fit[data-mode=week] .admin-week-calendar .cal-booking{padding:1px 6px}
+  .calendar-fit .admin-week-calendar:not(.is-dense) .cal-booking{display:block}
+  .calendar-fit .admin-week-calendar:not(.is-dense) .cal-booking>small{display:inline}
+  .calendar-fit[data-mode=week] .cal-booking>span{margin:0 .4em}
+  .calendar-fit .is-dense .cal-booking{display:flex}
+  .calendar-fit .is-dense .cal-booking>:not(small){flex:none}
+  .calendar-fit .is-dense .cal-booking>small{display:flex;min-width:0}
+  .calendar-fit .month-day{padding:1px 2px 2px}
+  .calendar-fit .month-event{padding:0 2px;border-left-width:2px;line-height:1.2}
+  .calendar-fit .month-event i{display:none}
+  .calendar-fit .month-event b{display:block}
+  .calendar-bar>strong{font-size:14px;letter-spacing:0}
+  .calendar-bar .calendar-mode{gap:2px}
+  .calendar-bar .calendar-mode button{padding:0 9px}
+  .calendar-fit .is-dense .month-day>div{grid-template-columns:minmax(0,1fr)}
+}
+/* 日：時間區間留在同一行 */
+@media(min-width:651px){.calendar-fit .day-events .cal-booking{grid-template-columns:100px 130px 1fr;min-height:44px}.calendar-fit .day-events .cal-booking>b{white-space:nowrap}}
