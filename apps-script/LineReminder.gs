@@ -1,7 +1,7 @@
 // 預約前一天的 LINE 提醒（2026-12-09 起；2026-12-21 加上按鈕與員工提醒）。
 // 每天固定時間檢查「明天」（台北時間）的「已確認」預約：
 //   顧客：收到附「確認會前往／無法前往」按鈕的提醒，按下後會記在預約上，並通知員工（LineWebhook.gs）。
-//   員工（店家收件人）：收到明天每一筆預約的提醒，長按那則訊息「回覆」就能傳話給該顧客。
+//   員工（店家收件人）：收到明天每一筆預約的提醒。
 // 前一天 10 點以後才確認的預約（例如當天預約）：開始前 1 小時送同樣的按鈕卡片（arno 2026-12-22）。
 // 同一筆預約只會送一次提醒卡片。
 // 第一次使用（或更新後）：在 Apps Script 編輯器手動執行一次 setupLineReminderTrigger()。
@@ -89,14 +89,14 @@ function lineStaffReminderRun_(bookings, date, token, dryRun) {
   for (let i = 0; i < rows.length; i += 5) {
     const chunk = rows.slice(i, i + 5);
     const key = `sent:staff-reminder:${date}:${chunk.map(b => b.id).join(',')}`;
-    if (lineNotifyStore_(key, chunk.map(b => ({ type:'text', text:lineStaffReminderText_(b) })), token, chunk.map(lineRelayFor_))) sent++;
+    if (lineNotifyStore_(key, chunk.map(b => ({ type:'text', text:lineStaffReminderText_(b) })), token)) sent++;
   }
   return sent;
 }
 
 function lineStaffReminderText_(b) {
   const hasLine = Boolean(lineCustomerUserId_(b));
-  return `明天的預約\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n${hasLine ? `顧客已收到提醒，回覆後會再通知你。\n${LINE_RELAY_HINT}` : '這位顧客沒有綁定 LINE，收不到提醒，請直接聯絡。'}`;
+  return `明天的預約\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n${hasLine ? '顧客已收到提醒，按下按鈕後會再通知你。' : '這位顧客沒有綁定 LINE，收不到提醒，請直接聯絡。'}`;
 }
 
 function lineReminderMessage_(b, today) {

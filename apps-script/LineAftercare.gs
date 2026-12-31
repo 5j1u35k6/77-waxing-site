@@ -205,6 +205,6 @@ function lineAftercarePostback_(event, userId, data, token) {
     ? `太好了 ♡ ${lineExfoliationLabel_(booking)}可以開始去角質，之後每週一到兩次，固定在週三和週日。`
     : '收到，先不要去角質，也避免摩擦和刺激性的保養品。請在這裡留言說明狀況，方便的話附上照片，我們會再回覆你。\n\n如果紅腫、疼痛持續或變嚴重，請先看醫師。', token);
   if (!changed || data.r !== 'issue') return;
-  const text = `⚠ 顧客回報除毛後皮膚不舒服\n\n姓名：${booking.customerName || '未命名'}\n手機：${booking.customerPhone || '—'}\n${lineBookingLines_(booking)}\n\n${LINE_RELAY_HINT}`;
-  lineNotifyStore_('', text, token, [lineRelayFor_(booking, userId)]);
+  const text = `⚠ 顧客回報除毛後皮膚不舒服\n\n姓名：${booking.customerName || '未命名'}\n手機：${booking.customerPhone || '—'}\n${lineBookingLines_(booking)}`;
+  lineNotifyStore_('', text, token);
 }

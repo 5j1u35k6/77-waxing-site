@@ -76,8 +76,7 @@ function lineCustomerText_(b, s) {
 
 // 去重：同一筆預約／訂單、同一狀態、同一對象只送一次。
 // text 可以是文字，也可以是 LINE 訊息物件（或陣列，例如 Flex 按鈕訊息）。
-// relays：跟訊息順序對應的「轉傳對象」，員工之後長按該則訊息回覆，就會轉傳給那位顧客（見 LineWebhook.gs）。
-function lineNotice_(dispatchKey, audience, to, text, token, extraMessages, relays) {
+function lineNotice_(dispatchKey, audience, to, text, token, extraMessages) {
   const props = PropertiesService.getScriptProperties();
   const key = dispatchKey ? `${dispatchKey}:recipient:${audience}` : '';
   // 後台多個分頁、狀態事件與 Firestore 監聽可能同時送來同一筆通知；
@@ -105,7 +104,6 @@ function lineNotice_(dispatchKey, audience, to, text, token, extraMessages, rela
     return false;
   }
   if (key) props.setProperty(key, '1');
-  if (relays) lineRememberRelays_(response, relays);
   return true;
 }
 
@@ -176,10 +174,10 @@ function lineAdminUserIds_() {
 }
 
 // skipUserId：不需要通知的那位（例如剛剛自己按按鈕的管理員）。
-function lineNotifyStore_(dispatchKey, text, token, relays, skipUserId) {
+function lineNotifyStore_(dispatchKey, text, token, skipUserId) {
   let sent = false;
   lineStoreUserIds_().filter(to => to !== skipUserId).forEach(to => {
-    if (lineNotice_(dispatchKey, `line-store:${to}`, to, text, token, null, relays)) sent = true;
+    if (lineNotice_(dispatchKey, `line-store:${to}`, to, text, token)) sent = true;
   });
   return sent;
 }
@@ -213,7 +211,7 @@ function lineNotifyShopOrder_(o, s, dispatchKey, actorUserId) {
     // 店家收到附按鈕的卡片，可以直接在 LINE 處理訂單（ShopStoreActions.gs）。
     const title = status === 'pending' ? '77select 新訂單' : `77select 訂單${SHOP_STATUS_TEXT[status]}`;
     const card = lineShopOrderCard_(o, title, result.customer ? '' : '⚠️ 顧客沒有收到 LINE 通知，請自行聯絡。');
-    result.store = lineNotifyStore_(dispatchKey, card, token, null, actorUserId);
+    result.store = lineNotifyStore_(dispatchKey, card, token, actorUserId);
     result.done = (result.store || result.customer) && (!customerUserId || result.customer)
       && lineStoreUserIds_().every(id => id === actorUserId || delivered(`line-store:${id}`));
   } catch (error) {
