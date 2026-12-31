@@ -1,6 +1,6 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2026-12-24-line-aftercare-2';
+const SCRIPT_VERSION = '2026-12-31-birthday-coupon';
 const WEBSITE_URL = 'https://5j1u35k6.github.io/77-waxing-site/';
 const SHOP_URL = 'https://5j1u35k6.github.io/77select/';
 
@@ -30,7 +30,7 @@ function doPost(e) {
       return handleLineWebhook_(payload);
     }
     const recordAction = String(payload.action || '');
-    requestKind = ['record_create','record_submit','record_upload','record_list','record_download','record_scan','record_close'].includes(recordAction) ? recordAction : recordAction.startsWith('identity_') || recordAction === 'line_link_prepare' ? 'identity' : payload.kind === 'shop_order' ? 'shop_notify' : 'booking_notify';
+    requestKind = ['record_create','record_submit','record_upload','record_list','record_download','record_scan','record_close'].includes(recordAction) ? recordAction : recordAction.startsWith('coupon_') ? 'coupon' : recordAction.startsWith('identity_') || recordAction === 'line_link_prepare' ? 'identity' : payload.kind === 'shop_order' ? 'shop_notify' : 'booking_notify';
     if (typeof routeIdentityLinkPost_ === 'function') {
       const identityResponse = routeIdentityLinkPost_(payload);
       if (identityResponse) return identityResponse;
@@ -38,6 +38,10 @@ function doPost(e) {
     if (typeof routeCustomerRecordsPost_ === 'function') {
       const recordResponse = routeCustomerRecordsPost_(payload);
       if (recordResponse) return recordResponse;
+    }
+    if (typeof routeCouponPost_ === 'function') {
+      const couponResponse = routeCouponPost_(payload);
+      if (couponResponse) return couponResponse;
     }
     if (String(payload.kind || '').trim() === 'shop_order') return handleShopOrderPost_(payload);
     return handleBookingPost_(payload);
