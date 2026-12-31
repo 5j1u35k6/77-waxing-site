@@ -17,7 +17,7 @@
   const header=document.querySelector('.header');
   const nav=header?.querySelector('nav');
   if(!header||!nav)return;
-  const B=location.hostname.endsWith('github.io')?'/77-waxing-site':'';
+  const B='';
   const isDesktop=()=>innerWidth>850;
   const topLinks=()=>[...nav.children].filter(el=>el.matches?.('a'));
   const findTop=(suffix)=>topLinks().find(a=>{
@@ -113,7 +113,7 @@
 })();
 
 (()=>{
-  const B=location.hostname.endsWith('github.io')?'/77-waxing-site':'';
+  const B='';
   const legal=document.querySelector('.footer-legal');
   if(!legal||legal.querySelector('[data-privacy-link]'))return;
   const p=document.createElement('p');

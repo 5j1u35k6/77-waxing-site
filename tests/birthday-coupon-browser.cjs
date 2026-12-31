@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
-  const route=decodeURIComponent(new URL(req.url,'http://test').pathname).replace(/^\/77-waxing-site/,'');
+  const route=decodeURIComponent(new URL(req.url,'http://test').pathname);
   const file=path.join(root,route.endsWith('/')?route+'index.html':route);
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return res.writeHead(404).end();
   res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
@@ -34,7 +34,7 @@ const rows={'admins/admin':{},'settings/general':{},
   'memberProfiles/m1':{uid:'m1',displayName:'<b>會員</b>',phone:'0977777777',birthday:'1993-01-25',lineId:'U'+'e'.repeat(32)},
   'customers/coupon_old':{kind:'customer_coupon',customerKey:'0944444444',birthdayMonth:1,coupons:[{item:'不限項目',type:'discount',amount:100}],sentAt:'2026-12-30T02:00:00Z'}};
 (async()=>{
-  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}/77-waxing-site`;
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}`;
   const browser=await chromium.launch({headless:true}),errors=[],calls=[];let fail=false,hold=null;
   try{
     const context=await browser.newContext({viewport:{width:1280,height:1000},deviceScaleFactor:process.env.SHOTS?2:1});

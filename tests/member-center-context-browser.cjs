@@ -33,7 +33,7 @@ const firestoreMock = [
   '};',
 ].join('\n');
 const server=http.createServer((req,res)=>{
-  const url=new URL(req.url,'http://fixture'), route=url.pathname.replace(/^\/77-waxing-site/,'');
+  const url=new URL(req.url,'http://fixture'), route=url.pathname;
   if(route.endsWith('.js') || route.endsWith('.css')){
     res.setHeader('Content-Type',route.endsWith('.js')?'text/javascript':'text/css');
     if(route==='/assets/public-firebase.js') return res.end('window.fixtureAuth={};export const getPublicFirebase=()=>({auth:window.fixtureAuth,db:{}});');
@@ -43,7 +43,7 @@ const server=http.createServer((req,res)=>{
     return res.end(fs.readFileSync(file));
   }
   const shop=url.searchParams.get('nav')!=='waxing';
-  const base=url.pathname.startsWith('/77select')?'<base href="/77-waxing-site/shop/">':'';
+  const base=url.pathname.startsWith('/77select')?'<base href="/shop/">':'';
   res.setHeader('Content-Type','text/html; charset=utf-8');
   res.end('<meta name="viewport" content="width=device-width">'+base+'<style>*,*::before,*::after{box-sizing:border-box}</style>'+
     (shop?'<nav class="shop-nav"><button data-tab="orders">我的訂單</button><button id="cart-open">購物車 10</button></nav><section id="orders-view" hidden>商店訂單</section>':'<header class="header"><nav></nav></header>')+
@@ -60,7 +60,7 @@ const server=http.createServer((req,res)=>{
     await context.route('https://77waxing-line-auth-proxy.max19450.workers.dev/**',route=>route.fulfill({contentType:'application/json',body:'{"ok":true}'}));
     const origin='http://127.0.0.1:'+server.address().port;
     async function visit(route){await page.goto(origin+route);await page.waitForFunction(()=>window.__77_MEMBER__?.profile);}
-    for(const route of ['/77select/','/77select/index.html','/77-waxing-site/shop/','/77-waxing-site/shop/index.html','/']){
+    for(const route of ['/77select/','/77select/index.html','/shop/','/shop/index.html','/']){
       await visit(route);
       await page.locator('[data-member-trigger]').click();
       const center=page.locator('#member-center-wrap');
@@ -84,7 +84,7 @@ const server=http.createServer((req,res)=>{
       await page.locator('[data-member-trigger]').click();
       assert.doesNotMatch(await page.locator('#member-auth-wrap').innerText(),/預約|施作/);
     }
-    await visit('/77-waxing-site/booking/?nav=waxing');
+    await visit('/booking/?nav=waxing');
     await page.locator('[data-member-trigger]').click();
     await page.locator('.member-history-card').waitFor();
     const waxingText=await page.locator('#member-center-wrap').innerText();

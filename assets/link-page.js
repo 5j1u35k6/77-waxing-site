@@ -3,8 +3,8 @@
 import { categoryMarkup } from "./home-prices.js?v=20261224-4";
 import { isDuplicate } from "./home-cards.js?v=20261224-3";
 
-const PAGE_URL = "https://5j1u35k6.github.io/77-waxing-site/link/";
-const SELECT_URL = "https://5j1u35k6.github.io/77select/";
+const PAGE_URL = "https://77studio.win/link/";
+const SELECT_URL = "https://77select.win/";
 const DB_URL = "https://firestore.googleapis.com/v1/projects/waxing-86909/databases/(default)/documents";
 const LINE_URL = "https://line.me/R/ti/p/@517qsogs";
 const $ = (id) => document.getElementById(id);

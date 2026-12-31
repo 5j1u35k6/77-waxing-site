@@ -3,7 +3,7 @@
  const nav=header?.querySelector('nav');
  const hamb=header?.querySelector('.hamb');
  if(!header||!nav||!hamb)return;
- const B=location.hostname.endsWith('github.io')?'/77-waxing-site':'';
+ const B='';
  const SERVICE_ITEMS=[
    ['女性熱蠟','women-waxing','WOMEN HOT WAXING'],
    ['男士熱蠟','men-waxing','MEN HOT WAXING'],
@@ -206,7 +206,7 @@
   const header=document.querySelector('.header');
   const nav=header?.querySelector('nav');
   if(!header||!nav||nav.querySelector('.about-flyout'))return;
-  const B=location.hostname.endsWith('github.io')?'/77-waxing-site':'';
+  const B='';
   const aboutLink=[...nav.children].find(el=>{
     if(!el.matches?.('a'))return false;
     try{return new URL(el.href,location.href).pathname.replace(/\/$/,'').endsWith('/about')}catch{return false}

@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
-  const route=decodeURIComponent(new URL(req.url,'http://test').pathname).replace(/^\/77-waxing-site/,'');
+  const route=decodeURIComponent(new URL(req.url,'http://test').pathname);
   const file=path.join(root,route.endsWith('/')?route+'index.html':route);
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return res.writeHead(404).end();
   res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
@@ -27,7 +27,7 @@ let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['1
   'settings/availability_2027-01-05':{blockedTimes:['10:30','11:00','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','18:00']},'settings/general':{bookingStartTime:'10:00',bookingEndTime:'18:00'},
   'services/catalog-main':{categories:[{key:'women',slug:'women-waxing',name:'女士熱蠟',en:'WOMEN',enabled:true,notes:[],groups:[{id:'g',title:'主部位',kind:'main',items:[item('short','手臂',60),item('long','腿部',150)]}]}]}};
 (async()=>{
-  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}/77-waxing-site`;
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}`;
   const browser=await chromium.launch({headless:true,...(process.env.TEST_BROWSER_PATH?{executablePath:process.env.TEST_BROWSER_PATH}:{})}),errors=[];
   const open=async(url,viewport)=>{
     const context=await browser.newContext({viewport,deviceScaleFactor:process.env.SHOTS?2:1});

@@ -6,7 +6,7 @@ const root=process.env.AUDIT_SOURCE_ROOT||path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'assets/notify-dispatch.js'),'utf8').replace(/^import .*;\n/gm,'');
 const observers=[],callbacks=[],pending=[],timers=[];
 let requests=0;
-const context=vm.createContext({console,location:{pathname:'/77-waxing-site/booking/'},getPublicFirebase:()=>({app:{}}),getAuth:()=>({currentUser:null}),getFirestore:()=>({}),getApps:()=>[],
+const context=vm.createContext({console,location:{pathname:'/booking/'},getPublicFirebase:()=>({app:{}}),getAuth:()=>({currentUser:null}),getFirestore:()=>({}),getApps:()=>[],
   onAuthStateChanged:(_auth,fn)=>callbacks.push(fn),getDoc:()=>new Promise(resolve=>pending.push(resolve)),doc:()=>({}),
   document:{querySelector:()=>null,body:{}},MutationObserver:class{constructor(fn){this.fn=fn;this.disconnected=false;observers.push(this)}observe(){}disconnect(){this.disconnected=true}},
   window:{addEventListener(){}},setTimeout:fn=>timers.push(fn),queueMicrotask,fetch:async()=>{requests++},sessionStorage:{setItem(){},getItem(){return null}}

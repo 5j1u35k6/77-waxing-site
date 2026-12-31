@@ -3,7 +3,7 @@
   const nav=header?.querySelector('nav');
   if(!header||!nav||document.querySelector('.desktop-side-nav'))return;
 
-  const B=location.hostname.endsWith('github.io')?'/77-waxing-site':'';
+  const B='';
   const cleanPath=(value)=>{
     let path='';
     try{path=new URL(value,location.href).pathname}catch{path=String(value||'')}
@@ -40,7 +40,7 @@
           : `<a href="${B}${href}" data-link data-rail-key="${key}" data-rail-target="${B}${href}"><span>${label}</span></a>`).join('')}
       </div>
       <div class="desktop-side-nav__actions" aria-label="快速功能">
-        <a class="rail-action rail-action-shop" href="https://5j1u35k6.github.io/77select/" target="_blank" rel="noopener noreferrer"><span>產品訂購</span></a>
+        <a class="rail-action rail-action-shop" href="https://77select.win/" target="_blank" rel="noopener noreferrer"><span>產品訂購</span></a>
         <a class="rail-action rail-action-book" href="${B}/booking/" target="_blank" rel="noopener"><span>立即預約</span></a>
         <a class="rail-action rail-action-member" href="#member" data-member-trigger="1"><span data-rail-member-label>會員登入</span></a>
       </div>

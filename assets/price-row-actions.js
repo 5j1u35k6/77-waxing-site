@@ -1,5 +1,5 @@
 (()=>{
-  const B='/77-waxing-site';
+  const B='';
   const FALLBACK_SLUGS={women:'women-waxing',men:'men-waxing',skin:'skin-care',bust:'bust-care'};
 
   const itemHash=name=>`#item=${encodeURIComponent(name)}`;

@@ -4,7 +4,7 @@ import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-stor
   const footer=document.querySelector('.site-footer');
   if(!footer||footer.dataset.footerV2==='1')return;
 
-  const B=location.hostname.endsWith('github.io')?'/77-waxing-site':'';
+  const B='';
   const assetBase=new URL('.',import.meta.url);
 
   if(!document.querySelector('link[data-footer-v2-style="1"]')){
@@ -43,7 +43,7 @@ import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-stor
       <div class="footer-v2-directory" aria-label="網站導覽">
         ${linkList('探索 77',[
           ['關於我們',`${B}/about/`],
-          ['首次來店','https://5j1u35k6.github.io/77-waxing-site/about/#first-visit'],
+          ['首次來店','https://77studio.win/about/#first-visit'],
           ['價目',`${B}/menu/`],
           ['空間',`${B}/space/`],
           ['教學',`${B}/courses/`],
@@ -54,7 +54,7 @@ import { loadCatalog, publicCatalog, watchCatalog } from "./service-catalog-stor
         </section>
         ${linkList('預約與購物',[
           ['立即預約',`${B}/booking/`],
-          ['產品訂購','https://5j1u35k6.github.io/77select/','target="_blank" rel="noopener noreferrer"'],
+          ['產品訂購','https://77select.win/','target="_blank" rel="noopener noreferrer"'],
           ['會員中心','#member','data-member-trigger="1"'],
         ])}
         ${linkList('聯絡我們',[
