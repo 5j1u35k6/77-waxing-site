@@ -73,6 +73,11 @@
 - 只有後台已按「完成」的預約才會送。顧客需有 LINE 登入並加好友。
 - 第一次使用：在編輯器選 `setupLineAftercareTrigger` →「執行」一次。想先看今天會送給誰、不真的送出：執行 `testLineAftercare`。
 
+## 5-3. 壽星優惠券（2026-12-31 新增）
+
+- `apps-script/LineCoupon.gs`：後台「顧客資料 → 生日篩選」按「用 LINE 派券」時才會送，沒有自動排程。
+- 每派給一位顧客用掉 1 則官方帳號訊息；本月則數用完時，名單會顯示沒有送出。
+
 ## 6. 重新部署 Apps Script
 
 1. 在 Apps Script 新增檔案 `LineNotify.gs`、`LineReminder.gs`，貼上 repo 裡同名檔案的內容；`Code.gs`、`LineAuth.gs` 也換成最新版本。

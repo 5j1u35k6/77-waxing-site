@@ -3,6 +3,7 @@ import { mergeStoredCustomerRecords, customerRecordKey, renderStoredRecordHistor
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { collection, doc, getDoc, getDocFromServer, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { analyzeCustomers, renderCustomerAnalytics } from './customer-analytics.js?v=20261208-1';
+import { mountBirthdayView } from './admin-birthday.js?v=20261231-birthday';
 import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261209-line';
 
 const pad = (n)=>String(n).padStart(2,"0");
@@ -21,6 +22,7 @@ let calendarDate=new Date();
 let initialized=false;
 let unsubBookings=null;
 let storedCustomerRecords=[];
+let sentCoupons=[],birthdayView=null;
 let privateUnsubscribers=[],sidebarTimer=null,dataGeneration=0,audienceDays=90;
 
 function activeAdminRoot(){return document.querySelector("body.admin-page #admin-preview");}
@@ -85,22 +87,28 @@ function renderCalendar(){
 }
 
 function linkedLineName(booking){const profile=memberProfiles.get(booking.ownerUid)||{};if(profile.lineName)return profile.lineName;if(booking.customerLineName)return booking.customerLineName;if(booking.customerLineId||profile.lineId||profile.lineUserId)return "LINE 已綁定";return "";}
-function customerRowFromBooking(b,key){return {key,name:b.customerName||"未命名",phone:b.customerPhone||"",birthday:b.customerBirthday||"",lineId:linkedLineName(b),count:0,last:"",services:new Set()};}
+function customerRowFromBooking(b,key){return {key,name:b.customerName||"未命名",phone:b.customerPhone||"",birthday:b.customerBirthday||"",lineId:linkedLineName(b),count:0,last:"",services:new Set(),uids:[]};}
 function buildCustomerMap(){
   const map=new Map();
-  bookings.forEach((b)=>{const key=customerKey(b);if(!key)return;const lineId=linkedLineName(b);const current=map.get(key)||customerRowFromBooking(b,key);current.count+=1;if(`${b.preferredDate||""} ${b.preferredTime||""}`>current.last)current.last=`${b.preferredDate||""} ${b.preferredTime||""}`;["name","phone","birthday","lineId"].forEach(field=>{const source={name:b.customerName,phone:b.customerPhone,birthday:b.customerBirthday,lineId}[field];if(source)current[field]=source;});if(b.serviceName)current.services.add(String(b.serviceName).replace(/\u64a5筋/g,'鬆筋'));map.set(key,current);});
+  bookings.forEach((b)=>{const key=customerKey(b);if(!key)return;const lineId=linkedLineName(b);const current=map.get(key)||customerRowFromBooking(b,key);current.count+=1;if(b.ownerUid)current.uids=[...current.uids.filter(uid=>uid!==b.ownerUid),b.ownerUid];if(`${b.preferredDate||""} ${b.preferredTime||""}`>current.last)current.last=`${b.preferredDate||""} ${b.preferredTime||""}`;["name","phone","birthday","lineId"].forEach(field=>{const source={name:b.customerName,phone:b.customerPhone,birthday:b.customerBirthday,lineId}[field];if(source)current[field]=source;});if(b.serviceName)current.services.add(String(b.serviceName).replace(/\u64a5筋/g,'鬆筋'));map.set(key,current);});
   mergeStoredCustomerRecords(map,storedCustomerRecords);
   return map;
 }
 function renderCustomers(){
+  birthdayView=null;
   const w=ensureWorkspace();if(!w)return;setBaseVisibility(false);
   const map=buildCustomerMap();
   const rows=[...map.values()].sort((a,b)=>b.last.localeCompare(a.last));
-  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">CUSTOMERS</span><h3>顧客資料</h3></div><div class="admin-head-actions"><button class="btn dark" type="button" data-paper-import>新增紀錄</button></div></div><p class="muted">可依姓名、手機或 LINE 綁定 尋找顧客；點選姓名可檢視完整預約歷史。</p><label class="customer-search">搜尋顧客<input type="search" data-customer-search placeholder="姓名、手機或 LINE 綁定"></label><div class="customer-table-wrap"><table><thead><tr><th>姓名</th><th>手機號碼</th><th>生日</th><th>LINEID</th><th>預約次數</th><th>最近預約時間</th><th>曾預約服務操作</th></tr></thead><tbody data-customer-rows></tbody></table></div><div class="paper-import-note" data-paper-note hidden>請選擇輸入或上傳方式。</div>`;
+  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">CUSTOMERS</span><h3>顧客資料</h3></div><div class="admin-head-actions"><button class="btn dark" type="button" data-paper-import>新增紀錄</button><button class="btn" type="button" data-birthday-open>生日篩選</button></div></div><p class="muted">可依姓名、手機或 LINE 綁定 尋找顧客；點選姓名可檢視完整預約歷史。</p><label class="customer-search">搜尋顧客<input type="search" data-customer-search placeholder="姓名、手機或 LINE 綁定"></label><div class="customer-table-wrap"><table><thead><tr><th>姓名</th><th>手機號碼</th><th>生日</th><th>LINEID</th><th>預約次數</th><th>最近預約時間</th><th>曾預約服務操作</th></tr></thead><tbody data-customer-rows></tbody></table></div><div class="paper-import-note" data-paper-note hidden>請選擇輸入或上傳方式。</div>`;
   const body=w.querySelector('[data-customer-rows]');const draw=(term='')=>{const q=term.trim().toLowerCase();const visible=rows.filter(r=>!q||[r.name,r.phone,r.lineId].some(v=>String(v||'').toLowerCase().includes(q)));body.innerHTML=visible.map((r,i)=>`<tr><td><button class="admin-customer-link" data-customer-index="${i}">${escapeHtml(r.name)}</button></td><td>${escapeHtml(r.phone||"—")}</td><td>${escapeHtml(rocBirthday(r.birthday))}</td><td>${escapeHtml(r.lineId||"—")}</td><td>${r.count} 次</td><td>${escapeHtml(r.last||"—")}</td><td>${escapeHtml([...r.services].join("、")||"—")}</td></tr>`).join('')||"<tr><td colspan='7' class='muted'>找不到符合的顧客資料。</td></tr>";body.querySelectorAll('[data-customer-index]').forEach(btn=>btn.onclick=()=>customerModal(visible[Number(btn.dataset.customerIndex)]));};draw();w.querySelector('[data-customer-search]').oninput=e=>draw(e.target.value);
   w.querySelector("[data-paper-import]").onclick=()=>{const note=w.querySelector("[data-paper-note]");note.hidden=false;note.scrollIntoView({behavior:"smooth",block:"nearest"});};
+  w.querySelector("[data-birthday-open]").onclick=renderBirthdays;
 }
-
+// 生日篩選與 LINE 派券。資料更新時只重畫名單，不清掉已選的月份、顧客與優惠券。
+function renderBirthdays(){
+  const w=ensureWorkspace();if(!w)return;setBaseVisibility(false);
+  birthdayView=mountBirthdayView(w,{auth,getCustomers:buildCustomerMap,getProfiles:()=>memberProfiles,getCoupons:()=>sentCoupons,getSettings:()=>settings,openCustomer:customerModal,onBack:renderCustomers});
+}
 
 function renderAudience(){const w=ensureWorkspace();if(!w)return;setBaseVisibility(false);renderCustomerAnalytics(w,analyzeCustomers(bookings,storedCustomerRecords,memberProfiles,{days:audienceDays}),days=>{audienceDays=days;renderAudience();});}
 
@@ -166,7 +174,7 @@ function renderView(view){
     history.replaceState(null,"",`${location.pathname}#services`);
     view="services";
   }
-  currentView=view;
+  currentView=view;birthdayView=null;
   if(view==="dashboard"){setBaseVisibility(true);return;}
   if(view==="calendar")return renderCalendar();
   if(view==="customers")return renderCustomers();
@@ -192,18 +200,19 @@ function stopPrivateData(){
   dataGeneration++;
   if(sidebarTimer){clearInterval(sidebarTimer);sidebarTimer=null;}
   privateUnsubscribers.forEach(unsubscribe=>unsubscribe());privateUnsubscribers=[];unsubBookings=null;
-  bookings=[];memberProfiles=new Map();storedCustomerRecords=[];settings={};
+  bookings=[];memberProfiles=new Map();storedCustomerRecords=[];settings={};sentCoupons=[];birthdayView=null;
   clearCustomerNotes();
   document.querySelector('[data-customer-history-modal]')?.remove();
 }
 function startData(generation){
   if(unsubBookings||generation!==dataGeneration)return;
   const active=()=>generation===dataGeneration;
-  const refresh=()=>{if(currentView==="calendar")renderCalendar();if(currentView==="customers")renderCustomers();if(currentView==="audience")renderAudience();};
+  const refresh=()=>{if(currentView==="calendar")renderCalendar();if(currentView==="customers"){if(birthdayView)birthdayView.update();else renderCustomers();}if(currentView==="audience")renderAudience();};
   unsubBookings=onSnapshot(query(collection(db,"bookings"),orderBy("preferredDate","asc")),snap=>{if(!active())return;bookings=snap.docs.map(d=>({id:d.id,...d.data()}));refresh();});
   privateUnsubscribers.push(unsubBookings);
   privateUnsubscribers.push(onSnapshot(collection(db,"memberProfiles"),snap=>{if(!active())return;memberProfiles=new Map(snap.docs.map(d=>[d.id,d.data()]));refresh();}));
   privateUnsubscribers.push(onSnapshot(query(collection(db,"customers"),where("kind","==","waxing_customer_record")),snap=>{if(!active())return;storedCustomerRecords=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.kind==="waxing_customer_record");refresh();},()=>{if(active())console.warn("無法讀取已儲存顧客資料表，請確認管理員權限。");}));
+  privateUnsubscribers.push(onSnapshot(query(collection(db,"customers"),where("kind","==","customer_coupon")),snap=>{if(!active())return;sentCoupons=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.kind==="customer_coupon");birthdayView?.update();},()=>{if(active())console.warn("無法讀取派券紀錄。");}));
   privateUnsubscribers.push(onSnapshot(doc(db,"settings","general"),snap=>{if(active())settings=snap.exists()?snap.data():{};}));
 }
 function init(){

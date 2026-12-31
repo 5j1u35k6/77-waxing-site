@@ -33,6 +33,7 @@ jobs:
           node tests/admin-auth-regression.cjs
           node tests/backend-bug-regression.cjs
           node tests/line-webhook-regression.cjs
+          node tests/line-coupon.cjs
           node tests/notify-auth-regression.cjs
           node tests/customer-insights-notes.cjs
           node --experimental-vm-modules tests/customer-record-store.mjs

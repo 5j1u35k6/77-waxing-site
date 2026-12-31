@@ -1,0 +1,41 @@
+/* 顧客資料 → 生日篩選與 LINE 派券 */
+.birthday-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.birthday-months button{min-height:44px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.birthday-months button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.birthday-months button:disabled{cursor:default;opacity:.6}
+.birthday-table-wrap{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.birthday-table-wrap table{width:100%;min-width:0;border-collapse:collapse}
+.birthday-table-wrap th{background:var(--bg2);text-align:left}
+.birthday-table-wrap :is(th,td){padding:12px;vertical-align:top}
+.birthday-table-wrap tr:last-child td{border-bottom:0!important}
+.birthday-table-wrap small{display:block;margin-top:3px;font-size:12px;color:var(--soft);overflow-wrap:anywhere}
+.birthday-table-wrap input[type=checkbox]{width:20px;height:20px;margin:0}
+.birthday-off{color:var(--soft)}
+.birthday-coupons{margin-top:28px}
+.birthday-coupons h4{margin:0 0 4px;font-size:18px;font-weight:500;letter-spacing:.08em}
+.coupon-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 160px;gap:10px;margin-top:10px}
+.coupon-row :is(select,input){width:100%;min-width:0;min-height:44px;padding:8px 12px;box-sizing:border-box;font-size:16px}
+.coupon-amount{display:flex;align-items:center;gap:8px}
+.coupon-steps{display:flex;gap:10px;margin:12px 0 18px}
+.coupon-steps button{width:44px;height:44px;padding:0;border:1px solid var(--ink);border-radius:50%;background:transparent;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.coupon-steps button:disabled{opacity:.35;cursor:default}
+.coupon-expiry{display:grid;gap:6px;max-width:220px;margin-bottom:18px}
+.coupon-expiry input{min-height:44px;padding:8px 12px;font-size:16px}
+.birthday-coupons .actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:12px}
+.birthday-coupons .actions .btn{flex:none;white-space:nowrap}
+.birthday-coupons .btn:disabled{opacity:.5;cursor:default}
+@media(max-width:760px){
+  .birthday-months{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .birthday-table-wrap thead tr{display:flex;align-items:center}
+  .birthday-table-wrap thead th:not(:first-child){display:none}
+  .birthday-table-wrap thead th:first-child{flex:1;border:0!important}
+  .birthday-table-wrap thead th:first-child::after{content:"全選";margin-left:10px;vertical-align:4px}
+  .birthday-table-wrap tbody tr{display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 8px;padding:14px 12px;border-bottom:1px solid var(--line)}
+  .birthday-table-wrap tbody tr:last-child{border-bottom:0}
+  .birthday-table-wrap tbody td{padding:0;border:0!important;grid-column:2}
+  .birthday-table-wrap tbody td:first-child{grid-column:1;grid-row:1}
+  .birthday-table-wrap tbody td[colspan]{grid-column:1/-1}
+  .birthday-table-wrap tbody td[data-label]::before{content:attr(data-label) "：";color:var(--soft)}
+  .coupon-row{grid-template-columns:96px minmax(0,1fr);padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .coupon-row [data-coupon-item]{grid-column:1/-1}
+}
