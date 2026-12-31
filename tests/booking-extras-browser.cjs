@@ -7,7 +7,7 @@ const catalog=JSON.parse(JSON.stringify(catalogCtx.catalog));
 {const skinAddons=catalog.find(c=>c.key==='skin').groups.find(g=>g.kind==='addon');skinAddons.items.push({...skinAddons.items[0],id:'fixture-xss',name:'<img src=x onerror=alert(1)>',priceLabel:'<b>價格</b>'});}
 let writes=[];
 const server=http.createServer((req,res)=>{
-  const url=new URL(req.url,'http://test');let route=url.pathname.replace(/^\/77-waxing-site/,'');
+  const url=new URL(req.url,'http://test');let route=url.pathname;
   if(route==='/booking/'){
     res.setHeader('Content-Type','text/html');res.end('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/assets/booking.css"><link rel="stylesheet" href="/assets/booking-core.css"><main id="app"><div id="booking" data-firebase-mounted="1"></div></main><script type="module" src="/assets/booking-core.js"></script><script src="/assets/booking-addons.js"></script>');return;
   }

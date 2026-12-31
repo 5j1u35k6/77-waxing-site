@@ -1,6 +1,6 @@
 (()=>{
-  const SITE='https://5j1u35k6.github.io/77-waxing-site';
-  const BASE='/77-waxing-site';
+  const SITE='https://77studio.win';
+  const BASE='';
   const HOME_TITLE='77美學工作室｜基隆熱蠟除毛・清粉刺・肌膚管理｜77waxing';
   const HOME_DESCRIPTION='基隆 77美學工作室，提供女性與男性熱蠟除毛、手工清粉刺、肌膚管理與美胸保養。線上檢視價目與預約服務。';
   const BUSINESS_ID=`${SITE}/#business`;

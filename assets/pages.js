@@ -1,5 +1,5 @@
 (()=>{
-const B='/77-waxing-site';
+const B='';
 const app=document.querySelector('#app');
 if(!app)return;
 if(!document.querySelector('link[rel~="icon"]')){
@@ -22,7 +22,7 @@ hierarchyStyle.textContent='.pagehero h1,.catalog-hero h1{margin-bottom:13px}.pa
 document.head.appendChild(hierarchyStyle);
 
 function use77selectEntry(){
-  document.querySelectorAll('a[href="/77-waxing-site/shop/"]').forEach(link=>link.setAttribute('href','https://5j1u35k6.github.io/77select/'));
+  document.querySelectorAll('a[href="/shop/"]').forEach(link=>link.setAttribute('href','https://77select.win/'));
 }
 new MutationObserver(use77selectEntry).observe(document.documentElement,{childList:true,subtree:true});
 use77selectEntry();

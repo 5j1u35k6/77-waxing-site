@@ -184,9 +184,9 @@ test('Switching members clears the previous prefilled contact and hidden LINE su
 });
 
 test('LINE return preserves the price-table preselected service hash', async () => {
-  const tasks = [], destination = 'https://5j1u35k6.github.io/77-waxing-site/booking/#category=men&item=fixture'; let replaced = '';
+  const tasks = [], destination = 'https://77studio.win/booking/#category=men&item=fixture'; let replaced = '';
   const state = context(part('assets/member-auth-popup-fix.js', 'async function consumeLineCallback()', '\nasync function beginLineLogin()'), {
-    location: { origin: 'https://5j1u35k6.github.io', href: 'https://5j1u35k6.github.io/77-waxing-site/booking/', hash: '#77line_token=fixture&77line_state=valid', reload() {}, replace: value => { replaced = value; } },
+    location: { origin: 'https://77studio.win', href: 'https://77studio.win/booking/', hash: '#77line_token=fixture&77line_state=valid', reload() {}, replace: value => { replaced = value; } },
     getExpectedState: () => 'valid', getPendingTarget: () => destination, clearExpectedState() {}, clearPendingTarget() {}, cleanAuthFragment() {}, rememberDebug() {}, decodeCustomClaims: () => ({}), auth: {}, db: {}, browserLocalPersistence: {},
     setPersistence: async () => {}, signInWithCustomToken: async () => ({ user: { uid: 'fixture-member', isAnonymous: false, getIdToken: async () => 'fixture' } }), setStatus() {}, doc: () => ({}), setDoc: async () => {}, serverTimestamp: () => 1,
     window: { dispatchEvent() {} }, CustomEvent: class {}, setTimeout: callback => tasks.push(callback), showLoginError() {},
@@ -226,7 +226,7 @@ test('Catalog failure view is stable under DOM observation and its retry starts 
   let writes = 0, retried = 0; const retry = { addEventListener: (_name, callback) => { retry.click = callback; } };
   const root = { dataset: {}, querySelector: selector => selector === '[data-catalog-message]' ? writes ? {} : null : retry, set innerHTML(value) { writes++; } };
   const state = context(part('assets/catalog-dynamic.js', 'function renderCatalogMessage(', '\nfunction catalogFailed('), {
-    app: () => root, normalizedPath: () => '/menu/', B: '/77-waxing-site', catalogError: true,
+    app: () => root, normalizedPath: () => '/menu/', B: '', catalogError: true,
     serviceSwitcher: () => '', renderLoading() {}, start: async () => { retried++; }, catalogFailed() {},
   });
   state.renderCatalogMessage('error'); state.renderCatalogMessage('error'); assert.equal(writes, 1);

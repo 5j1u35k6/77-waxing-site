@@ -101,7 +101,7 @@ test('deposit request sends the amount QR code as a LINE image',()=>{
   c.handleBookingPost_({bookingId:'b2',idToken:'test'});
   const msgs=pushes[0].messages;
   assert.equal(msgs[1].type,'image');
-  assert.equal(msgs[1].originalContentUrl,'https://5j1u35k6.github.io/77-waxing-site/deposit/qr/1500.png');
+  assert.equal(msgs[1].originalContentUrl,'https://77studio.win/deposit/qr/1500.png');
   assert.ok(fs.existsSync(path.join(root,'deposit/qr/1500.png')));
   assert.equal(c.depositQrImageUrl_(1234),'');
   assert.ok(fs.existsSync(path.join(root,'deposit/qr/1000.png')));
@@ -161,6 +161,6 @@ test('shop orders: new order to store and customer, shipped/completed to custome
   c.lineNotifyShopOrder_(order,{},'shop:o1:pending'); assert.deepEqual(pushes.map(p=>p.to).sort(),[STORE,CUSTOMER].sort());
   pushes.length=0; for(const status of ['shipped','completed']) c.lineNotifyShopOrder_({...order,status},{},`shop:o1:${status}`);
   assert.deepEqual(pushes.map(p=>p.to),[CUSTOMER,CUSTOMER]);
-  assert.match(pushes[1].text,/https:\/\/5j1u35k6.github.io\/77select\//);
+  assert.match(pushes[1].text,/https:\/\/77select\.win\//);
 });
 if(failures) process.exitCode=1;

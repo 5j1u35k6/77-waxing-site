@@ -1,12 +1,12 @@
 // 後台只用 LINE 登入（2026-12-09 起）。
-// 與前台會員登入共用同一個 LINE Login channel 與回呼頁（77waxing 網站的 line-auth 頁），
+// 與前台會員登入共用同一個 LINE Login channel 與回呼頁（各網站自己的 /line-auth/ 頁），
 // 登入完成後回到後台網址並帶上 #77line_token，再用 signInWithCustomToken 登入後台的 Firebase Auth。
 // 是否有後台權限仍由 Firestore 的 admins/{uid} 決定。
 import { browserLocalPersistence, setPersistence, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 
 const LINE_AUTH_PROXY_URL = "https://77waxing-line-auth-proxy.max19450.workers.dev/";
 const LINE_CHANNEL_ID = "2011606795";
-const LINE_CALLBACK_URL = "https://5j1u35k6.github.io/77-waxing-site/line-auth/";
+const LINE_CALLBACK_URL = `${location.origin}/line-auth/`;
 const LINE_AUTHORIZE_URL = "https://access.line.me/oauth2/v2.1/authorize";
 const PENDING_TARGET = ["77waxing_member_pending_target", "77waxing_member_pending_target_persist", "77waxing_member_pending_target_cookie"];
 const LINE_STATE = ["77waxing_line_oauth_state", "77waxing_line_oauth_state_persist", "77waxing_line_oauth_state_cookie"];
@@ -22,7 +22,7 @@ function writeValue([sessionKey, localKey, cookieName], value) {
   const text = String(value || "");
   try { sessionStorage.setItem(sessionKey, text); } catch {}
   try { localStorage.setItem(localKey, JSON.stringify({ value: text, at: Date.now() })); } catch {}
-  try { document.cookie = `${cookieName}=${encodeURIComponent(text)}; Max-Age=900; Path=/77-waxing-site/; Secure; SameSite=Lax`; } catch {}
+  try { document.cookie = `${cookieName}=${encodeURIComponent(text)}; Max-Age=900; Path=/; Secure; SameSite=Lax`; } catch {}
 }
 function readValue([sessionKey, localKey, cookieName]) {
   try { const value = String(sessionStorage.getItem(sessionKey) || "").trim(); if (value) return value; } catch {}
@@ -35,7 +35,7 @@ function readValue([sessionKey, localKey, cookieName]) {
 function clearValue([sessionKey, localKey, cookieName]) {
   try { sessionStorage.removeItem(sessionKey); } catch {}
   try { localStorage.removeItem(localKey); } catch {}
-  try { document.cookie = `${cookieName}=; Max-Age=0; Path=/77-waxing-site/; Secure; SameSite=Lax`; } catch {}
+  try { document.cookie = `${cookieName}=; Max-Age=0; Path=/; Secure; SameSite=Lax`; } catch {}
 }
 function randomUrlSafe(bytes = 32) {
   const data = new Uint8Array(bytes);

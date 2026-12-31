@@ -1,6 +1,7 @@
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbx6iC26KXbHWYte5XhLGNRMmG16Yydx2vPHDxYpmp4rmWn3plk__6Qwwr7Y09hLptTW/exec';
-const ALLOWED_ORIGIN = 'https://5j1u35k6.github.io';
-const ALLOWED_TARGET_PREFIX = 'https://5j1u35k6.github.io/77-waxing-site/';
+// 舊的 github.io 保留給切換期間的登入。
+const ALLOWED_ORIGINS = ['https://77studio.win', 'https://77select.win', 'https://5j1u35k6.github.io'];
+const ALLOWED_TARGET_PREFIXES = ['https://77studio.win/', 'https://77select.win/', 'https://5j1u35k6.github.io/77-waxing-site/', 'https://5j1u35k6.github.io/77select/'];
 const LINE_JSONP_CALLBACK = '__77LineExchange';
 const POST_ACTIONS = new Set([
   'identity_status',
@@ -21,7 +22,7 @@ export default {
       }
 
       const origin = request.headers.get('Origin') || '';
-      if (origin && origin !== ALLOWED_ORIGIN) {
+      if (origin && !ALLOWED_ORIGINS.includes(origin)) {
         return json_({ ok: false, error: 'origin_not_allowed' }, 403, request);
       }
 
@@ -157,12 +158,12 @@ function validToken_(value) {
 
 function sanitizeTarget_(value) {
   const target = String(value || '').trim();
-  return target.startsWith(ALLOWED_TARGET_PREFIX) ? target : ALLOWED_TARGET_PREFIX;
+  return ALLOWED_TARGET_PREFIXES.some((prefix) => target.startsWith(prefix)) ? target : ALLOWED_TARGET_PREFIXES[0];
 }
 
 function corsHeaders_(request) {
   const origin = request.headers.get('Origin') || '';
-  const allowOrigin = origin === ALLOWED_ORIGIN ? origin : ALLOWED_ORIGIN;
+  const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',

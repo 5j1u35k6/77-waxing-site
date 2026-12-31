@@ -1,10 +1,18 @@
-const LINE_AUTH_VERSION = '2026-09-15-line-custom-v3-link';
+const LINE_AUTH_VERSION = '2026-12-31-custom-domain';
 const LINE_AUTHORIZE_URL = 'https://access.line.me/oauth2/v2.1/authorize';
 const LINE_TOKEN_URL = 'https://api.line.me/oauth2/v2.1/token';
 const LINE_VERIFY_URL = 'https://api.line.me/oauth2/v2.1/verify';
 const FIREBASE_CUSTOM_TOKEN_AUD = 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit';
 const LINE_STATE_TTL_SECONDS = 600;
-const LINE_ALLOWED_TARGET_PREFIX = 'https://5j1u35k6.github.io/77-waxing-site/';
+const LINE_ALLOWED_TARGET_PREFIX = 'https://77studio.win/';
+// 返回頁 → LINE 回呼網址（要和 LINE Developers 註冊的一致）。換 token 時的 redirect_uri 必須等於登入時用的那個。
+// 舊的 github.io 保留給切換期間的登入。
+const LINE_CALLBACK_BY_PREFIX = {
+  'https://77studio.win/': 'https://77studio.win/line-auth/',
+  'https://77select.win/': 'https://77select.win/line-auth/',
+  'https://5j1u35k6.github.io/77-waxing-site/': 'https://5j1u35k6.github.io/77-waxing-site/line-auth/',
+  'https://5j1u35k6.github.io/77select/': 'https://5j1u35k6.github.io/77-waxing-site/line-auth/',
+};
 const LINE_JSONP_CALLBACK = '__77LineExchange';
 
 function routeLineAuthGet_(e) {
@@ -110,7 +118,7 @@ function exchangeLineCode_(state, code) {
       payload:{
         grant_type:'authorization_code',
         code,
-        redirect_uri:config.callbackUrl,
+        redirect_uri:lineCallbackForTarget_(target) || config.callbackUrl,
         client_id:config.channelId,
         client_secret:config.channelSecret,
       },
@@ -210,8 +218,13 @@ function firebaseCustomToken_(uid, claims) {
 
 function sanitizeLineTarget_(value) {
   const target = String(value || '').trim();
-  if (target.indexOf(LINE_ALLOWED_TARGET_PREFIX) === 0) return target;
+  if (lineCallbackForTarget_(target)) return target;
   return LINE_ALLOWED_TARGET_PREFIX;
+}
+
+function lineCallbackForTarget_(target) {
+  const prefix = Object.keys(LINE_CALLBACK_BY_PREFIX).find(item => String(target || '').indexOf(item) === 0);
+  return prefix ? LINE_CALLBACK_BY_PREFIX[prefix] : '';
 }
 
 function appendFragmentParams_(target, params) {

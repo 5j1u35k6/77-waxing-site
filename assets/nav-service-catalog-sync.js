@@ -1,5 +1,5 @@
 (()=>{
-  const B='/77-waxing-site';
+  const B='';
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const apply=catalog=>{
     if(!Array.isArray(catalog)||!catalog.length)return;

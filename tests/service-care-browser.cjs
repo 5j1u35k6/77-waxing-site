@@ -26,7 +26,7 @@ async function assertFrozenHeading(page) {
 }
 let writes=[];
 const server=http.createServer((req,res)=>{
-  const url=new URL(req.url,'http://test');let route=url.pathname.replace(/^\/77-waxing-site/,'');
+  const url=new URL(req.url,'http://test');let route=url.pathname;
   if(route==='/booking/'){
     res.setHeader('Content-Type','text/html');res.end('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/assets/booking.css"><link rel="stylesheet" href="/assets/booking-core.css"><main id="app"><div id="booking" data-firebase-mounted="1"></div></main><script type="module" src="/assets/booking-core.js"></script><script src="/assets/booking-addons.js"></script>');return;
   }
@@ -56,7 +56,7 @@ const server=http.createServer((req,res)=>{
     for(const [name,value] of [['name','功能測試'],['phone','0900000000'],['birthday','2001-07-28']])await page.locator(`[name="${name}"]`).fill(value);
     await page.locator('[name="gender"]').selectOption('male');await page.locator('[name="ok"]').check();await page.locator('[data-step="3"] [data-next]').click();assert.match(await page.locator('[data-care-confirmation]').textContent(),/0.5 公分/);await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();assert.match(await page.locator('.success .care-reminder').textContent(),/0.5 公分/);assert.equal(await page.evaluate(()=>window.testWrites.filter(row=>row.ref.collection==='bookings').length),1);
     await page.goto('about:blank');await page.goto(origin+'/booking/#category=bust&item='+encodeURIComponent('基礎美胸'));await page.locator('dialog[open]').waitFor();assert.match(await page.locator('dialog').innerText(),/隆乳/);assert.doesNotMatch(await page.locator('dialog').innerText(),/0.5 公分/);assert.match(await page.locator('[data-booking-prefill-note]').textContent(),/基礎美胸/);await page.locator('.care-close').click();await page.locator('[data-booking-category="men"]').click();assert.equal(await page.locator('[data-booking-care] .care-reminder').count(),1,'switching category keeps earlier picks');await page.locator('[data-booking-item="men-private"]').click();assert.match(await page.locator('dialog').innerText(),/熱蠟除毛/);
-    await page.goto(origin+'/77-waxing-site/services/skin-care/');await page.locator('[data-service-item-id="skin-massage-basic"] .service-care-trigger').click();assert.equal(await page.locator('dialog .care-guide').count(),2);assert.match(await page.locator('dialog').innerText(),/請勿空腹或過飽/);
+    await page.goto(origin+'/services/skin-care/');await page.locator('[data-service-item-id="skin-massage-basic"] .service-care-trigger').click();assert.equal(await page.locator('dialog .care-guide').count(),2);assert.match(await page.locator('dialog').innerText(),/請勿空腹或過飽/);
     await assertFrozenHeading(page);
     for(const width of [1440,390]){await page.setViewportSize({width,height:900});assert.equal(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);assert.ok((await page.locator('dialog').boundingBox()).width<=width);}
     await page.setViewportSize({width:1200,height:1000});await page.screenshot({path:path.join(root,'artifacts/service-care-preview.png')});await page.keyboard.press('Escape');assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('[data-service-item-id="skin-massage-basic"] .service-care-trigger').evaluate(el=>el===document.activeElement),true);

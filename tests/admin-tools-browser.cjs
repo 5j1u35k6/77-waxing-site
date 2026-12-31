@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
-  const route=decodeURIComponent(new URL(req.url,'http://test').pathname).replace(/^\/77-waxing-site/,'');
+  const route=decodeURIComponent(new URL(req.url,'http://test').pathname);
   const file=path.join(root,route.endsWith('/')?route+'index.html':route);
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return res.writeHead(404).end();
   res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
@@ -40,7 +40,7 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
     await context.route(url=>url.protocol==='https:',route=>{const url=route.request().url();if(!url.includes('gstatic.com/firebasejs'))return process.env.SHOTS&&/fonts\.(googleapis|gstatic)/.test(url)?route.continue():route.abort();route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:url.includes('-app')?appStub:url.includes('-auth')?authStub:storeStub});});
     const page=await context.newPage();page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
     const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')})};
-    await page.goto(`http://127.0.0.1:${server.address().port}/77-waxing-site/admin/`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/admin/`);
     // 左側選單：沒在用時收合，移上去才展開；展開時內容不能跳動。
     const bar=page.locator('.sidebar'),barWidth=()=>bar.evaluate(el=>Math.round(el.getBoundingClientRect().width)),dashLeft=()=>page.locator('.dash').evaluate(el=>el.getBoundingClientRect().left);
     await bar.waitFor();await page.mouse.move(700,400);await page.waitForTimeout(1200);
@@ -132,7 +132,7 @@ add('edit','2099-01-01','14:00',3,{customerName:'測試顧客',status:'confirmed
       await homeContext.addInitScript(data=>{window.mockRows=data;sessionStorage.setItem('77waxing-intro-seen','1')},live);
       await homeContext.route(url=>url.protocol==='https:',route=>{const url=route.request().url();if(fail||!url.includes('gstatic.com/firebasejs'))return process.env.SHOTS&&/fonts\.(googleapis|gstatic)/.test(url)?route.continue():route.abort();route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:url.includes('-app')?appStub:url.includes('-auth')?authStub:storeStub});});
       const home=await homeContext.newPage();home.setDefaultTimeout(8000);home.on('pageerror',e=>errors.push('home: '+e.message));
-      await home.goto(`http://127.0.0.1:${server.address().port}/77-waxing-site/`,{waitUntil:'domcontentloaded'});
+      await home.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'domcontentloaded'});
       const openPrice=async key=>{await home.locator(`[data-price="${key}"]`).evaluate(a=>{a.closest('details').open=true;a.click()});};
       await home.locator('#services').scrollIntoViewIfNeeded();
       await openPrice('women');const body=home.locator('#pmBody');

@@ -1,75 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/</loc>
+    <loc>https://77studio.win/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/about/</loc>
+    <loc>https://77studio.win/about/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/services/</loc>
+    <loc>https://77studio.win/services/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/services/women-waxing/</loc>
+    <loc>https://77studio.win/services/women-waxing/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/services/men-waxing/</loc>
+    <loc>https://77studio.win/services/men-waxing/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/services/skin-care/</loc>
+    <loc>https://77studio.win/services/skin-care/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/services/bust-care/</loc>
+    <loc>https://77studio.win/services/bust-care/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/menu/</loc>
+    <loc>https://77studio.win/menu/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/space/</loc>
+    <loc>https://77studio.win/space/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/courses/</loc>
+    <loc>https://77studio.win/courses/</loc>
     <lastmod>2026-09-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://5j1u35k6.github.io/77-waxing-site/course/</loc>
+    <loc>https://77studio.win/course/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://5j1u35k6.github.io/77select/</loc>
-    <lastmod>2026-09-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
   </url>
 </urlset>

@@ -115,8 +115,8 @@ jobs:
                   clean=ref.split('?',1)[0]
                   if '/assets/' not in clean:
                       continue
-                  if clean.startswith('/77-waxing-site/'):
-                      target=Path(clean[len('/77-waxing-site/'):])
+                  if clean.startswith('/'):
+                      target=Path(clean[len('/'):])
                   elif clean.startswith('../assets/'):
                       target=Path('assets')/clean[len('../assets/'):]
                   else:
@@ -130,7 +130,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in shop/index.html shop/admin.html shop/policies.html; do grep -q 'https://5j1u35k6.github.io/77select/' "$f"; done
+          for f in shop/index.html shop/admin.html shop/policies.html; do grep -q 'https://77select.win/' "$f"; done
           test "$(find shop -type f | wc -l)" -eq 3
       - name: Reject retired runtime references
         shell: bash

@@ -1,5 +1,5 @@
 (()=>{
-  const B=location.hostname.endsWith('github.io')?'/77-waxing-site':'';
+  const B='';
   const KEY='77waxing-brand-intro-v7-seen';
   const path=location.pathname.startsWith(B)?location.pathname.slice(B.length):location.pathname;
   if(path!=='/'&&path!=='')return;

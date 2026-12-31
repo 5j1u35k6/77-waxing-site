@@ -50,13 +50,8 @@ const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "'": "&#39;",
 }[char]));
 
-function repoBase() {
-  return location.hostname.endsWith("github.io") ? "/77-waxing-site" : "";
-}
-
 function pagePath() {
-  const base = repoBase();
-  return base && location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname;
+  return location.pathname;
 }
 
 function isBookingPage() {
@@ -85,7 +80,7 @@ function ensureStylesheet() {
   if (document.querySelector('link[data-member-auth-style="1"]')) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = `${repoBase()}/assets/member-auth.css?v=${VERSION}`;
+  link.href = `/assets/member-auth.css?v=${VERSION}`;
   link.dataset.memberAuthStyle = "1";
   document.head.appendChild(link);
 }

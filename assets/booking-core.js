@@ -10,8 +10,7 @@ import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261222-late";
 import { PREGNANCY_MAX_WEEKS, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, bookingHealthNote, inPeriodRisk, isFemalePrivateItem, shiftDate, PERIOD_RISK_DAYS, validPregnancyWeeks } from "./booking-extras.js?v=20261222-1";
 import { showPeriodGuide, showPeriodWarning } from "./period-care-ui.js?v=20261222-1";
 
-const REPO_BASE = "/77-waxing-site";
-const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
+const B = "";
 const TIMES = [];
 for (let minutes = 480; minutes <= 1200; minutes += 30) TIMES.push(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
 
@@ -251,7 +250,7 @@ function bookingMarkup(catalog) {
 }
 
 function currentBookingRoot() {
-  const path = location.pathname.startsWith(REPO_BASE) ? location.pathname.slice(REPO_BASE.length) : location.pathname;
+  const path = location.pathname;
   if (!(path === "/booking" || path === "/booking/")) return null;
   return document.querySelector("#booking");
 }

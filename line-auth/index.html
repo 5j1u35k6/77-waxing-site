@@ -28,9 +28,8 @@
       const LINE_STATE_LOCAL_KEY='77waxing_line_oauth_state_persist';
       const LINE_STATE_COOKIE='77waxing_line_oauth_state_cookie';
       const OAUTH_STORAGE_TTL_MS=15*60*1000;
-      const HOME='https://5j1u35k6.github.io/77-waxing-site/';
-      // 77select 商店與 77waxing 共用同一個 LINE 登入；兩個網站都可以作為登入後返回的頁面。
-      const ALLOWED_PREFIXES=[HOME,'https://5j1u35k6.github.io/77select/'];
+      // 兩個網站各有一份相同的回呼頁，只回到自己網域的頁面。
+      const HOME=`${location.origin}/`;
       const status=document.getElementById('status');
       const params=new URLSearchParams(location.search);
       const state=String(params.get('state')||'').trim();
@@ -62,7 +61,7 @@
 
       function safeTarget(value){
         const text=String(value||'');
-        return ALLOWED_PREFIXES.some(prefix=>text.startsWith(prefix))?text:HOME;
+        return text.startsWith(HOME)?text:HOME;
       }
       function finish(fragment,destination=target){
         const base=safeTarget(destination).split('#')[0];
@@ -82,7 +81,7 @@
           finish(`77line_error=${encodeURIComponent(errorCode)}&77line_state=${encodeURIComponent(state)}`);
           return;
         }
-        // 伺服器只認得 77waxing 網址，會把 77select 的返回頁改成首頁，因此以本機保存的返回頁為優先。
+        // 以本機保存的返回頁為優先，沒有時才用伺服器記住的。
         const localTarget=safeTarget(target);
         const destination=localTarget!==HOME||!result.target?localTarget:safeTarget(result.target);
         finish(`77line_token=${encodeURIComponent(result.customToken)}&77line_state=${encodeURIComponent(state)}`,destination);

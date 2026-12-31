@@ -3,7 +3,7 @@ const root=path.resolve(__dirname,'..'),files=[];
 function walk(dir){for(const item of fs.readdirSync(dir,{withFileTypes:true})){if(['.git','artifacts','node_modules','tests'].includes(item.name))continue;const file=path.join(dir,item.name);if(item.isDirectory())walk(file);else files.push(file);}}walk(root);
 const routes=new Set([...fs.readFileSync(path.join(root,'assets/pages.js'),'utf8').matchAll(/path\s*===\s*['"]([^'"]+)['"]/g)].map(match=>match[1]));
 const missing=[],syntax=[];let css=0,html=0,js=0;
-const resolve=(file,ref)=>{const clean=ref.split(/[?#]/)[0];if(!clean||/^(?:[a-z]+:|\/\/)/i.test(clean)||clean.startsWith('${'))return null;if(clean.startsWith('/77-waxing-site/'))return path.join(root,clean.slice('/77-waxing-site/'.length));if(clean.startsWith('/'))return path.join(root,clean.slice(1));return path.resolve(path.dirname(file),clean);};
+const resolve=(file,ref)=>{const clean=ref.split(/[?#]/)[0];if(!clean||/^(?:[a-z]+:|\/\/)/i.test(clean)||clean.startsWith('${'))return null;if(clean.startsWith('/'))return path.join(root,clean.slice(1));return path.resolve(path.dirname(file),clean);};
 for(const file of files){const ext=path.extname(file),source=fs.readFileSync(file,'utf8');
  if(['.js','.gs'].includes(ext)){js++;const result=spawnSync(process.execPath,['--input-type=module','--check'],{input:source,encoding:'utf8'});if(result.status)syntax.push(path.relative(root,file)+': '+result.stderr);}
  if(ext==='.js')for(const match of source.matchAll(/(?:from\s*|import\s*\()(["'])([^"']+)\1/g)){const target=/\.m?js(?:\?|$)/.test(match[2])?resolve(file,match[2]):null;if(target&&!fs.existsSync(target))missing.push(path.relative(root,file)+': '+match[2]);}

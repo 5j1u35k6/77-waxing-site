@@ -17,7 +17,8 @@
 
 - 網站、77select 與兩邊後台都只用 LINE 登入；Google、WhatsApp、Email/Password 登入與所有 Email 欄位、寄信程式都已刪除，不得再加回。
 - 後台 LINE 登入：`assets/admin-line-login.js`，用同一個 LINE Login channel 與 `line-auth/` 回呼頁，回到後台網址後以 `signInWithCustomToken` 登入 `[DEFAULT]` Auth；權限看 `admins/{uid}`，沒有權限時畫面顯示 UID 供店主在 Firebase Console 新增。
-- `line-auth/` 回呼頁允許回到 `77-waxing-site/` 或 `77select/`，以本機保存的返回頁為優先（伺服器端只認得 77waxing 網址）。
+- 網域（2026-12-31）：77waxing 是 `https://77studio.win/`，77select 是 `https://77select.win/`，都由 GitHub Pages 提供（各 repo 的 `CNAME`）。每頁網址直接接在網域後面（`/link/`、`/booking/`），站內路徑一律從 `/` 開始。舊的 `5j1u35k6.github.io/...` 由 GitHub 自動轉到新網址，不要在 LINE 後台刪掉舊的回呼網址。
+- 兩個網站不同網域，會員登入各自保存。`line-auth/` 回呼頁兩個 repo 各一份（內容相同），只回到自己網域；允許的網址在 `cloudflare/line-auth-proxy.js` 與 `apps-script/LineAuth.gs`（`LINE_CALLBACK_BY_PREFIX`），LINE Developers 的 Callback URL 也要有。
 - LINE 推播：`apps-script/LineNotify.gs`（指令碼屬性 `LINE_CHANNEL_ACCESS_TOKEN`、`LINE_STORE_USER_ID`）；網站以 `assets/notify-dispatch.js` 觸發，網址存在 `settings/general.appsScriptUrl`（77select 為 `shopSettings/public.appsScriptUrl`）。LINE 登入網址帶 `bot_prompt=aggressive`。
 - 預約通知對象（店家 2026-12-09 確認）：只有「送出預約」店家與顧客都收到；「待付定金」「預約已確認」「前一天提醒」只通知顧客。前一天提醒在 `apps-script/LineReminder.gs`（每天台北 10 點，需執行一次 `setupLineReminderTrigger()`）。
 - 施作後提醒（店家 2026-12-24）：後台標「完成」後，熱蠟隔天問皮膚狀況並寫明去角質日期（週六日一施作→週三，週二到五→週日），當天再提醒一次。`apps-script/LineAftercare.gs`（每天台北 11 點，需執行一次 `setupLineAftercareTrigger()`）。滿 4 週提醒熱蠟回除（4–6 週）與臉部保養，已有之後同類預約的不送。
@@ -91,7 +92,7 @@
 ## 首頁（單頁式，2026-12-08 起）
 
 - 首頁 `index.html` 整頁直接採用店家的 artifact「77waxing 沉浸式預覽」（claude.ai/artifact/QdUHR8LAFQBeU9C2qkweWc）原始 HTML／CSS／JS，版面、文案、服務介紹與 77 小幫手內容都以該稿為準；之後店家更新 artifact 時，以新版整頁替換，但價目要保留讀後台資料的做法（`assets/home-prices.js`，稿中的 `const P` 不要放回來）。
-- 圖片放在 `assets/home/`（與 artifact 同檔名），HTML／CSS 內以 `/77-waxing-site/assets/home/` 絕對路徑引用。
+- 圖片放在 `assets/home/`（與 artifact 同檔名），HTML／CSS 內以 `/assets/home/` 絕對路徑引用。
 - 稿中兩個預留位置已接上：「客人怎麼說」`#google-reviews` 使用店家專屬 Featurable Google 評論元件（`assets/home-reviews.js`，掛載點 `[data-home-recommend-slot]`）；「服務 Q&A」`#ig-videos` 使用 16 支 @77waxing Instagram Reel（`assets/home-qa-videos.js`，可左右滑動，點播放鈕才可操作該支影片）。
 - 2026-12-09 店家指示：首頁所有「LINE 預約」改成「預約」（連到網站預約頁 `/booking/`），另加「LINE 聯絡」按鈕（官方帳號 `https://line.me/R/ti/p/@517qsogs`）；頁首、選單、主視覺、「準備好了嗎？」區都有兩個按鈕（手機頁首只放「預約」，LINE 聯絡在選單裡）。之後店家更新 artifact 整頁替換時要保留這個改動。
 - 與稿不同之處只有：正式網站標題、favicon、Google 網站驗證、舊網址轉址腳本、上述兩個掛載點及其樣式。
@@ -155,6 +156,6 @@
 
 ## 77select 商店（已獨立）
 
-- 77select 商店前台、商店後台、肌膚小測驗與前台產生工具都已搬到 `5j1u35k6/77select` repo（網址 `https://5j1u35k6.github.io/77select/`），規則寫在那邊的 `PROJECT_STATE.md`。本 repo 的 `shop/` 只剩三個轉址頁（首頁、後台、隱私說明）。
+- 77select 商店前台、商店後台、肌膚小測驗與前台產生工具都已搬到 `5j1u35k6/77select` repo（網址 `https://77select.win/`），規則寫在那邊的 `PROJECT_STATE.md`。本 repo 的 `shop/` 只剩三個轉址頁（首頁、後台、隱私說明）。
 - 兩個平台仍共用的後端（改動時兩邊都要考慮）：Firebase 專案 `waxing-86909`（`firebase/firestore.rules` 的 `shop*` 規則、`admins` 名單、會員帳號）、Apps Script 訂單通知信（`handleShopOrderPost_`）、LINE 登入回呼頁 `line-auth/` 與 Cloudflare `line-auth-proxy`。
 - 77waxing 的「產品訂購」連結直接連到 77select 網址。

@@ -22,7 +22,7 @@ const LINE_DEBUG_KEY = "77waxing_line_auth_debug";
 const LINK_RETURN_KEY = "77waxing_account_link_return";
 const LINE_AUTH_PROXY_URL = "https://77waxing-line-auth-proxy.max19450.workers.dev/";
 const LINE_CHANNEL_ID = "2011606795";
-const LINE_CALLBACK_URL = "https://5j1u35k6.github.io/77-waxing-site/line-auth/";
+const LINE_CALLBACK_URL = `${location.origin}/line-auth/`;
 const LINE_AUTHORIZE_URL = "https://access.line.me/oauth2/v2.1/authorize";
 const OAUTH_STORAGE_TTL_MS = 15 * 60 * 1000;
 const VERSION = "20261209-line-only";
@@ -64,7 +64,7 @@ function writeOAuthValue(sessionKey, localKey, cookieName, value) {
   try { sessionStorage.setItem(sessionKey, text); } catch {}
   try { localStorage.setItem(localKey, JSON.stringify({ value: text, at: Date.now() })); } catch {}
   try {
-    document.cookie = `${cookieName}=${encodeURIComponent(text)}; Max-Age=900; Path=/77-waxing-site/; Secure; SameSite=Lax`;
+    document.cookie = `${cookieName}=${encodeURIComponent(text)}; Max-Age=900; Path=/; Secure; SameSite=Lax`;
   } catch {}
 }
 
@@ -87,7 +87,7 @@ function clearOAuthValue(sessionKey, localKey, cookieName) {
   try { sessionStorage.removeItem(sessionKey); } catch {}
   try { localStorage.removeItem(localKey); } catch {}
   try {
-    document.cookie = `${cookieName}=; Max-Age=0; Path=/77-waxing-site/; Secure; SameSite=Lax`;
+    document.cookie = `${cookieName}=; Max-Age=0; Path=/; Secure; SameSite=Lax`;
   } catch {}
 }
 
@@ -238,8 +238,7 @@ async function consumeLineCallback() {
     setTimeout(() => {
       let target;
       try { target = new URL(returnTarget); } catch {}
-      const allowed = target?.origin === location.origin
-        && (/^\/77-waxing-site(?:\/|$)/.test(target.pathname) || /^\/77select(?:\/|$)/.test(target.pathname));
+      const allowed = target?.origin === location.origin;
       if (allowed && target.href !== location.href) location.replace(target.href);
       else location.reload();
     }, 180);

@@ -1,8 +1,8 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2026-12-31-birthday-coupon';
-const WEBSITE_URL = 'https://5j1u35k6.github.io/77-waxing-site/';
-const SHOP_URL = 'https://5j1u35k6.github.io/77select/';
+const SCRIPT_VERSION = '2026-12-31-custom-domain';
+const WEBSITE_URL = 'https://77studio.win/';
+const SHOP_URL = 'https://77select.win/';
 
 function doGet(e) {
   // Preserve the existing production LINE Login / OAuth GET routes.

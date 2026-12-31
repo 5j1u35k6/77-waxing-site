@@ -24,8 +24,7 @@ import { bookingExtrasMarkup } from "./booking-extras.js?v=20261209-3";
 import { DEPOSIT_AMOUNT, depositDueAtMs, validDepositAmount } from "./deposit-rules.js?v=20261209-3";
 import { annotateVisitTypes, visitTypeLabel } from "./customer-visit.js?v=20261209-visit";
 
-const REPO_BASE = "/77-waxing-site";
-const B = location.hostname.endsWith("github.io") ? REPO_BASE : "";
+const B = "";
 
 let app = null;
 let auth = null;
@@ -57,14 +56,6 @@ const statusText = (status) => ({
 }[status] || status);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
 
-function normalizeStaticLinks(root = document) {
-  if (B) return;
-  root.querySelectorAll(`a[href^="${REPO_BASE}"]`).forEach((anchor) => {
-    const href = anchor.getAttribute("href") || "";
-    anchor.setAttribute("href", href.slice(REPO_BASE.length) || "/");
-  });
-}
-
 function replacePreviewBanner(root, text, kind = "info") {
   const parent = root.parentElement;
   const old = parent?.querySelector(":scope > .preview");
@@ -88,7 +79,7 @@ function notAdminMessage(uid) {
 }
 
 function adminShellMarkup() {
-  return `<aside class="sidebar"><h2><b>77</b>waxing</h2><button class="admin-menu-toggle" type="button" data-admin-menu-toggle aria-expanded="false" aria-label="展開選單">選單</button><a class="on" href="#dashboard">總覽</a><a href="#bookings">預約管理</a><a href="#calendar">預約行事曆</a><a href="#customers">顧客資料</a><a href="#audience">客群分析</a><a href="#services">服務功能</a><a href="#slots">時段功能</a><a href="#pricing">價格功能</a><a href="#settings">網站設定</a><a class="admin-site-link" href="/77-waxing-site/" data-admin-site-link>回到網站</a><button class="btn admin-logout" type="button" data-admin-logout>登出</button></aside><main class="dash"><div class="admin-topline"><div><span class="tag">ADMIN</span><h2>77 管理後台</h2></div><span class="firebase-live">● 即時同步</span></div><div class="metrics" data-metrics></div><div class="panel"><h3>預約與時段狀態</h3><div class="booking-filters" data-booking-filters></div><div class="admin-table-scroll"><table><thead><tr><th>日期</th><th>時間</th><th>顧客</th><th>手機</th><th>服務</th><th>客別</th><th>狀態</th><th>操作</th></tr></thead><tbody data-admin-rows></tbody></table></div><nav class="booking-pager" data-booking-pager aria-label="預約分頁"></nav></div></main>`;
+  return `<aside class="sidebar"><h2><b>77</b>waxing</h2><button class="admin-menu-toggle" type="button" data-admin-menu-toggle aria-expanded="false" aria-label="展開選單">選單</button><a class="on" href="#dashboard">總覽</a><a href="#bookings">預約管理</a><a href="#calendar">預約行事曆</a><a href="#customers">顧客資料</a><a href="#audience">客群分析</a><a href="#services">服務功能</a><a href="#slots">時段功能</a><a href="#pricing">價格功能</a><a href="#settings">網站設定</a><a class="admin-site-link" href="/" data-admin-site-link>回到網站</a><button class="btn admin-logout" type="button" data-admin-logout>登出</button></aside><main class="dash"><div class="admin-topline"><div><span class="tag">ADMIN</span><h2>77 管理後台</h2></div><span class="firebase-live">● 即時同步</span></div><div class="metrics" data-metrics></div><div class="panel"><h3>預約與時段狀態</h3><div class="booking-filters" data-booking-filters></div><div class="admin-table-scroll"><table><thead><tr><th>日期</th><th>時間</th><th>顧客</th><th>手機</th><th>服務</th><th>客別</th><th>狀態</th><th>操作</th></tr></thead><tbody data-admin-rows></tbody></table></div><nav class="booking-pager" data-booking-pager aria-label="預約分頁"></nav></div></main>`;
 }
 
 async function verifyAdmin(user) {
@@ -317,7 +308,6 @@ async function mountAdmin(root) {
 }
 
 function mountCurrentPage() {
-  normalizeStaticLinks(document);
   const admin = document.querySelector("#admin-preview");
   if (admin) mountAdmin(admin);
 }
