@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocFromServer, getDocs, getFirestore, onSna
 import { analyzeCustomers, renderCustomerAnalytics } from './customer-analytics.js?v=20261208-1';
 import { mountBirthdayView } from './admin-birthday.js?v=20261231-birthday';
 import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261209-line';
+import { mountAdminAccounts } from "./admin-accounts.js?v=20261231-account";
 
 const pad = (n)=>String(n).padStart(2,"0");
 const dateKey = (d)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -158,6 +159,12 @@ async function renderSettings(){
   };
 }
 
+function renderAdmins(){
+  const w=ensureWorkspace();if(!w)return;setBaseVisibility(false);
+  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">ADMINS</span><h3>管理員</h3></div></div><div data-admin-accounts></div>`;
+  mountAdminAccounts(w.querySelector("[data-admin-accounts]"),{auth,button:"btn dark",smallButton:"btn"});
+}
+
 function delegateCatalog(view){
   setBaseVisibility(false);
   const w=ensureWorkspace();
@@ -182,6 +189,7 @@ function renderView(view){
   if(view==="services"||view==="pricing")return delegateCatalog(view);
   if(view==="slots"){setBaseVisibility(false);const w=ensureWorkspace();if(w){w.hidden=false;w.innerHTML=`<div class="admin-view-head"><div><span class="tag">AVAILABILITY</span><h3>時段功能</h3></div></div><p class="muted">正在載入時段功能…</p>`;}setTimeout(()=>window.dispatchEvent(new HashChangeEvent("hashchange")),0);return;}
   if(view==="settings")return renderSettings();
+  if(view==="admins")return renderAdmins();
   if(view==="bookings"){
     setBaseVisibility(true);
     const p=originalPanel();
@@ -191,7 +199,7 @@ function renderView(view){
 
 function bindSidebar(){
   const root=activeAdminRoot();if(!root)return false;const sidebar=root.querySelector(".sidebar");if(!sidebar)return false;
-  const map={"總覽":"dashboard","預約管理":"bookings","預約行事曆":"calendar","顧客資料":"customers","客群分析":"audience","服務功能":"services","服務管理":"services","時段功能":"slots","價格功能":"pricing","網站設定":"settings"};
+  const map={"總覽":"dashboard","預約管理":"bookings","預約行事曆":"calendar","顧客資料":"customers","客群分析":"audience","服務功能":"services","服務管理":"services","時段功能":"slots","價格功能":"pricing","網站設定":"settings","管理員":"admins"};
   sidebar.querySelectorAll("a").forEach(link=>{const view=map[(link.textContent||"").trim()];if(!view||link.dataset.adminV2Bound)return;link.dataset.adminV2Bound="1";link.addEventListener("click",(event)=>{event.preventDefault();event.stopImmediatePropagation();sidebar.querySelectorAll("a").forEach(a=>a.classList.remove("on"));link.classList.add("on");history.replaceState(null,"",`${location.pathname}#${view}`);renderView(view);},true);});
   return true;
 }
@@ -229,7 +237,7 @@ function init(){
       if(bindSidebar()){
         clearInterval(sidebarTimer);sidebarTimer=null;startData(generation);
         const hash=(location.hash||"#dashboard").slice(1);
-        const allowed=["dashboard","bookings","calendar","customers","audience","services","slots","pricing","settings"];
+        const allowed=["dashboard","bookings","calendar","customers","audience","services","slots","pricing","settings","admins"];
         renderView(allowed.includes(hash)?hash:"dashboard");
       }
     },120);

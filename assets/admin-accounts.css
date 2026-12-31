@@ -1,0 +1,18 @@
+/* 後台帳號密碼登入與「管理員」頁。兩個後台共用同一份，顏色與輸入框沿用各站後台的主題。 */
+.admin-account-form{display:grid;gap:14px;margin-top:16px;text-align:left}
+.admin-account-form label{display:grid;gap:6px;font-size:14px}
+.admin-account-form input{box-sizing:border-box;width:100%;min-height:46px;padding:11px 13px;font-size:16px}
+.admin-account-form small,.admin-accounts small{color:var(--muted,#6f5d50);font-size:12.5px;font-weight:400;line-height:1.6}
+.admin-account-form button[type=submit]{min-height:46px;justify-self:stretch}
+.admin-account-message{min-height:1.6em;margin:0;font-size:14px;line-height:1.6}
+.admin-account-first{margin:14px 0 0;color:var(--muted,#6f5d50);font-size:13px;line-height:1.7}
+.admin-account-first button{padding:6px 2px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.admin-accounts{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:36px;align-items:start}
+.admin-accounts h4{margin:0 0 10px;font-size:17px}
+.admin-accounts section>p{margin:0;font-size:14px;line-height:1.7}
+.admin-accounts article{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:16px 0;border-bottom:1px solid var(--line,#e6d9ca)}
+.admin-accounts article>div:first-child{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.admin-accounts article>div:last-of-type{display:flex;gap:8px}
+.admin-accounts article button{min-height:40px;padding:6px 14px;font-size:13px}
+.admin-accounts article form{flex:1 0 100%;margin:4px 0 8px}
+@media(max-width:850px){.admin-accounts{grid-template-columns:minmax(0,1fr);gap:28px}}

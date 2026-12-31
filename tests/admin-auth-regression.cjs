@@ -7,7 +7,7 @@ c.consumeAdminLineCallback=async()=>null;
 (async()=>{
  c.firebaseConfigured=true;
  let verifyResolve,shown=[];
- c.verifyAdmin=()=>new Promise(resolve=>verifyResolve=resolve);
+ c.adminAccess=()=>new Promise(resolve=>verifyResolve=resolve);
  c.showAdminDashboard=()=>shown.push('private');c.renderAdminLogin=()=>shown.push('login');
  vm.runInContext('auth={currentUser:{uid:"A"},authStateReady:async()=>{}}',c);
  const root={dataset:{},innerHTML:'old private data',querySelector:()=>null};
@@ -15,7 +15,7 @@ c.consumeAdminLineCallback=async()=>null;
  assert.ok(verifyResolve);
  vm.runInContext('auth.currentUser=null',c);await c.mountAdmin(root);
  assert.deepEqual(shown,['login']);
- verifyResolve(true);await pending;assert.deepEqual(shown,['login'],'stale admin permission cannot restore a logged-out dashboard');
+ verifyResolve("ok");await pending;assert.deepEqual(shown,['login'],'stale admin permission cannot restore a logged-out dashboard');
  assert.equal(root.dataset.firebaseMounted,'signed-out');
  let removed=0;
  const doc={...emptyDoc,querySelector:()=>({remove(){removed++}})};

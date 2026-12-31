@@ -251,9 +251,14 @@ function migrateMemberOwnership_(sourceUid, targetUid) {
   return counts;
 }
 
-function firebaseAdminAccessToken_() {
+const FIRESTORE_ADMIN_SCOPE = 'https://www.googleapis.com/auth/datastore';
+
+// 每種權限各用一個 token（快取也分開），讀寫資料庫的 token 不能拿來改登入帳號。
+function firebaseAdminAccessToken_(scope) {
+  const wanted = scope || FIRESTORE_ADMIN_SCOPE;
+  const cacheKey = wanted === FIRESTORE_ADMIN_SCOPE ? 'firebase_admin_access_token_v1' : `firebase_admin_access_token_v1:${wanted.split('/').pop()}`;
   const cache = CacheService.getScriptCache();
-  const cached = cache.get('firebase_admin_access_token_v1');
+  const cached = cache.get(cacheKey);
   if (cached) return cached;
 
   const config = lineAuthConfig_();
@@ -261,7 +266,7 @@ function firebaseAdminAccessToken_() {
   const header = { alg:'RS256', typ:'JWT' };
   const payload = {
     iss:config.serviceAccountEmail,
-    scope:'https://www.googleapis.com/auth/datastore',
+    scope:wanted,
     aud:GOOGLE_OAUTH_TOKEN_URL,
     iat:now,
     exp:now + 3600,
@@ -286,7 +291,7 @@ function firebaseAdminAccessToken_() {
   const body = JSON.parse(response.getContentText() || '{}');
   const token = String(body.access_token || '').trim();
   if (!token) throw new Error('firebase_admin_token_missing');
-  cache.put('firebase_admin_access_token_v1', token, 3300);
+  cache.put(cacheKey, token, 3300);
   return token;
 }
 

@@ -9,7 +9,6 @@ import {
 import {
   collection,
   doc,
-  getDoc,
   getFirestore,
   onSnapshot,
   orderBy,
@@ -20,6 +19,7 @@ import {
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
+import { ACCESS_NOTICE, adminAccess, mountAdminLogin, mountAdminSetup } from "./admin-accounts.js?v=20261231-account";
 import { bookingExtrasMarkup } from "./booking-extras.js?v=20261209-3";
 import { DEPOSIT_AMOUNT, depositDueAtMs, validDepositAmount } from "./deposit-rules.js?v=20261209-3";
 import { annotateVisitTypes, visitTypeLabel } from "./customer-visit.js?v=20261209-visit";
@@ -70,26 +70,11 @@ function replacePreviewBanner(root, text, kind = "info") {
 }
 
 function adminLoginMarkup() {
-  return `<div class="admin-login-card"><span class="tag">ADMIN LOGIN</span><h2>77 管理後台</h2><p class="muted">請使用管理員的 LINE 帳號登入。</p><div data-admin-login><button class="btn dark admin-line-login" type="button" data-admin-line-login>使用 LINE 登入</button><p class="form-message" data-admin-message></p></div></div>`;
-}
-
-// 登入成功但不在 admins 名單：顯示這個 LINE 帳號的 UID，讓店主到 Firebase 的 admins 集合新增。
-function notAdminMessage(uid) {
-  return `這個 LINE 帳號還沒有後台權限。請在 Firebase Console 的 Firestore「admins」集合新增文件 ID：${uid}`;
+  return `<div class="admin-login-card"><span class="tag">ADMIN LOGIN</span><h2>77 管理後台</h2><div data-admin-login></div></div>`;
 }
 
 function adminShellMarkup() {
-  return `<aside class="sidebar"><h2><b>77</b>waxing</h2><button class="admin-menu-toggle" type="button" data-admin-menu-toggle aria-expanded="false" aria-label="展開選單">選單</button><a class="on" href="#dashboard">總覽</a><a href="#bookings">預約管理</a><a href="#calendar">預約行事曆</a><a href="#customers">顧客資料</a><a href="#audience">客群分析</a><a href="#services">服務功能</a><a href="#slots">時段功能</a><a href="#pricing">價格功能</a><a href="#settings">網站設定</a><a class="admin-site-link" href="/" data-admin-site-link>回到網站</a><button class="btn admin-logout" type="button" data-admin-logout>登出</button></aside><main class="dash"><div class="admin-topline"><div><span class="tag">ADMIN</span><h2>77 管理後台</h2></div><span class="firebase-live">● 即時同步</span></div><div class="metrics" data-metrics></div><div class="panel"><h3>預約與時段狀態</h3><div class="booking-filters" data-booking-filters></div><div class="admin-table-scroll"><table><thead><tr><th>日期</th><th>時間</th><th>顧客</th><th>手機</th><th>服務</th><th>客別</th><th>狀態</th><th>操作</th></tr></thead><tbody data-admin-rows></tbody></table></div><nav class="booking-pager" data-booking-pager aria-label="預約分頁"></nav></div></main>`;
-}
-
-async function verifyAdmin(user) {
-  if (!user || user.isAnonymous || !db) return false;
-  try {
-    const snapshot = await getDoc(doc(db, "admins", user.uid));
-    return snapshot.exists();
-  } catch {
-    return false;
-  }
+  return `<aside class="sidebar"><h2><b>77</b>waxing</h2><button class="admin-menu-toggle" type="button" data-admin-menu-toggle aria-expanded="false" aria-label="展開選單">選單</button><a class="on" href="#dashboard">總覽</a><a href="#bookings">預約管理</a><a href="#calendar">預約行事曆</a><a href="#customers">顧客資料</a><a href="#audience">客群分析</a><a href="#services">服務功能</a><a href="#slots">時段功能</a><a href="#pricing">價格功能</a><a href="#settings">網站設定</a><a href="#admins">管理員</a><a class="admin-site-link" href="/" data-admin-site-link>回到網站</a><button class="btn admin-logout" type="button" data-admin-logout>登出</button></aside><main class="dash"><div class="admin-topline"><div><span class="tag">ADMIN</span><h2>77 管理後台</h2></div><span class="firebase-live">● 即時同步</span></div><div class="metrics" data-metrics></div><div class="panel"><h3>預約與時段狀態</h3><div class="booking-filters" data-booking-filters></div><div class="admin-table-scroll"><table><thead><tr><th>日期</th><th>時間</th><th>顧客</th><th>手機</th><th>服務</th><th>客別</th><th>狀態</th><th>操作</th></tr></thead><tbody data-admin-rows></tbody></table></div><nav class="booking-pager" data-booking-pager aria-label="預約分頁"></nav></div></main>`;
 }
 
 async function applyBookingAction(bookingId, action) {
@@ -253,20 +238,7 @@ async function showAdminDashboard(root) {
 
 function renderAdminLogin(root, notice = "") {
   root.innerHTML = adminLoginMarkup();
-  const button = root.querySelector("[data-admin-line-login]");
-  const message = root.querySelector("[data-admin-message]");
-  message.textContent = notice;
-  button.onclick = async () => {
-    button.disabled = true;
-    message.textContent = "正在前往 LINE 登入…";
-    try {
-      await startAdminLineLogin();
-    } catch (error) {
-      console.error(error);
-      message.textContent = "LINE 登入暫時無法使用，請稍後再試。";
-      button.disabled = false;
-    }
-  };
+  mountAdminLogin(root.querySelector("[data-admin-login]"), { auth, notice, button: "btn dark", onLineSetup: startAdminLineLogin });
 }
 
 async function mountAdmin(root) {
@@ -292,18 +264,25 @@ async function mountAdmin(root) {
   if(lineResult){delete root.dataset.firebaseMounted;history.replaceState(null,"",`${location.pathname}#dashboard`);}
   if(generation!==adminGeneration)return;
   const currentUser = auth.currentUser;
-  const allowed=currentUser && await verifyAdmin(currentUser);
+  const access = currentUser && !currentUser.isAnonymous ? await adminAccess(db, currentUser) : "";
   if(generation!==adminGeneration||auth.currentUser?.uid!==currentUser?.uid)return;
-  if (allowed) {
+  if (access === "ok") {
     root.dataset.firebaseMounted = currentUser.uid;
     await showAdminDashboard(root);
-  } else if (currentUser && !currentUser.isAnonymous) {
-    const uid = currentUser.uid;
-    await signOut(auth);
+  } else if (access === "setup") {
+    root.dataset.firebaseMounted = currentUser.uid;
+    root.innerHTML = adminLoginMarkup();
+    mountAdminSetup(root.querySelector("[data-admin-login]"), { auth, button: "btn dark", onCancel: () => signOut(auth) });
+  } else if (access === "error") {
+    // 只是連不上，不登出，重新整理就能繼續。
+    renderAdminLogin(root, ACCESS_NOTICE.error);
+  } else if (access) {
+    // 先標記再登出，登出觸發的重畫才不會把說明蓋掉。
     root.dataset.firebaseMounted = "signed-out";
-    renderAdminLogin(root, notAdminMessage(uid));
+    await signOut(auth);
+    renderAdminLogin(root, ACCESS_NOTICE[access]);
   } else {
-    renderAdminLogin(root, lineResult?.error ? "LINE 登入未完成，請再試一次。" : "");
+    renderAdminLogin(root, lineResult?.error ? "LINE 確認未完成，請再試一次。" : "");
   }
 }
 

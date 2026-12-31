@@ -49,6 +49,7 @@ const ctx=vm.createContext({console,Date:class extends Date {static now(){return
   LockService:{getScriptLock:()=>({tryLock:()=>{lockAttempts++;assert.equal(held,false);held=true;return true;},releaseLock:()=>{held=false;}})},
   DriveApp:{createFolder:n=>new Folder(n),getFolderById:id=>folders.get(id),getFileById:id=>files.get(id)}
 });
+vm.runInContext("const IDENTITY_PROJECT_ID='test';"+fs.readFileSync(new URL('../apps-script/AdminAccounts.gs',import.meta.url),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(new URL('../apps-script/CustomerRecords.gs',import.meta.url),'utf8'),ctx);
 const run=(action,p={})=>ctx.routeCustomerRecordsPost_({action,...p});
 assert.equal(run('other_action'),null);

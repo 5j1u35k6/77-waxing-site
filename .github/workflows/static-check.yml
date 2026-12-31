@@ -31,6 +31,7 @@ jobs:
           node tests/admin-bug-regression.cjs
           node tests/admin-service-distribution.cjs
           node tests/admin-auth-regression.cjs
+          node tests/admin-accounts.cjs
           node tests/backend-bug-regression.cjs
           node tests/line-webhook-regression.cjs
           node tests/line-coupon.cjs
@@ -63,7 +64,8 @@ jobs:
           grep -q 'auth = getAuth(app)' "$file"
           grep -q 'db = getFirestore(app)' "$file"
           grep -q 'setPersistence(auth, browserLocalPersistence)' "$file"
-          grep -q 'return snapshot.exists();' "$file"
+          grep -q 'await adminAccess(db, currentUser)' "$file"
+          grep -q 'if (!snapshot.exists()) return "none";' assets/admin-accounts.js
       - name: Check public and admin Firebase auth isolation
         shell: bash
         run: |

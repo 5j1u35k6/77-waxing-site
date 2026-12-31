@@ -1,4 +1,4 @@
-// 後台只用 LINE 登入（2026-12-09 起）。
+// 現有管理員第一次設定後台帳號密碼時，用 LINE 確認身分（平常登入看 admin-accounts.js）。
 // 與前台會員登入共用同一個 LINE Login channel 與回呼頁（各網站自己的 /line-auth/ 頁），
 // 登入完成後回到後台網址並帶上 #77line_token，再用 signInWithCustomToken 登入後台的 Firebase Auth。
 // 是否有後台權限仍由 Firestore 的 admins/{uid} 決定。
