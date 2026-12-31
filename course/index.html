@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#2b2420">
+<meta name="theme-color" content="#19221d">
 <title>熱蠟職人全科班｜課程介紹｜77Studio</title>
 <meta name="description" content="從零開始，也能成為獨立接案的熱蠟師。77Studio 熱蠟職人全科班，基隆一對一手把手教學。">
 <link rel="canonical" href="https://77studio.win/course/">
@@ -23,85 +23,92 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* 全頁深色；底色在深咖、深綠之間交替，對話區例外用淺綠；方框是直角實線、不填底色，橫線一律用直線 */
-:root{color-scheme:dark;--ink:#f5ede2;--soft:#d8cab8;--butter:#f1dcbd;--wood:#d8b48c;--rule:rgba(241,220,189,.3);
---c1:#3a2f28;--c2:#2c3b32;--c3:#3c5044;--c4:#332a24;--c5:#34463b;--c6:#25332b;--c7:#3b3029;--c8:#2b2420;--c9:#304137;--c10:#352b25;--c11:#374a3e;--c12:#212e27;--hd:60px;
---frame:#dcc6a6;
---line:linear-gradient(var(--rule),var(--rule))}
+/* 六個章節一步一步往下走：底色由暖咖慢慢沉到墨綠，同一章同一色，對話區例外用淺綠
+   方框是直角實線、不填底色，橫線一律用直線
+   720px 以上是電腦與平板版，以下是手機版 */
+:root{color-scheme:dark;--ink:#f3ece1;--soft:#cfc3b2;--butter:#ecd9bb;--wood:#cda97f;--rule:rgba(236,217,187,.24);--frame:rgba(220,198,166,.62);
+--c1:#3a3029;--c2:#363229;--c3:#2f342b;--c4:#29332b;--c5:#232e28;--c6:#1e2923;--c7:#19221d;--hd:60px;--bar:3px;--pad:22px;
+--line:linear-gradient(var(--rule),var(--rule));--serif:"Noto Serif TC","Songti TC",serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:var(--hd);scroll-snap-type:y proximity}
-body{margin:0;background:var(--c4);color:var(--ink);font:400 15px/1.85 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.04em;overflow-x:clip}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--hd) + var(--bar))}
+body{margin:0;background:var(--c1);color:var(--ink);font:400 15px/1.9 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.04em;overflow-x:clip}
 img{max-width:100%;height:auto;display:block}
 a{color:inherit}
 h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
 ul,ol{list-style:none}
-h1,h2,.serif{font-family:"Noto Serif TC","Songti TC",serif;font-weight:600;letter-spacing:.05em}
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:.05em}
 h3{font-size:17px;line-height:1.6;font-weight:700}
 button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
 [hidden]{display:none!important}
 .nb{display:inline-block}
-/* 方框 */
-.card,.feats li,.facts,.who li,.num li,.kit li,.tabs button,.goal,.phone,.ans,.slide img{border:1px solid var(--frame);border-radius:0}
-/* 頂列與目錄 */
-header{position:sticky;top:0;z-index:30;background:var(--c8);border-bottom:1px solid var(--rule)}
-.hd{max-width:1100px;height:var(--hd);margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+.card,.feats li,.facts,.who li,.num li,.kit li,.tabs button,.goal,.phone,.ans,.slide img{border:1px solid var(--frame)}
+/* 頂列、目錄、章節進度 */
+header{position:sticky;top:0;z-index:30;background:var(--c7)}
+.hd{height:var(--hd);margin:0 auto;padding:0 var(--pad);display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:500;letter-spacing:.14em}
 .brand i{width:20px;height:28px;background:var(--butter);-webkit-mask:url(/assets/home/mark.png) center/contain no-repeat;mask:url(/assets/home/mark.png) center/contain no-repeat}
-.menu-btn{min-height:44px;padding:0 20px;border:1px solid var(--butter);border-radius:99px;background:none;font-size:14px}
-.menu{position:absolute;top:100%;left:0;right:0;background:var(--c8);border-bottom:1px solid var(--rule);box-shadow:0 18px 30px rgba(0,0,0,.35);max-height:calc(100svh - var(--hd));overflow:auto}
-.menu ul{max-width:1100px;margin:0 auto;padding:12px 20px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:20px}
+.now{font-size:13px;color:var(--butter);margin-left:auto;white-space:nowrap}
+.menu-btn{min-height:44px;padding:0 18px;border:1px solid var(--frame);background:none;font-size:14px;flex:none}
+.menu{position:absolute;top:100%;left:0;right:0;background:var(--c7);border-bottom:1px solid var(--rule);box-shadow:0 18px 30px rgba(0,0,0,.35);max-height:calc(100svh - var(--hd) - var(--bar));overflow:auto}
+.menu ul{margin:0 auto;padding:12px var(--pad) 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:20px}
 .menu a{display:block;padding:12px 2px;background:var(--line) 0 100%/100% 1px no-repeat;text-decoration:none}
+.steps-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;height:var(--bar)}
+.steps-bar a{position:relative;overflow:hidden;background:rgba(236,217,187,.16);font-size:0;text-decoration:none}
+.steps-bar a:before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--wood);transform:scaleX(var(--p,0));transform-origin:0 50%}
 /* 共用 */
-section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8vw,96px) 20px;overflow:hidden}
-.in{position:relative;max-width:760px;margin:0 auto}
-.k{text-align:center;font-size:12px;letter-spacing:.28em;color:var(--wood);margin-bottom:10px}
-.t{text-align:center;font-size:clamp(24px,3.4vw,34px);line-height:1.6;margin-bottom:16px}
-.t:after{content:"";display:block;width:56px;height:1.5px;margin:14px auto 0;background:var(--wood)}
-.sub{text-align:center;color:var(--soft);margin-bottom:28px}
-.t+.body{margin-top:30px}
-.small{text-align:center;font-size:13px;color:var(--soft);margin-top:16px}
-.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:99px;border:1px solid currentColor;text-decoration:none;font-weight:500}
-.btn.solid{background:var(--butter);border-color:var(--butter);color:#3a2f28}
+section,.contact{position:relative;padding:64px var(--pad);overflow:hidden;overflow:clip}
+.in{position:relative;margin:0 auto}
+.ch{display:flex;align-items:center;gap:16px;margin-bottom:40px;color:var(--wood);font:500 16px/1.4 var(--serif);letter-spacing:.1em}
+.ch b{font-weight:500;font-size:46px;line-height:1;letter-spacing:0;color:var(--butter)}
+.ch:after{content:"";flex:1;height:1px;background:var(--rule)}
+.k{font-size:11px;letter-spacing:.28em;color:var(--wood);margin-bottom:8px}
+.t{font-size:26px;line-height:1.6;margin-bottom:14px}
+.sub{color:var(--soft);margin-bottom:28px}
+.t+.body{margin-top:28px}
+.small{font-size:13px;color:var(--soft);margin-top:16px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border:1px solid var(--frame);text-decoration:none;font-weight:500}
+.btn.solid{background:var(--butter);border-color:var(--butter);color:#2d251f}
 .card{padding:24px}
-.tag{display:inline-block;padding:3px 12px;border-radius:99px;border:1px solid rgba(241,220,189,.55);color:var(--butter);font-size:13px;line-height:1.6}
-.tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
-.pair img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px}
+.tag{display:inline-block;padding:3px 12px;border:1px solid var(--rule);color:var(--butter);font-size:13px;line-height:1.6}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair img{width:100%;aspect-ratio:3/4;object-fit:cover}
 .bg{position:absolute;inset:-30px;width:calc(100% + 60px);max-width:none;height:calc(100% + 60px);object-fit:cover;filter:blur(8px)}
-.ov{position:absolute;inset:0;background:rgba(42,33,27,.7)}
+.ov{position:absolute;inset:0;background:rgba(40,33,28,.76)}
+.lead{font:500 18px/1.9 var(--serif)}
+.center{text-align:left}
+.dots li{position:relative;padding-left:20px;color:var(--soft);margin-top:6px}
+.dots li:before{content:"";position:absolute;left:0;top:.95em;width:10px;height:1px;background:var(--wood)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr)}
+.stats div{padding-left:14px;border-left:1px solid var(--frame)}
+.stats b{display:block;font:600 26px/1.4 var(--serif);color:var(--butter)}
+.stats span{font-size:13px;line-height:1.7;display:block}
 /* 首屏 */
-.hero{padding:0;min-height:calc(100svh - var(--hd));display:grid;place-items:center;text-align:center;background:var(--c1)}
-.hero-bg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.hero{padding:0;background:var(--c1)}
+.hero-bg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
 .hero-bg img{width:100%;height:100%;object-fit:cover}
-.hero-ov{position:absolute;inset:0;background:linear-gradient(rgba(46,36,29,.5),rgba(46,36,29,.72))}
-.hero-in{position:relative;padding:56px 20px}
-.hero-in>img{width:74px;margin:0 auto 22px}
-.hero h1{font-size:clamp(28px,4.8vw,50px);line-height:1.5;margin:8px 0 18px}
-/* 課程重點 */
-.sum{background:var(--c1)}
-.feats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-.feats li{padding:20px 22px;display:grid;grid-template-columns:46px 1fr;column-gap:16px;align-items:start}
-.feats svg{width:46px;height:46px;grid-row:1/4;fill:none;stroke:var(--wood);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-top:4px}
+.hero-ov{display:none}
+.hero-in>img{width:44px;margin:0 0 18px}
+.hero-in>p:first-of-type{color:var(--wood);letter-spacing:.14em}
+.hero h1{font-size:30px;line-height:1.5;margin:6px 0 16px}
+/* 1 認識課程 */
+.sum,#who{background:var(--c1)}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.feats li{padding:18px 14px}
+.feats svg{width:36px;height:36px;display:block;margin:0 0 8px;fill:none;stroke:var(--wood);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .feats small{color:var(--wood);letter-spacing:.14em;font-size:12px}
-.feats p{color:var(--soft);font-size:14px;line-height:1.7}
-.facts{padding:12px 26px}
-.facts div{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:13px 0}
-.facts div+div{background:var(--line) 0 0/100% 1px no-repeat}
-.facts dt{color:var(--wood)}.facts dd{font-weight:500}
-/* 適合誰 */
-.who{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.who li{padding:22px}
-.who p{color:var(--soft);margin-top:6px}
-.who b,.num b{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--butter);border-radius:50%;font:600 16px/1 "Noto Serif TC",serif;color:var(--butter);margin-bottom:10px}
-.intro{min-height:70svh;display:grid;place-items:center;text-align:center}
-.intro h2{font-size:clamp(25px,4vw,42px);line-height:1.75}
-/* 你的擔心 */
+.feats p,.who p,.num p{color:var(--soft);font-size:14px;line-height:1.7}
+.who b,.num b{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--frame);border-radius:50%;font:600 16px/1 var(--serif);color:var(--butter)}
+#who{padding-top:0}
+#who .bg,#who .ov{display:none}
+.intro{min-height:46svh;display:grid;align-items:center}
+.intro .in{width:100%}
+.intro h2{font-size:25px;line-height:1.8}
 .worry{background:#d6dfd2;color:#3e342d}
 .worry .bg{opacity:.12}
 .worry .k,.worry .sub{color:#6f5847}
-.worry .t:after{background:#8a6444}
 .chat{display:grid;gap:14px}
 .q,.a{border-radius:18px;padding:12px 18px;max-width:86%;color:#3e342d}
 .q{background:#fff;justify-self:start;border-bottom-left-radius:4px;font-weight:500}
@@ -109,265 +116,274 @@ section,.contact{position:relative;scroll-snap-align:start;padding:clamp(60px,8v
 .a{background:#f6e6cf;border-bottom-right-radius:4px}
 .a-row i{flex:none;width:36px;height:36px;border-radius:50%;background:#b9a493;display:grid;place-items:center}
 .a-row i img{width:13px}
-/* 分頁 */
-#steps{background:var(--c3)}
-#content{background:var(--c4)}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:28px 0 24px}
-.tabs button{min-height:60px;padding:8px 6px;background:none;color:var(--soft);line-height:1.45;font-weight:500}
-.tabs small{display:block;font-size:11px;letter-spacing:.14em;font-weight:400}
-.tabs button[aria-selected=true]{border-color:var(--butter);box-shadow:inset 0 0 0 1.5px var(--butter);color:var(--butter);font-weight:700}
-.ph{text-align:center;font:600 22px/1.6 "Noto Serif TC",serif;margin-bottom:6px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.grid2 .card{padding:20px 22px}
+/* 2 學會技術 */
+#steps,#content{background:var(--c2)}
+#content{padding-top:0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0 24px}
+.tabs button{min-height:58px;padding:8px 6px;background:none;color:var(--soft);line-height:1.45;font-weight:500}
+.tabs small,.ps{display:block;font-size:11px;letter-spacing:.14em;font-weight:400}
+.tabs button[aria-selected=true]{border-color:var(--butter);box-shadow:inset 0 -3px 0 var(--butter);color:var(--butter);font-weight:700}
+.ph{font:600 21px/1.6 var(--serif);margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2 .card{padding:18px}
 .vid small{display:block;color:var(--wood);letter-spacing:.14em;font-size:12px}
-.center{text-align:center}
-.days li{display:grid;grid-template-columns:116px 1fr;gap:16px;padding:16px 0 18px;background:var(--line) 0 100%/100% 1px no-repeat}
-.days b{font:600 16px/1.6 "Noto Serif TC",serif;color:var(--butter)}
+.days li{display:grid;grid-template-columns:104px 1fr;gap:14px;padding:16px 0 18px;background:var(--line) 0 100%/100% 1px no-repeat}
+.days b{font:600 16px/1.6 var(--serif);color:var(--butter)}
 .days small{display:block;font-size:13px;color:var(--soft)}
 .days p,.card p{color:var(--soft)}
-.models{position:relative;overflow:hidden;border-radius:18px;margin-top:24px;padding:34px 20px;text-align:center}
-.models>:not(.bg):not(.ov){position:relative}
-.models b{display:block;font:600 38px/1.3 "Noto Serif TC",serif}
-.dots li{position:relative;padding-left:20px;color:var(--soft);margin-top:6px}
-.dots li:before{content:"";position:absolute;left:0;top:.9em;width:11px;height:1.5px;border-radius:2px;background:var(--wood)}
-.stack{display:grid;gap:14px}
-.stack h3 .tag{margin-left:8px;font-weight:400}
+.models{position:relative;margin-top:22px;border-left:3px solid var(--wood);padding:4px 0 4px 20px}
+.models .bg,.models .ov{display:none}
+.models b{display:block;font:600 32px/1.4 var(--serif);color:var(--butter)}
+.stack{display:grid;gap:10px}
+.stack .tag{margin-left:8px;font-weight:400}
 .brands{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.kit{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:20px}
-.kit li{padding:16px 10px 12px;text-align:center;font-size:13px}
-.kit img{width:100%;height:84px;object-fit:contain;margin-bottom:8px}
-/* 教學方式 */
-.teach{padding:0;background:var(--c5)}
-.teach-top{position:relative;aspect-ratio:2.05;max-height:88svh;width:100%;overflow:hidden;background:var(--c1)}
-.teach-bg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.facts{padding:10px 20px}
+.facts div{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:13px 0}
+.facts div+div{background:var(--line) 0 0/100% 1px no-repeat}
+.facts dt{color:var(--wood)}.facts dd{font-weight:500}
+.kit{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:20px}
+.kit li{padding:14px 4px 10px;text-align:center;font-size:13px;letter-spacing:0}
+.kit img{width:100%;height:68px;padding:0 6px;object-fit:contain;margin-bottom:8px}
+/* 3 動手實作 */
+.teach{padding:0;background:var(--c3)}
+.teach-ch{padding:64px var(--pad) 0}
+.teach-ch .ch{margin-bottom:28px}
+.teach-top{position:relative;overflow:hidden}
+.teach-bg{display:grid}
 .teach-bg img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
-.teach-ov{position:absolute;inset:0;background:linear-gradient(rgba(46,36,29,.68),rgba(46,36,29,.5) 32%,rgba(46,36,29,.3))}
-.teach-h{position:relative;padding:clamp(36px,5vw,72px) 20px 0;text-shadow:0 1px 12px rgba(46,36,29,.55)}
-.teach-h .k{color:#f3e6d6}
-.teach-h .t{margin:0}
-.run{overflow:hidden;margin-top:clamp(16px,2.4vw,28px)}
-.run-track{display:flex;width:max-content;animation:run 32s linear infinite}
-.run-set{display:flex;gap:14px;padding-right:14px;flex:none}
-.run img{width:clamp(210px,24vw,320px);aspect-ratio:3/4;object-fit:cover;border-radius:16px;flex:none}
+.teach-ov{position:absolute;inset:0;background:linear-gradient(rgba(38,34,28,.72),rgba(38,34,28,.4) 40%,rgba(38,34,28,.22))}
+.teach-h{position:absolute;inset:0 0 auto;padding:36px var(--pad) 0;text-shadow:0 1px 12px rgba(38,34,28,.6)}
+.teach-h .k{color:var(--butter)}
+.run{overflow:hidden;margin-top:12px}
+.run-track{display:flex;width:max-content;animation:run 40s linear infinite}
+.run-set{display:flex;gap:12px;padding-right:12px;flex:none}
+.run img{width:clamp(210px,22vw,300px);aspect-ratio:3/4;object-fit:cover;flex:none}
 .run:hover .run-track{animation-play-state:paused}
 @keyframes run{to{transform:translateX(-25%)}}
-.teach>.in{padding:clamp(28px,4vw,40px) 20px clamp(60px,8vw,96px);max-width:800px}
-.lead{text-align:center;font:500 18px/1.9 "Noto Serif TC",serif;margin-bottom:24px}
-.num{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.num li{padding:20px 22px}
-.num p{color:var(--soft)}
-.goal{color:var(--butter);padding:28px 20px;text-align:center;margin:22px 0 28px}
+.teach>.small{padding:0 var(--pad)}
+.teach>.in{padding:44px var(--pad) 64px}
+.goal{color:var(--butter);padding:26px 24px;margin:10px 0 32px;border-color:var(--butter)}
 .goal small{letter-spacing:.28em}
-.goal b{display:block;font:600 21px/1.7 "Noto Serif TC",serif}
-/* 小幫手 */
-#helper{background:var(--c6)}
-.phone{max-width:330px;margin:0 auto 28px;padding:24px 22px 28px}
+.goal b{display:block;font:600 22px/1.7 var(--serif)}
+/* 4 結業之後 */
+#helper,#voice{background:var(--c4)}
+#voice{padding-top:0}
+.phone{max-width:340px;padding:24px 22px 28px}
 .phone-h{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
-.phone-h img{width:36px;height:36px;border:1px solid var(--butter);border-radius:50%;padding:9px;object-fit:contain}
-.search{margin:14px 0 10px;border:1px solid var(--rule);border-radius:99px;color:var(--soft);font-size:13px;padding:8px 16px}
+.phone-h img{width:36px;height:36px;border:1px solid var(--frame);border-radius:50%;padding:9px;object-fit:contain}
+.search{margin:14px 0 10px;border:1px solid var(--rule);color:var(--soft);font-size:13px;padding:8px 14px}
 .ans{padding:12px 14px;margin-top:12px;font-size:13px;font-weight:500}
-.ans i{display:block;height:7px;border-radius:9px;background:rgba(241,220,189,.2);margin-top:9px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:22px}
-.stats div+div{border-left:1px solid rgba(241,220,189,.45)}
-.stats b{display:block;font:600 clamp(24px,4vw,32px)/1.4 "Noto Serif TC",serif;color:var(--butter)}
-.stats span{font-size:13px;display:block;padding:0 4px}
-.order{margin-top:28px}
-.order .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px;text-align:center}
-/* 回饋 */
-#voice{background:var(--c7)}
-.car{max-width:560px;margin:0 auto}
-.slide img{width:100%;height:min(62svh,560px);object-fit:contain;padding:14px}
-.slide figcaption{text-align:center;margin-top:12px;font-weight:500}
+.ans i{display:block;height:6px;background:rgba(236,217,187,.18);margin-top:9px}
+.order .cols{margin-top:10px}
+.order .cols div+div{background:var(--line) 0 0/100% 1px no-repeat}
+.slide img{width:100%;object-fit:contain;padding:14px}
+.slide figcaption{margin-top:12px;font-weight:500}
 .car-nav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
-.car-nav button{min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:99px;background:none}
-.grad{margin-top:64px}
-.grads{display:grid;grid-template-columns:75fr 69.8fr 56.2fr;gap:12px}
-.grads img{width:100%;border-radius:16px}
-/* 關於 */
-.about{background:var(--c8)}
-.about-img{width:calc(100% + 40px);max-width:none;margin:calc(-1*clamp(60px,8vw,96px)) -20px 0;aspect-ratio:1/1.1;object-fit:cover;object-position:50% 70%}
-.about .in{text-align:center;padding-top:36px}
-.about p{margin-bottom:16px}
-.about .stats{margin:24px 0}
-.about .stats b{font-size:clamp(19px,3vw,26px)}
-.about .lead{margin:0}
-/* 地點 */
-#space{background:var(--c9)}
-.rooms{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.car-nav button{min-height:44px;padding:0 16px;border:1px solid var(--rule);background:none}
+/* 5 認識綺綺 */
+.about,#space{background:var(--c5)}
+.about-img{width:100%;object-fit:cover}
+.about p:not(.ch){margin-bottom:16px}
+.about .stats{margin:26px 0}
+.about .stats b{font-size:21px}
+.about p.lead{margin:0}
+#space{padding-top:0}
 .rooms li{position:relative}
-.rooms img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:16px}
-.rooms span{position:absolute;left:12px;bottom:12px;background:rgba(43,36,32,.82);border-radius:99px;padding:3px 14px;font-size:13px}
-/* 問答 */
-#faq{background:var(--c10)}
+.rooms img{width:100%;aspect-ratio:4/5;object-fit:cover}
+.rooms span{position:absolute;left:0;bottom:0;background:var(--c5);padding:4px 14px 0 0;font-size:13px}
+/* 6 報名上課 */
+#faq,.price{background:var(--c6)}
+.price{padding-top:0}
 details{background:var(--line) 0 100%/100% 1px no-repeat}
 summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;padding:18px 2px;font-weight:500}
 summary::-webkit-details-marker{display:none}
 summary:after{content:"＋";color:var(--wood);flex:none}
 details[open] summary:after{content:"－"}
 details p{color:var(--soft);padding:0 2px 18px}
-/* 費用 */
-.price{background:var(--c11)}
-.price .in{max-width:860px}
-.amt{text-align:center;font:600 clamp(34px,5vw,44px)/1.4 "Noto Serif TC",serif;color:var(--butter);margin-bottom:36px}
-.price h3{text-align:center}
-.flow{margin:26px 0 44px;display:grid;grid-template-columns:repeat(4,1fr);counter-reset:f}
-.flow li{counter-increment:f;position:relative;text-align:center;padding:52px 10px 0;font-size:15px;line-height:1.75}
-.flow li:before{content:counter(f);position:absolute;top:0;left:50%;margin-left:-20px;width:40px;height:40px;border:1px solid var(--butter);border-radius:50%;color:var(--butter);display:grid;place-items:center;font:600 17px/1 "Noto Serif TC",serif}
-.flow li+li:after{content:"";position:absolute;top:20px;right:calc(50% + 24px);width:calc(100% - 48px);height:1px;background:rgba(241,220,189,.6)}
+.amt{font:600 38px/1.4 var(--serif);color:var(--butter)}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);counter-reset:f}
+.flow li{counter-increment:f;position:relative}
+.flow li:before{content:counter(f);display:grid;place-items:center;width:40px;height:40px;margin-bottom:14px;border:1px solid var(--butter);border-radius:50%;color:var(--butter);font:600 17px/1 var(--serif)}
+.flow li+li:after{content:"";position:absolute;top:20px;right:calc(100% + 6px);width:calc(100% - 52px);height:1px;background:var(--frame)}
 .flow b{font-weight:700;color:var(--butter)}
-.where{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:26px}
-.where div+div{border-left:1px solid rgba(241,220,189,.45)}
+.where{display:grid;grid-template-columns:1fr 1fr}
+.where div{padding-left:14px;border-left:1px solid var(--frame)}
 .where dt{font-size:13px;color:var(--wood)}
 .where dd{font-weight:500}
-.price details{background:var(--line) 0 0/100% 1px no-repeat,var(--line) 0 100%/100% 1px no-repeat;max-width:680px;margin:0 auto}
+.price details{background:var(--line) 0 0/100% 1px no-repeat,var(--line) 0 100%/100% 1px no-repeat}
 /* 頁尾 */
-.contact{background:var(--c12);text-align:center}
+.contact{background:var(--c7);text-align:center}
+.contact .btns{justify-content:center}
 .contact .lead{margin:48px 0 30px;font-size:clamp(18px,2.4vw,26px);font-weight:600}
-.contact .btn{min-width:190px}
-.contact img{width:64px;margin:0 auto 28px}
+.contact .btn{min-width:200px}
+.contact img{width:56px;margin:0 auto 28px}
 .contact .home{font-size:13px;text-underline-offset:4px;display:inline-block;padding:10px}
-/* 兩種版面：720px 以上是電腦與平板版，以下是手機版 */
+/* 捲動時依序浮現；沒有 JS 或關閉動態時直接顯示 */
+.rise{opacity:0;transform:translateY(18px)}
+.rise.on{opacity:1;transform:none;transition:opacity .7s ease var(--d,0s),transform .7s ease var(--d,0s)}
+
+/* ── 電腦與平板版 ── */
 @media(min-width:720px){
-  section,.contact{padding:clamp(64px,7.5vw,104px) clamp(36px,5vw,64px);overflow:clip}
-  .in,.price .in{max-width:1120px}
-  .hd,.menu ul{max-width:1248px;padding-left:clamp(36px,5vw,64px);padding-right:clamp(36px,5vw,64px)}
-  .quick{display:flex;gap:clamp(18px,2.6vw,38px);margin-left:auto;margin-right:clamp(18px,2.6vw,34px)}
-  .quick a{font-size:14px;text-decoration:none;white-space:nowrap;padding:10px 0;color:var(--soft)}
-  .quick a:hover{color:var(--butter)}
-  /* 標題靠左，內容放右側 */
-  .k,.t,.sub,.ph,.small{text-align:left}
-  .t{font-size:clamp(25px,2.9vw,38px)}
-  .t:after{margin-left:0}
-  .split .t .nb{display:block}
-  .contact .t{text-align:center}
-  .contact .t:after{margin-left:auto}
+  :root{--pad:clamp(36px,5vw,64px);--bar:46px}
+  .hd,.menu ul,.steps-bar{max-width:calc(1120px + 2*var(--pad))}
+  .now{display:none}
+  .steps-bar{margin:0 auto;padding:0 var(--pad);gap:clamp(6px,1vw,14px)}
+  .steps-bar a{background:linear-gradient(rgba(236,217,187,.2),rgba(236,217,187,.2)) 0 0/100% 3px no-repeat;font-size:13px;line-height:43px;padding-top:3px;color:var(--soft);white-space:nowrap;letter-spacing:.02em}
+  .steps-bar i{font:500 13px var(--serif);color:var(--wood);margin-right:7px}
+  .steps-bar a[aria-current]{color:var(--butter);font-weight:700}
+  section,.contact{padding-top:clamp(72px,8vw,116px);padding-bottom:clamp(72px,8vw,116px)}
+  .in{max-width:1120px}
+  .ch{gap:22px;margin-bottom:clamp(40px,5vw,64px);font-size:18px}
+  .ch b{font-size:clamp(58px,6vw,84px)}
+  .t{font-size:clamp(26px,3vw,40px);line-height:1.55}
+  .split .t .nb,.phase .t .nb{display:block}
   .split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);column-gap:clamp(32px,5vw,80px);grid-template-rows:repeat(6,auto) 1fr;align-items:start}
   .split>*{grid-column:1}
-  .split>.main{grid-column:2;grid-row:1/span 7;margin-top:0;margin-bottom:0}
+  .split>.main{grid-column:2;grid-row:1/span 7;margin:0}
   .split>.full{grid-column:1/-1}
-  .split .btns,.split .tags{justify-content:flex-start}
-  /* 首屏：左文字、右照片 */
-  .hero{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);min-height:clamp(470px,48vw,calc(100svh - var(--hd)));text-align:left;place-items:stretch}
-  .hero-bg{position:relative;inset:auto;grid-column:2;grid-row:1;gap:3px;height:0;min-height:100%}
-  .hero-ov{display:none}
-  .hero-in{grid-column:1;grid-row:1;align-self:center;padding:40px 20px 40px max(clamp(36px,5vw,64px),calc((100vw - 1120px)/2))}
-  .hero-in>img{width:clamp(48px,5vw,70px);margin:0 0 20px}
+  .split>.ch{grid-row:1}
+  .split>.ch~.main{grid-row:2/span 6}
+  .hero{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);min-height:clamp(470px,48vw,calc(100svh - var(--hd) - var(--bar)))}
+  .hero-bg{grid-column:2;grid-row:1;height:0;min-height:100%}
+  .hero-in{grid-column:1;grid-row:1;align-self:center;padding:40px 20px 40px max(var(--pad),calc((100vw - 1120px)/2))}
+  .hero-in>img{width:clamp(44px,4.4vw,62px)}
   .hero h1{font-size:clamp(27px,3.15vw,50px);white-space:nowrap}
-  .hero .btns{justify-content:flex-start}
-  .hero .btn{padding:0 clamp(18px,2vw,28px)}
-  /* 適合誰、教學步驟、教室：四欄並排 */
-  .who,.num{grid-template-columns:repeat(4,1fr)}
+  .hero .btn{padding:0 clamp(18px,2vw,30px)}
+  .feats{gap:14px}
+  .feats li{padding:clamp(18px,2vw,26px)}
+  .who,.num{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
   .who li,.num li{padding:clamp(16px,2vw,26px)}
-  .who p,.num p{text-wrap:balance}
-  .intro{min-height:clamp(320px,34vw,480px)}
-  .worry .a-row{margin-bottom:12px}
-  /* 分頁：左側直排選單 */
-  .tabs{grid-template-columns:1fr;margin:14px 0 0}
-  .tabs button{text-align:left;padding:10px 20px}
-  #steps .sub{margin-bottom:0}
-  #steps .tags{justify-content:flex-start}
+  .who b,.num b{margin-bottom:14px}
+  .intro{min-height:clamp(320px,36vw,520px)}
+  .intro h2{font-size:clamp(30px,3.8vw,50px)}
+  /* 三個階段：直排時間軸，全部展開 */
+  .phase .tabs{display:none}
+  .phase [role=tabpanel][hidden]{display:grid!important}
+  .phase [role=tabpanel]{position:relative;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);column-gap:clamp(32px,5vw,80px);grid-template-rows:repeat(4,auto) 1fr;align-items:start;padding:0 0 clamp(48px,6vw,76px) 40px}
+  .phase [role=tabpanel]>*{grid-column:1}
+  .phase [role=tabpanel]>.pc{grid-column:2;grid-row:1/span 5}
+  .phase [role=tabpanel]:before{content:"";position:absolute;left:0;top:6px;width:15px;height:15px;border-radius:50%;border:1px solid var(--butter);background:var(--c2);box-shadow:inset 0 0 0 4px var(--c2),inset 0 0 0 9px var(--wood);z-index:1}
+  .phase [role=tabpanel]:after{content:"";position:absolute;left:7px;top:22px;bottom:-6px;width:1px;background:var(--frame)}
+  .phase [role=tabpanel]:last-of-type{padding-bottom:0}
+  .phase [role=tabpanel]:last-of-type:after{display:none}
+  .phase>.t{margin-bottom:clamp(36px,4vw,56px)}
+  .ps{font-size:13px;color:var(--wood);margin-bottom:6px;line-height:1.7}
+  .ps b{letter-spacing:.06em;margin-left:10px;color:var(--butter)}
+  .ph{font-size:clamp(20px,2vw,25px)}
+  .phase .sub{margin:0!important}
+  .days li:first-child{padding-top:0}
+  .phase .stack{grid-template-columns:repeat(3,1fr)}
+  .phase .stack .card{padding:22px 20px}
+  .stack .tag{display:table;margin:4px 0 0}
   #content .split{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}
   #content .pair{grid-template-columns:1fr}
   #content .pair img{aspect-ratio:1.15/1}
-  #content .tabs{grid-template-columns:repeat(3,1fr);margin:14px 0 20px}
-  #content .tabs button{text-align:center;padding:8px 6px}
-  .kit{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
-  /* 教學方式 */
-  .teach{padding:0}
-  .teach-h .k,.teach-h .t{text-align:center}
-  .teach-h .t:after{margin-left:auto}
-  .teach-h .t .nb{display:inline-block}
-  .teach>.small{text-align:center}
-  .teach>.in{max-width:1248px;padding:36px clamp(36px,5vw,64px) clamp(64px,7.5vw,104px)}
-  /* 小幫手 */
-  .phone{width:100%;max-width:400px;margin:0;justify-self:center}
-  #helper .center:not(h3){text-align:left}
-  #helper .stats{margin-top:4px}
-  .order{margin-top:44px}
-  /* 回饋 */
-  #voice .lead{text-align:left;margin:0}
-  .car{width:100%;max-width:none}
+  .grid2{gap:14px}
+  .grid2 .card{padding:20px 22px}
+  /* 教學步驟：四格像階梯一格一格往上 */
+  .teach-ch{padding:clamp(72px,8vw,116px) var(--pad) 0}
+  .teach-ch .ch{margin-bottom:clamp(32px,4vw,48px)}
+  .teach-top{aspect-ratio:2.05;max-height:82svh;width:100%}
+  .teach-bg{position:absolute;inset:0;grid-template-columns:repeat(3,1fr)}
+  .teach-h{padding:clamp(32px,4.4vw,64px) max(var(--pad),calc((100vw - 1120px)/2)) 0}
+  .teach>.small{max-width:calc(1120px + 2*var(--pad));margin-left:auto;margin-right:auto}
+  .teach>.in{max-width:calc(1120px + 2*var(--pad));padding:clamp(48px,6vw,80px) var(--pad) clamp(72px,8vw,116px)}
+  .num{margin-top:-20px}
+  .num li:nth-child(1){margin-top:120px}.num li:nth-child(2){margin-top:80px}.num li:nth-child(3){margin-top:40px}
+  .goal{margin-top:14px;padding:32px clamp(20px,2.4vw,30px)}
+  .phone{width:100%;max-width:400px;justify-self:center}
+  .order{margin-top:48px}
+  .order .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .order .cols div+div{background:none}
+  .order>h3{font:600 19px/1.6 var(--serif)}
+  .stats{margin-bottom:22px}
   .slide img{height:clamp(420px,46vw,600px)}
-  .grad{margin-top:clamp(56px,7vw,96px)}
-  /* 關於 */
-  .about{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(32px,6vw,96px);align-items:center;padding-left:max(clamp(36px,5vw,64px),calc((100vw - 1000px)/2));padding-right:max(clamp(36px,5vw,64px),calc((100vw - 1000px)/2))}
-  .about-img{width:100%;margin:0;aspect-ratio:3/4;border-radius:18px;object-position:50% 50%}
-  .about .in{margin:0;padding:0;text-align:left}
-  .about .lead{text-align:left}
-  .rooms{grid-template-columns:repeat(4,1fr)}
-  /* 費用 */
-  .price .amt{text-align:left;margin:0}
+  .grad{margin-top:clamp(64px,8vw,104px)}
+  .grads{display:grid;grid-template-columns:75fr 69.8fr 56.2fr;gap:10px}
+  .grads img{width:100%}
+  .about .in{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);column-gap:clamp(32px,6vw,96px);grid-template-rows:repeat(7,auto) 1fr}
+  .about .in>*{grid-column:2}
+  .about .in>.ch{grid-column:1/-1}
+  .about .in>.about-img{grid-column:1;grid-row:2/span 8;height:100%;max-height:640px}
+  .rooms{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .price .where{align-self:center}
-  .price .h3{margin-top:clamp(44px,5vw,64px)}
-  .price details{max-width:none;width:100%}
+  .price .h3{margin:clamp(44px,5vw,64px) 0 24px;font:600 19px/1.6 var(--serif)}
+  .flow{margin-bottom:44px}
+  .flow li{padding-right:14px}
+  .flow li+li:after{right:calc(100% + 12px);width:calc(100% - 64px)}
 }
 @media(min-width:720px) and (max-width:1023px){
   .hero p br{display:none}
   .hero p .nb{display:block}
-  .split .feats li{display:block;padding:18px 16px}
-  .split .feats svg{display:block;width:40px;height:40px;margin:0 0 8px}
+  .who p .nb{display:inline}
+  .phase .stack{grid-template-columns:1fr}
+  .stack .tag{display:inline-block;margin:0 0 0 8px}
   #content .grid2.one{grid-template-columns:1fr}
   #content .pair img{aspect-ratio:1/1.3}
+  .kit li{font-size:12px}.kit img{height:60px}
   .who h3,.num h3{font-size:15px;letter-spacing:.02em}
-  .who p,.num p{font-size:14px;letter-spacing:.02em;line-height:1.7}
   #helper .split{grid-template-columns:1fr 1fr;column-gap:32px}
-  #helper .stats span{letter-spacing:0;padding:0}
+  #helper .stats div{padding-left:10px}
+  #helper .stats span{letter-spacing:0;font-size:12px}
   #helper .center:not(h3){font-size:14px;letter-spacing:.01em}
   #voice .lead{font-size:15px;letter-spacing:.02em}
-  .about .stats span{letter-spacing:0;padding:0 2px}
-  .kit{grid-template-columns:repeat(5,1fr);gap:8px}
-  .kit li{padding:12px 4px 10px;font-size:12px;letter-spacing:0}
-  .kit img{height:60px;padding:0 6px}
-  .days li{grid-template-columns:104px 1fr;gap:12px}
 }
+
+/* ── 手機版 ── */
 @media(max-width:719.98px){
-  .quick{display:none}
-  section,.contact{padding-top:56px;padding-bottom:56px}
-  .teach{padding:0}
-  .hero{padding:0}
-  .intro{min-height:46svh}
-  .sub{text-wrap:balance}
-  .teach-top{aspect-ratio:auto;max-height:none}
-  .teach-bg{position:static;grid-template-columns:1fr 1fr}
+  .steps-bar span,.steps-bar i{display:none}
+  .hero-bg{height:44svh;min-height:300px}
+  .hero-in{padding:36px var(--pad) 60px}
+  .hero-in>img{display:none}
+  .hero .btns .btn{flex:1;padding:0 10px}
+  /* 編號：一條直線串起來 */
+  .who li,.num li{position:relative;border:0;display:grid;grid-template-columns:36px 1fr;column-gap:18px;padding:0 0 26px}
+  .who li:last-child{padding-bottom:0}
+  .who b,.num b{grid-row:1/3}
+  .who li:not(:last-child):after,.num li:after{content:"";position:absolute;left:18px;top:42px;bottom:6px;width:1px;background:var(--frame)}
+  .teach .lead{margin-bottom:30px}
+  .num li:nth-child(4):after{bottom:-4px}
+  .ps{display:none}
+  .teach-bg{grid-template-columns:1fr 1fr}
   .teach-bg img{aspect-ratio:3/4}
   .teach-bg img:nth-child(2){grid-column:1/-1;order:-1;aspect-ratio:4/5}
-  .teach-h{position:absolute;inset:0 0 auto}
-  .feats{gap:10px}.feats li{padding:18px 14px;display:block}.feats svg{width:38px;height:38px;display:block;margin:0 0 6px}.feats h3{font-size:15px;letter-spacing:.02em}.feats p{font-size:13px}
-  .facts{padding:12px 20px}
-  /* 編號方框：一欄一則，數字在左 */
-  .who,.num{grid-template-columns:1fr;gap:10px}
-  .who li,.num li{display:grid;grid-template-columns:36px 1fr;column-gap:16px;padding:16px 18px;align-items:center}
-  .who b,.num b{grid-row:1/3;margin:0}
-  .who p,.num p{margin:0;font-size:14px;line-height:1.7}
-  /* 照片：左右滑動 */
-  .rooms,.grads{display:flex;gap:10px;margin-left:-20px;margin-right:-20px;padding:0 20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none}
+  .rooms,.grads{display:flex;gap:10px;margin-left:calc(-1*var(--pad));margin-right:calc(-1*var(--pad));padding:0 var(--pad);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);scrollbar-width:none}
   .rooms::-webkit-scrollbar,.grads::-webkit-scrollbar{display:none}
   .rooms li{flex:0 0 70%;scroll-snap-align:start}
   .grads img{flex:none;width:auto;height:340px;scroll-snap-align:start}
+  .phone{margin:0 0 30px;max-width:none}
+  .stats{margin-bottom:24px}
+  .stats div{padding-left:10px}.stats span{font-size:12.5px;letter-spacing:.01em}
+  .order{margin-top:28px;padding:20px}
+  .order .cols div{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:baseline;padding:10px 0}
+  .order .cols div:last-child{padding-bottom:0}
+  .order .cols h3{font-size:15px}.order .cols p{font-size:14px}
+  #voice .lead{margin-bottom:24px}
   .slide img{height:min(56svh,440px)}
   .grad{margin-top:52px}
-  .flow{margin-left:-10px;margin-right:-10px}.flow li{padding:50px 4px 0;font-size:13px;letter-spacing:0}
-  .where dd{font-size:14px;letter-spacing:.02em}
-  .kit{grid-template-columns:repeat(3,1fr);gap:8px}
-  .kit img{height:68px}
-  .days li{grid-template-columns:100px 1fr;gap:12px}
-  .order .cols{grid-template-columns:1fr;gap:0;margin-top:10px}
-  .order .cols div{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:baseline;text-align:left;padding:10px 0}
-  .order .cols div+div{background:var(--line) 0 0/100% 1px no-repeat}
-  .order .cols h3{font-size:15px}.order .cols p{font-size:14px}
+  .about-img{aspect-ratio:1/1.05;object-position:50% 70%;margin-bottom:32px}
+  .kit{grid-template-columns:repeat(3,1fr)}
   .grid2.one{grid-template-columns:1fr}
+  .days li{grid-template-columns:96px 1fr;gap:12px}
+  .amt{margin-bottom:26px}
+  /* 報名流程維持橫式時間軸 */
+  .flow{margin:18px 0 34px}
+  .flow li{padding-right:8px;font-size:13px;line-height:1.75;letter-spacing:0}
+  .where{margin-bottom:30px}
+  .where dd{font-size:14px;letter-spacing:.02em}
 }
-@media(max-width:360px){.flow li{padding:48px 1px 0;font-size:11.5px}}
-@media(prefers-reduced-motion:reduce){.run{overflow-x:auto}.run-track{animation:none}.run-set[aria-hidden]{display:none}html{scroll-behavior:auto;scroll-snap-type:none}}
+@media(max-width:360px){:root{--pad:18px}.brand{letter-spacing:.06em}.now{font-size:12px}.menu-btn{padding:0 12px}.hero h1{font-size:27px}.t{font-size:23px}.flow li{font-size:11.5px;padding-right:4px}}
+@media(prefers-reduced-motion:reduce){.run{overflow-x:auto}.run-track{animation:none}.run-set[aria-hidden]{display:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header>
   <div class="hd">
     <a class="brand" href="/" aria-label="回 77waxing 首頁"><i aria-hidden="true"></i>77WAXING</a>
-    <nav class="quick" aria-label="常用段落"><a href="#steps">上課流程</a><a href="#content">學習內容</a><a href="#voice">學員回饋</a><a href="#faq">常見問題</a><a href="#price">費用與報名</a></nav>
+    <span class="now" aria-hidden="true"></span>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">目錄</button>
   </div>
+  <nav class="steps-bar" aria-label="課程六個章節"><a href="#summary" aria-label="第 1 章 認識課程"><i>1</i><span>認識課程</span></a><a href="#steps" aria-label="第 2 章 學會技術"><i>2</i><span>學會技術</span></a><a href="#intimate" aria-label="第 3 章 動手實作"><i>3</i><span>動手實作</span></a><a href="#helper" aria-label="第 4 章 結業之後"><i>4</i><span>結業之後</span></a><a href="#about" aria-label="第 5 章 認識綺綺"><i>5</i><span>認識綺綺</span></a><a href="#faq" aria-label="第 6 章 報名上課"><i>6</i><span>報名上課</span></a></nav>
   <nav class="menu" id="menu" aria-label="課程目錄" hidden>
     <ul>
       <li><a href="#summary">課程重點</a></li><li><a href="#who">適合誰</a></li><li><a href="#worry">你的擔心</a></li><li><a href="#steps">上課流程</a></li><li><a href="#content">學習內容</a></li><li><a href="#intimate">教學方式</a></li><li><a href="#class">學員實作</a></li><li><a href="#helper">課後小幫手</a></li><li><a href="#voice">學員回饋</a></li><li><a href="#about">關於綺綺</a></li><li><a href="#space">上課地點</a></li><li><a href="#faq">常見問題</a></li><li><a href="#price">費用與報名</a></li>
@@ -390,6 +406,7 @@ details p{color:var(--soft);padding:0 2px 18px}
 
 <section class="sum" id="summary">
   <div class="in split">
+    <p class="ch full"><b>01</b>認識課程</p>
     <p class="k">COURSE</p>
     <h2 class="t">熱蠟職人全科班，<br>四大特色一張看懂</h2>
     <ol class="feats body main">
@@ -408,9 +425,9 @@ details p{color:var(--soft);padding:0 2px 18px}
     <p class="k">FOR YOU</p>
     <h2 class="t">這堂課，<span class="nb">為這四種人設計</span></h2>
     <ol class="who body">
-      <li><b>1</b><h3>零經驗的美業小白</h3><p>從預習影片開始，一步一步帶你</p></li>
-      <li><b>2</b><h3>想再加強的美容師</h3><p>一對一在旁邊，即時調整你的手法</p></li>
-      <li><b>3</b><h3>想拓展項目的店家</h3><p>從接待到完整服務流程，一次學會</p></li>
+      <li><b>1</b><h3>零經驗的美業小白</h3><p><span class="nb">從預習影片開始，</span><span class="nb">一步一步帶你</span></p></li>
+      <li><b>2</b><h3>想再加強的美容師</h3><p><span class="nb">一對一在旁邊，</span><span class="nb">即時調整你的手法</span></p></li>
+      <li><b>3</b><h3>想拓展項目的店家</h3><p><span class="nb">從接待到完整服務流程，</span><span class="nb">一次學會</span></p></li>
       <li><b>4</b><h3>想發展一技之長的斜槓族</h3><p>平日、假日都能安排上課</p></li>
     </ol>
   </div>
@@ -441,7 +458,8 @@ details p{color:var(--soft);padding:0 2px 18px}
 </section>
 
 <section id="steps">
-  <div class="in split" data-tabs>
+  <div class="in phase" data-tabs>
+    <p class="ch full"><b>02</b>學會技術</p>
     <p class="k">STEPS</p>
     <h2 class="t">三個階段，<span class="nb">從預習走到接客</span></h2>
     <div class="tabs" role="tablist" aria-label="上課流程">
@@ -450,19 +468,24 @@ details p{color:var(--soft);padding:0 2px 18px}
       <button type="button" role="tab" id="st3" aria-controls="sp3" aria-selected="false" tabindex="-1"><small>STEP 3</small>結業陪跑</button>
     </div>
     <div id="sp1" class="main" role="tabpanel" aria-labelledby="st1">
+      <p class="ps">STEP 1<b>課前預習</b></p>
       <h3 class="ph">還沒上課，就先開始學</h3>
-      <p class="sub" style="margin-bottom:0">報名後，就會收到四支預習影片，先有概念，上課更快上手</p>
+      <p class="sub" style="margin-bottom:0"><span class="nb">報名後，</span><span class="nb">就會收到四支預習影片，</span><span class="nb">先有概念，</span><span class="nb">上課更快上手</span></p>
       <p class="tags" style="margin:14px 0 20px"><span class="tag">不限次數，無限重複回看</span></p>
+      <div class="pc">
       <ul class="grid2 vid">
         <li class="card"><small>VIDEO 01</small><h3>熱蠟初了解</h3></li>
         <li class="card"><small>VIDEO 02</small><h3>軟蠟初步認識</h3></li>
         <li class="card"><small>VIDEO 03</small><h3>硬蠟初步認識</h3></li>
         <li class="card"><small>VIDEO 04</small><h3>除毛觀念破解</h3></li>
       </ul>
+      </div>
     </div>
     <div id="sp2" class="main" role="tabpanel" aria-labelledby="st2" hidden>
+      <p class="ps">STEP 2<b>真人實戰</b></p>
       <h3 class="ph">實體課程 3＋1</h3>
       <p class="sub" style="margin-bottom:10px">三天實體課程，再加一天彈性課程</p>
+      <div class="pc">
       <ol class="days">
         <li><div><b>DAY 1</b><small>約 6 小時</small></div><div><h3>軟蠟</h3><p>手腳細毛，練熟軟蠟</p></div></li>
         <li><div><b>DAY 2</b><small>約 3–4 小時</small></div><div><h3>學科原理＋接待流程</h3><p>親身體驗＋硬蠟預習</p></div></li>
@@ -470,14 +493,18 @@ details p{color:var(--soft);padding:0 2px 18px}
         <li><div><b>＋1</b></div><div><h3>彈性課程</h3><p>依進度補強</p></div></li>
       </ol>
       <div class="models"><img src="/assets/course/bg-models.webp" alt="" width="533" height="700" loading="lazy" class="bg"><div class="ov"></div><b>4–6 位</b><p>真人模特兒實作</p><p>實作經驗多，才敢真正接待客人</p></div>
+      </div>
     </div>
     <div id="sp3" class="main" role="tabpanel" aria-labelledby="st3" hidden>
+      <p class="ps">STEP 3<b>結業陪跑</b></p>
       <h3 class="ph">結業，才是開始</h3>
       <p class="sub" style="margin-bottom:20px">結業後，一直有人陪著你</p>
+      <div class="pc">
       <div class="stack">
         <div class="card"><h3>技術回訓</h3><ul class="dots"><li>一年內可回來複訓</li><li>接客後的手法健檢</li><li>不定期進修研習</li></ul></div>
         <div class="card"><h3>創業陪跑課程<span class="tag">籌備中・線上</span></h3><ul class="dots"><li>成本計算與定價</li><li>個人定位</li><li>社群經營與輪播貼文</li><li>開業準備</li></ul></div>
         <div class="card"><h3>課後陪跑</h3><ul class="dots"><li>課後群組・永久真人解答</li><li>課後熱蠟小幫手</li><li>多品牌叫貨・學生折扣</li><li>學員成果分享</li></ul></div>
+      </div>
       </div>
     </div>
   </div>
@@ -524,6 +551,9 @@ details p{color:var(--soft);padding:0 2px 18px}
 </section>
 
 <section class="teach" id="intimate">
+  <div class="teach-ch"><div class="in">
+    <p class="ch full"><b>03</b>動手實作</p>
+  </div></div>
   <div class="teach-top">
     <div class="teach-bg"><img src="/assets/course/teach-1.webp" alt="上課時兩人一起練習熱蠟操作" width="664" height="905" loading="lazy"><img src="/assets/course/teach-2.webp" alt="綺綺在旁邊，看學員為模特兒操作熱蠟" width="756" height="1165" loading="lazy"><img src="/assets/course/teach-3.webp" alt="上課時手把手練習撕除熱蠟" width="724" height="1030" loading="lazy"></div>
     <div class="teach-ov"></div>
@@ -540,9 +570,9 @@ details p{color:var(--soft);padding:0 2px 18px}
     <p class="lead">學習，就是不斷反覆練習，<br>在錯誤裡，慢慢找到手感。</p>
     <ol class="num">
       <li><b>1</b><h3>先看示範</h3><p>看綺綺完整做一次</p></li>
-      <li><b>2</b><h3>從簡單開始</h3><p>手腳細毛，再到腋下、私密</p></li>
-      <li><b>3</b><h3>反覆練習</h3><p>做錯沒關係，當場幫你調整</p></li>
-      <li><b>4</b><h3>真人實作</h3><p>綺綺在旁邊，陪你完成每一位</p></li>
+      <li><b>2</b><h3>從簡單開始</h3><p><span class="nb">手腳細毛，</span><span class="nb">再到腋下、私密</span></p></li>
+      <li><b>3</b><h3>反覆練習</h3><p><span class="nb">做錯沒關係，</span><span class="nb">當場幫你調整</span></p></li>
+      <li><b>4</b><h3>真人實作</h3><p><span class="nb">綺綺在旁邊，</span><span class="nb">陪你完成每一位</span></p></li>
     </ol>
     <div class="goal"><small>GOAL</small><b>結業時，你能獨立操作</b><p>從看我做、陪你做，<span class="nb">到你自己完成一整套服務</span></p></div>
     <p class="lead" style="margin:0">每一位熱蠟師，<span class="nb">都是從第一次開始的。</span></p>
@@ -551,6 +581,7 @@ details p{color:var(--soft);padding:0 2px 18px}
 
 <section id="helper">
   <div class="in split">
+    <p class="ch full"><b>04</b>結業之後</p>
     <p class="k">AFTER CLASS</p>
     <h2 class="t">課後熱蠟小幫手</h2>
     <p class="sub">面對客人時的大小問題，<span class="nb">打開就找得到答案</span></p>
@@ -594,8 +625,9 @@ details p{color:var(--soft);padding:0 2px 18px}
 </section>
 
 <section class="about" id="about">
-  <img src="/assets/course/about.webp" alt="綺綺站在七七美學空間裡" width="344" height="458" loading="lazy" class="about-img">
   <div class="in">
+    <p class="ch full"><b>05</b>認識綺綺</p>
+    <img src="/assets/course/about.webp" alt="綺綺站在七七美學空間裡" width="344" height="458" loading="lazy" class="about-img">
     <p class="k">ABOUT</p>
     <h2 class="t">嗨，我是綺綺</h2>
     <p>從香港來到台灣，在基隆從零開始，<br>沒有背景，也沒有客源。</p>
@@ -619,6 +651,7 @@ details p{color:var(--soft);padding:0 2px 18px}
 
 <section id="faq">
   <div class="in split">
+    <p class="ch full"><b>06</b>報名上課</p>
     <p class="k">Q&amp;A</p>
     <h2 class="t" style="margin-bottom:24px">報名前，你可能想問</h2>
     <div class="main">
@@ -715,6 +748,42 @@ details p{color:var(--soft);padding:0 2px 18px}
     slides[at].hidden = false;
     count.textContent = `${at + 1} / ${slides.length}`;
   }));
+  // 章節進度：六格依序填滿，並標出目前走到第幾步
+  const bar = [...document.querySelectorAll('.steps-bar a')], now = document.querySelector('.now');
+  const starts = bar.map(a => document.querySelector(a.hash)), end = document.getElementById('contact');
+  let queued = false;
+  const progress = () => {
+    queued = false;
+    const line = innerHeight * .5;
+    const tops = [...starts, end].map(el => el.getBoundingClientRect().top - line);
+    const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    let current = -1;
+    bar.forEach((a, i) => {
+      const done = atEnd ? 1 : Math.min(1, Math.max(0, -tops[i] / (tops[i + 1] - tops[i])));
+      a.style.setProperty('--p', done);
+      if (atEnd || tops[i] <= 0) current = i;
+    });
+    bar.forEach((a, i) => i === current ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'));
+    now.textContent = current < 0 ? '' : `${current + 1}／6 ${bar[current].textContent.slice(1)}`;
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(progress); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  new ResizeObserver(queue).observe(document.body);
+  progress();
+
+  // 內容依序浮現，只處理還沒進到畫面的項目
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    const seen = new IntersectionObserver(list => list.forEach(e => {
+      if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add('on'); seen.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.feats,.who,.num,.chat,.flow').forEach(list => [...list.children].forEach((el, i) => {
+      if (el.getBoundingClientRect().top < innerHeight) return;
+      el.style.setProperty('--d', `${Math.min(i, 3) * .12}s`);
+      el.classList.add('rise');
+      seen.observe(el);
+    }));
+  }
 })();
 </script>
 </body>
