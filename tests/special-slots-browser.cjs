@@ -9,20 +9,20 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));
 });
 const appStub='const apps=[{name:"[DEFAULT]"}];export const initializeApp=(_c,name="[DEFAULT]")=>{let a=apps.find(x=>x.name===name);if(!a)apps.push(a={name});return a};export const getApp=()=>apps[0];export const getApps=()=>apps;';
-const authStub='const auth={currentUser:{uid:"admin",isAnonymous:false,getIdToken:async()=>"t"},authStateReady:async()=>{}};export const getAuth=()=>auth;export const browserLocalPersistence={};export const setPersistence=async()=>{};export const signOut=async()=>{};export const signInWithCustomToken=async()=>{};export const signInAnonymously=async()=>({user:auth.currentUser});export const updateProfile=async()=>{};export const onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(auth.currentUser),0);return()=>{}};';
+const authStub='const auth={currentUser:{uid:"admin",isAnonymous:false,getIdToken:async()=>"t"},authStateReady:async()=>{}};export const getAuth=()=>auth;export const browserLocalPersistence={};export const setPersistence=async()=>{};export const signOut=async()=>{};export const signInWithEmailAndPassword=async()=>({user:auth.currentUser});export const signInWithCustomToken=async()=>{};export const signInAnonymously=async()=>({user:auth.currentUser});export const updateProfile=async()=>{};export const onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(auth.currentUser),0);return()=>{}};';
 const storeStub=`const rows=window.mockRows;const listeners=new Set();const emit=()=>listeners.forEach(fn=>fn());let n=0;
 const snap=ref=>({id:ref.id,ref,exists:()=>rows[ref.path]!==undefined,data:()=>rows[ref.path]&&structuredClone(rows[ref.path])});
 const ops={'==':(a,b)=>a===b,'>=':(a,b)=>a>=b,'<=':(a,b)=>a<=b};
-const list=q=>{const docs=Object.keys(rows).filter(k=>k.split('/')[0]===q.collection).map(k=>snap({id:k.split('/')[1],path:k})).filter(d=>(q.filters||[]).every(f=>!ops[f.op]||ops[f.op](d.data()[f.field],f.value)));return{docs,forEach:f=>docs.forEach(f),empty:!docs.length};};
+const list=q=>{const docs=Object.keys(rows).filter(k=>k.split('/')[0]===q.collection).map(k=>snap({id:k.split('/')[1],path:k})).filter(d=>(q.filters||[]).every(f=>!ops[f.op]||ops[f.op](f.field==='__id__'?d.id:d.data()[f.field],f.value)));return{docs,forEach:f=>docs.forEach(f),empty:!docs.length};};
 export const getFirestore=()=>({});export const collection=(_d,name)=>({collection:name});export const doc=(a,c,id)=>{if(a.collection){c=a.collection;id='new'+(++n)}return{id,path:c+'/'+id}};
-export const where=(field,op,value)=>({field,op,value});export const orderBy=()=>({});export const limit=()=>({});export const query=(c,...f)=>({...c,filters:f.filter(x=>x.field)});
+export const documentId=()=>'__id__';export const where=(field,op,value)=>({field,op,value});export const orderBy=()=>({});export const limit=()=>({});export const query=(c,...f)=>({...c,filters:f.filter(x=>x.field)});
 export const getDoc=async r=>snap(r);export const getDocFromServer=getDoc;export const getDocs=async q=>list(q);export const getDocsFromServer=getDocs;
 export const onSnapshot=(t,cb)=>{const fn=()=>{if(window.holdReads&&t.path?.includes('availability_'))return;cb(t.path?snap(t):list(t))};listeners.add(fn);setTimeout(fn,0);return()=>listeners.delete(fn)};
 export const serverTimestamp=()=>1;export const deleteField=()=>null;export const setDoc=async(r,d)=>{if(window.failWrites)throw Error('offline');rows[r.path]={...rows[r.path],...structuredClone(d)};emit()};export const updateDoc=setDoc;export const deleteDoc=async r=>{delete rows[r.path];emit()};export const addDoc=async()=>{};
 export const writeBatch=()=>({delete(){},set(){},update(){},commit:async()=>{}});
 export const runTransaction=async(_d,fn)=>{const w=[];const out=await fn({get:getDoc,set:(r,d)=>w.push(()=>rows[r.path]=structuredClone(d)),update:(r,d)=>w.push(()=>rows[r.path]={...rows[r.path],...d}),delete:r=>w.push(()=>delete rows[r.path])});w.forEach(f=>f());emit();return out};`;
 const DAY='2027-01-08',item=(id,name,minutes)=>({id,name,durationMinutes:minutes,durationLabel:`約 ${minutes} 分鐘`,priceLabel:'$999',enabled:true});
-let rows={'admins/admin':{},'settings/availability_2027-01-09':{blockedTimes:['14:00']},
+let rows={'admins/admin':{loginName:'admin'},'settings/availability_2027-01-09':{blockedTimes:['14:00']},
   // 店家只開 10:00、11:30、17:30 三個開始時間。
   'settings/availability_2027-01-05':{blockedTimes:['10:30','11:00','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','18:00']},'settings/general':{bookingStartTime:'10:00',bookingEndTime:'18:00'},
   'services/catalog-main':{categories:[{key:'women',slug:'women-waxing',name:'女士熱蠟',en:'WOMEN',enabled:true,notes:[],groups:[{id:'g',title:'主部位',kind:'main',items:[item('short','手臂',60),item('long','腿部',150)]}]}]}};
