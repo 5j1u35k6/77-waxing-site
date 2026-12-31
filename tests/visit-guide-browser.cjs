@@ -7,7 +7,7 @@ const catalog=[
   {key:'women',slug:'women-waxing',name:'女士熱蠟',en:'',intro:'',notes:[],groups:[group('主部位','私密處 VIO 全除','全腿')]},
   {key:'men',slug:'men-waxing',name:'男士熱蠟',en:'',intro:'',notes:[],groups:[group('主部位','胸腹')]},
   {key:'skin',slug:'skin-care',name:'肌膚管理',en:'',intro:'',notes:[],groups:[group('清粉刺保養','日常清粉刺','全臉細緻清潔')]},
-  {key:'body',slug:'body',name:'身體放鬆',en:'',intro:'',notes:[],groups:[group('身體項目','基礎胸部放鬆','腹部緊實課程')]},
+  {key:'body',slug:'body-relaxation',name:'身體放鬆',en:'',intro:'',notes:[],groups:[group('身體項目','基礎胸部放鬆','腹部緊實課程')]},
   {key:'empty',slug:'empty',name:'沒有項目',en:'',intro:'',notes:[],groups:[]},
 ];
 const bookings=[
@@ -56,6 +56,9 @@ const server=http.createServer((req,res)=>{
 
     await open('guest','?for=face,nope,toString');assert.match(await guide(),/做臉前一週/);assert.doesNotMatch(await guide(),/0\.5 公分/);
     await open('member','?for=wax');assert.match(await guide(),/0\.5 公分/);assert.doesNotMatch(await guide(),/做臉前一週/,'linked guide wins over the next booking');await page.locator('#mine button').nth(1).click();assert.match(await guide(),/做臉前一週/);
+    for(const [old,name] of [['women-waxing','女士熱蠟'],['skin-care','肌膚管理']]){mode='member';await page.goto(origin+'/services/'+old+'/');await page.waitForURL('**/services/?c='+old);await page.locator('#cats button[aria-pressed=true]').waitFor();await page.waitForTimeout(150);assert.equal(await page.locator('#care button[aria-pressed=true]').innerText(),name,'old category address keeps its category');}
+    await page.goto(origin+'/services/bust-care/');await page.waitForURL('**/services/?c=body-relaxation');await page.locator('#items button').first().waitFor();
+    await page.getByRole('button',{name:'腹部緊實課程'}).click();assert.match(await guide(),/請勿空腹或過飽/);
     await open('broken');assert.equal(await page.locator('#cats button').count(),5);await page.getByRole('button',{name:'臉部鬆筋'}).click();assert.match(await guide(),/請勿空腹或過飽/);
     assert.deepEqual(errors,[]);console.log('PASS: visit guide for guests, members, linked guides and catalog failure; no sideways scroll at 320/390/1280px. Firebase mocked.');
   }finally{await browser.close();server.close();}

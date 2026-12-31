@@ -1,6 +1,6 @@
 // Shared website / Apps Script content. Tests enforce ServiceCare.gs parity.
 globalThis.WaxingServiceCare = (() => {
-  const version = '20261231-care2';
+  const version = '20261231-care3';
   const safety = '以下為 77waxing 服務提醒，非醫療診斷或療效保證。若有疾病、用藥、懷孕、傷口或持續不適，請先告知店家，必要時諮詢醫師；勿自行停藥。';
   const during = ['開始前會確認服務範圍與當天狀況；施作中如有疼痛、灼熱或其他不適，請立即告知，暫停並評估是否繼續。'];
   const guides = {
@@ -11,7 +11,7 @@ globalThis.WaxingServiceCare = (() => {
         '毛髮請保留至少 0.5 公分，請勿自行剃除或修剪。',
         '若施作處有傷口、未癒合傷口、曬傷、發炎或皮膚疾病，請先告知並暫緩施作。',
         '若安排玩水、游泳或泡湯，請至少提前 5 天與店家討論時間；施作後仍應遵守一週內避免相關活動的提醒。',
-        '若懷孕，請事先告知目前週數與預產期；39 週以上暫不安排熱蠟除毛。',
+        '若懷孕，未滿 12 週、孕期不穩定或 39 週以上，暫時不適合熱蠟除毛；其他週數請先用 LINE 告知週數與預產期，確認後再安排。',
         '若有糖尿病、蟹足腫體質、異位性皮膚炎、蠶豆症，或正在服用抗生素、痘痘藥，請先諮詢醫師並告知店家。',
         '近期果酸換膚、皮膚薄弱、傳染性皮膚疾病、癌症治療中或腿部嚴重靜脈曲張者，請先告知；由店家與醫療專業人員評估是否適合。'
       ],
@@ -33,7 +33,7 @@ globalThis.WaxingServiceCare = (() => {
         '做臉前一週，請勿使用去角質、酸類產品。',
         '若有過敏、皮膚炎、酒糟肌等皮膚問題，請先諮詢並告知；狀況嚴重時請先就醫。',
         '若近期有宴客、拍攝等重要場合，請事先告知，以討論適合的安排。',
-        '若懷孕，請事先告知，確認產品與流程是否適合。',
+        '若懷孕，請事先告知，產品會換成孕婦適用的。',
         '若近期進行雷射、果酸、微整等醫美療程，請事先告知。'
       ],
       during,
@@ -52,7 +52,7 @@ globalThis.WaxingServiceCare = (() => {
       ]
     },
     massage: {
-      title: '鬆筋／臉部按摩',
+      title: '按摩・鬆筋',
       before: [
         '按摩、鬆筋前請勿空腹或過飽。',
         '若皮膚正處於過敏、發炎，或有特殊疾病、癌症等情形，請事先告知並暫緩按摩、鬆筋，先諮詢醫師。'
@@ -85,7 +85,7 @@ globalThis.WaxingServiceCare = (() => {
     },
     general: {
       title: '服務',
-      before: ['此項目的專屬須知尚待店家確認。請在施作前與 77waxing 確認適用的準備方式，並告知當天膚況、傷口、過敏、用藥或近期療程。'],
+      before: ['施作前請告知當天膚況、傷口、過敏、用藥或近期療程。'],
       during,
       after: ['請依本次實際項目與店家提供的照護方式進行；如有持續不適，請諮詢醫師。']
     }
@@ -96,7 +96,9 @@ globalThis.WaxingServiceCare = (() => {
     const context = `${category?.name || ''} ${category?.slug || ''} ${group?.id || ''} ${group?.title || ''}`;
     if (/熱蠟|除毛|wax/i.test(name)) return ['wax'];
     if (['women', 'men'].includes(key) || /熱蠟|waxing/i.test(context)) return ['wax'];
-    if (/胸腹/.test(name)) return ['bust', 'general'];
+    if (/胸腹/.test(name)) return ['bust', 'massage'];
+    // 首頁介紹：腹部緊實是「腹部按摩搭配保養手法」，用按摩的須知。
+    if (/腹部/.test(name)) return ['massage'];
     if (key === 'bust' || /美胸|胸部保養|bust-care|胸部放鬆|胸放鬆/.test(context + name)) return ['bust'];
     if (key === 'face' || /\u64a5筋|鬆筋|臉部按摩/.test(name) || /臉部放鬆|massage-price-list/.test(context)) return ['face', 'massage'];
     if (/skin-body|美背|屁屁|肩頸胸|臀部|背部/.test(context + name)) return ['general'];

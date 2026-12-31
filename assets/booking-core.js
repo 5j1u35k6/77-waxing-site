@@ -3,7 +3,7 @@ import { collection, doc, documentId, getDocFromServer, getDocsFromServer, onSna
 import { firebaseConfigured } from "./firebase-config.js?v=20261026-audit1";
 import { getPublicFirebase } from "./public-firebase.js?v=20261026-audit1";
 import { loadCatalog, normalizeDurationMinutes, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
-import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261231-care2';
+import { beforeCareMarkup, showServiceCare } from './service-care-ui.js?v=20261231-care3';
 import { bookingWindowText, lastBookableDate } from "./booking-window.js?v=20261231-monthly";
 import { extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-start";
 import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261222-late";

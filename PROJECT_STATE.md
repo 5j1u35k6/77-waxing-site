@@ -41,7 +41,8 @@
 - 給預約好的客人看：`services/index.html` + `assets/visit-guide.js`／`visit-guide.css`，樣式沿用首頁。LINE 通知的「施作前注意事項」和預約完成畫面都連到這頁。
 - 已用 LINE 登入的客人自動顯示自己接下來的預約（待確認、待付定金、已確認），最近的先選；沒登入也能看，自己選分類，同分類須知不同時再選項目。`?for=wax,face`（`service-care-content.js` 的 guides 代號）可直接指定須知。
 - 分類讀 `services/catalog-main`，須知只有 `assets/service-care-content.js` 一份，定金規則只有 `DEPOSIT_RULES` 一份。交通資訊和首頁 `#visit` 各有一份 HTML，要一起改（`tests/service-care.cjs` 會比對）。
-- `/services/<分類>/` 四個舊服務頁仍是舊版面（`catalog-dynamic.js`）。
+- 須知以官網首頁為主（店家 2026-12-31）：首頁小幫手有寫的，`service-care-content.js` 必須一致；首頁沒寫的細項由預約頁與這頁列出。沒有專屬須知的項目用同類的須知（腹部緊實用按摩），不顯示「尚待店家確認」。
+- 舊的 `/services/<分類>/` 都轉到 `/services/?c=<分類網址>` 並選好分類（四個舊頁是轉址檔，其他由 `404.html` 處理）。舊版面 `catalog-dynamic.js` 已沒有頁面使用。
 
 ## 預約前台
 
@@ -105,7 +106,7 @@
 - 稿中兩個預留位置已接上：「客人怎麼說」`#google-reviews` 使用店家專屬 Featurable Google 評論元件（`assets/home-reviews.js`，掛載點 `[data-home-recommend-slot]`）；「服務 Q&A」`#ig-videos` 使用 16 支 @77waxing Instagram Reel（`assets/home-qa-videos.js`，可左右滑動，點播放鈕才可操作該支影片）。
 - 2026-12-09 店家指示：首頁所有「LINE 預約」改成「預約」（連到網站預約頁 `/booking/`），另加「LINE 聯絡」按鈕（官方帳號 `https://line.me/R/ti/p/@517qsogs`）；頁首、選單、主視覺、「準備好了嗎？」區都有兩個按鈕（手機頁首只放「預約」，LINE 聯絡在選單裡）。之後店家更新 artifact 整頁替換時要保留這個改動。
 - 與稿不同之處只有：正式網站標題、favicon、Google 網站驗證、舊網址轉址腳本、上述兩個掛載點及其樣式。
-- 舊網址 `/about/`、`/first-visit/` → `#about`；`/space/` → `#space`；`/beginner/` → `#notice`；`/menu/` → `#services`；`/courses/` → `#cat-course`。`/services/*/` 服務頁與 `/booking/` 線上預約頁維持原狀。
+- 舊網址 `/about/`、`/first-visit/` → `#about`；`/space/` → `#space`；`/beginner/` → `#notice`；`/menu/` → `#services`；`/courses/` → `#cat-course`。`/services/*/` → `/services/?c=…`；`/booking/` 線上預約頁維持原狀。
 
 ## 首頁動畫
 

@@ -8,7 +8,10 @@ if(p===old||p.startsWith(old+'/')){
 }else{
   if(p==='/admin'||p.startsWith('/admin/'))p='/admin/';
   if(p==='/booking'||p.startsWith('/booking/'))p='/booking/';
+  // 舊的服務分類頁：開預約須知頁的同一分類。
+  const s=p.match(/^\/services\/([^/]+)\/?$/);
   const q=location.search?('&'+location.search.slice(1)):'';
-  location.replace('/?p='+encodeURIComponent(p)+'&v='+v+q+(location.hash||''));
+  if(s)location.replace('/services/?c='+s[1]);
+  else location.replace('/?p='+encodeURIComponent(p)+'&v='+v+q+(location.hash||''));
 }
 </script><p>Redirecting…</p>
