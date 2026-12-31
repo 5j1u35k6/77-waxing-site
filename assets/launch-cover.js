@@ -7,7 +7,7 @@
   const NAMES = { studio: '77Studio', select: '77select' };
   const otherName = NAMES[site === 'studio' ? 'select' : 'studio'];
   const SOCKET = 'wss://77-launch-cheer.max19450.workers.dev/';
-  const ROUND = 150; // 幾根木棒疊滿整個蓋板，滿了就清空重疊
+  const ROUND = 100; // 幾根木棒從螢幕底疊過蓋板頂端，滿了就清空重疊
   const KEY = '77-launch-cover';
 
   /* 要不要顯示 */
@@ -15,12 +15,6 @@
   const today = new Date().toLocaleDateString('en-CA');
   const remember = () => { try { localStorage.setItem(KEY, today); } catch { /* 無痕模式 */ } };
   const seen = () => { try { return localStorage.getItem(KEY) === today; } catch { return false; } };
-  if (params.get('from') === 'cover') { // 剛從另一站的蓋板過來，不再擋一次
-    remember();
-    params.delete('from');
-    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
-    return;
-  }
   const forced = params.has('cover');
   const deepLink = location.hash || ['p', 'product', 'collection', 'edit'].some((k) => params.has(k)); // 直接打開某個區塊或商品
   if (!forced && (deepLink || seen() || /bot|crawl|spider|lighthouse/i.test(navigator.userAgent))) return;
@@ -32,22 +26,24 @@
   box.dataset.site = site;
   box.setAttribute('aria-labelledby', 'lc-title');
   box.innerHTML = `
-    <div class="lc-sun"></div>
-    <canvas aria-hidden="true"></canvas>
-    <img class="lc-girl" src="${girl}" alt="77 比著勝利手勢的插畫" width="970" height="1250">
-    <canvas aria-hidden="true"></canvas>
-    <div class="lc-head"><h2 class="lc-title" id="lc-title"><span>${NAMES[site]}</span> <span>官網上線囉！</span></h2></div>
-    <div class="lc-foot">
-      <p class="lc-count" hidden></p>
-      <div class="lc-row"><button type="button" class="lc-stay">繼續看官網</button><a class="lc-go" href="${other}?from=cover">去 ${otherName}</a></div>
-      <button type="button" class="lc-cheer">恭喜77！（粵語）</button>
-    </div>`;
+    <canvas class="lc-back" aria-hidden="true"></canvas>
+    <div class="lc-wrap">
+      <div class="lc-card">
+        <div class="lc-sun"></div>
+        <h2 class="lc-title" id="lc-title"><span>${NAMES[site]}</span> <span>官網上線囉！</span></h2>
+        <img class="lc-girl" src="${girl}" alt="77 比著勝利手勢的插畫">
+        <div class="lc-row"><button type="button" class="lc-stay">繼續看官網</button><a class="lc-go" href="${other}">去 ${otherName}</a></div>
+      </div>
+      <button type="button" class="lc-cheer" lang="yue-Hant">恭喜晒77！</button>
+      <p class="lc-count">&nbsp;</p>
+    </div>
+    <canvas class="lc-front" aria-hidden="true"></canvas>`;
   document.body.prepend(box);
   document.documentElement.classList.add('lc-lock');
   box.showModal();
   const $ = (s) => box.querySelector(s);
   const [back, front] = box.querySelectorAll('canvas');
-  const girlImg = $('.lc-girl');
+  const card = $('.lc-card');
   const count = $('.lc-count');
   $('.lc-cheer').focus({ preventScroll: true });
   $('.lc-cheer').blur();
@@ -82,9 +78,10 @@
     W = box.clientWidth; H = box.clientHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     for (const c of [back, front]) { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
-    chest = girlImg.offsetHeight * 0.36; // 這個高度以下的木棒疊在 77 前面，以上的在背後，臉不會被蓋住
+    const bottom = H - card.offsetTop - card.offsetHeight, cap = H - card.offsetTop;
+    chest = bottom + card.offsetHeight * 0.2; // 這個高度以下的木棒疊在蓋板前面，以上的在背後，77 的臉不會被蓋住
     let low = 20, high = Math.max(W, H);
-    for (let i = 0; i < 12; i += 1) { const mid = (low + high) / 2; if (stack(mid).top < H) low = mid; else high = mid; }
+    for (let i = 0; i < 12; i += 1) { const mid = (low + high) / 2; if (stack(mid).top < cap) low = mid; else high = mid; }
     places = stack(high).list;
   }
 
@@ -146,8 +143,7 @@
     while (shown < target && !full && !sweep) dropOne();
     tick();
     const n = target % ROUND;
-    count.hidden = !target;
-    count.textContent = full || sweep ? '木棒疊滿蓋板，重新開始！' : `大家已經恭喜 ${target.toLocaleString('zh-TW')} 次，再 ${ROUND - n} 根疊滿`;
+    count.textContent = !target ? '按一下，掉一根木棒' : full || sweep ? '木棒疊滿蓋板，重新開始！' : `大家已經恭喜 ${target.toLocaleString('zh-TW')} 次，再 ${ROUND - n} 根疊滿`;
   }
 
   /* 共用計數：total 是伺服器上的總數，mine 是還沒被確認的 */
@@ -155,7 +151,7 @@
   const update = () => { target = Math.max(target, total + mine); catchUp(); };
   function send() {
     if (timer || !unsent || !socket || socket.readyState !== 1) return;
-    const n = Math.min(unsent, 10);
+    const n = Math.min(unsent, 7);
     socket.send(String(n)); unsent -= n;
     timer = setTimeout(() => { timer = 0; send(); }, Math.max(120, n * 100)); // 每秒最多 10 根，不超過伺服器上限
   }
@@ -179,7 +175,6 @@
   layout();
   let resizing = 0;
   window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (!closed && (box.clientWidth !== W || box.clientHeight !== H)) layout(); }, 150); });
-  girlImg.addEventListener('load', () => { chest = girlImg.offsetHeight * 0.36; tick(); });
 
   $('.lc-cheer').addEventListener('click', () => {
     mine += 1; unsent += 1;
