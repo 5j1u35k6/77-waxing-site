@@ -13,6 +13,7 @@
     const toggle=bar.querySelector('[data-admin-menu-toggle]');
     toggle?.setAttribute('aria-expanded',String(open));
     toggle?.setAttribute('aria-label',open?'收合選單':'展開選單');
+    if(!open)dispatchEvent(new Event('admin-menu-closed'));
   }
   const isOpen=()=>Boolean(sidebar()?.classList.contains('is-open'));
 

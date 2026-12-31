@@ -112,7 +112,8 @@
 ## 目前仍必要的保護／同步層
 
 - `admin-critical-preserve.js`：時間區間與永久刪除最後保護。
-- `admin-time-range.js`：預約時間區間顯示。
+- `admin-time-range.js`：預約時間區間顯示；起訖時間計算在 `booking-range.js`。
+- `admin-calendar-fit.js`、`admin-calendar-fit.css`：預約行事曆週、月滿版，字級依視窗與預約數自動調整，不藏預約。
 - `admin-record-actions.js`：預約／顧客刪除操作。
 - `admin-functions.js`：顧客快速資料與時段功能資料操作。
 - `admin-slot-calendar.js`：時段功能日期彈窗。

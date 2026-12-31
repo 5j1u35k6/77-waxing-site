@@ -1,55 +1,19 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { collection, doc, getDoc, getFirestore, onSnapshot } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { deleteBookingWithOwnedLocks } from "./admin-booking-locks.js?v=20261026-audit1";
+import { bookingRange as range } from "./booking-range.js?v=20261231-fit";
 
 let db=null;
 let bookings=[];
 let scheduled=false;
 
-const pad=n=>String(n).padStart(2,'0');
 const normalizePhone=value=>String(value||'').replace(/[^0-9+]/g,'').trim();
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const addMinutes=(time,amount)=>{
-  const [h,m]=String(time||'').split(':').map(Number);
-  if(!Number.isFinite(h)||!Number.isFinite(m))return '';
-  const total=h*60+m+Number(amount||0);
-  return `${pad(Math.floor(total/60)%24)}:${pad((total%60+60)%60)}`;
-};
-const hhmm=value=>{
-  if(!value)return '';
-  if(typeof value==='string'&&/^\d{2}:\d{2}/.test(value))return value.slice(0,5);
-  let date=null;
-  try{
-    if(value&&typeof value.toDate==='function')date=value.toDate();
-    else date=new Date(value);
-  }catch{}
-  if(!date||Number.isNaN(date.getTime()))return '';
-  return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(date);
-};
 function ensureDb(){
   if(db)return db;
   if(!getApps().length)return null;
   db=getFirestore(getApp());
   return db;
-}
-function range(row){
-  const start=String(row.preferredTime||'').slice(0,5);
-  const buffer=Math.max(0,Number(row.bufferMinutes??30)||0);
-  let duration=Number(row.actualDurationMinutes??row.durationMinutes??0)||0;
-  const lockTimes=Array.isArray(row.lockTimes)?row.lockTimes:[];
-  if(!duration&&lockTimes.length){
-    duration=Math.max(30,lockTimes.length*30-buffer);
-  }
-  if(!duration&&row.slotStart&&row.slotEnd){
-    const a=new Date(row.slotStart),b=new Date(row.slotEnd);
-    if(!Number.isNaN(a.getTime())&&!Number.isNaN(b.getTime()))duration=Math.max(30,Math.round((b-a)/60000)-buffer);
-  }
-  const end=start&&duration?addMinutes(start,duration):'';
-  let reservedUntil='';
-  if(lockTimes.length)reservedUntil=addMinutes(String(lockTimes[lockTimes.length-1]).slice(0,5),30);
-  if(!reservedUntil)reservedUntil=hhmm(row.slotEnd);
-  if(!reservedUntil&&end)reservedUntil=addMinutes(end,buffer);
-  return {start,end:end||reservedUntil,reservedUntil:reservedUntil||end};
 }
 function matchBooking(tr){
   const directId=tr.dataset.bookingId||tr.querySelector('[data-id]')?.dataset.id||tr.querySelector('[data-admin-delete-booking]')?.dataset.adminDeleteBooking||'';
@@ -73,23 +37,6 @@ function preserveTimeRanges(){
     td.dataset.originalStart=start;
     td.dataset.criticalTimeRange=signature;
     td.innerHTML=`<div class="admin-time-range"><b>${escapeHtml(start)}–${escapeHtml(end)}</b>${reservedUntil&&reservedUntil!==end?`<small>保留至 ${escapeHtml(reservedUntil)}</small>`:''}</div>`;
-  });
-  document.querySelectorAll('.cal-booking').forEach(card=>{
-    const b=card.querySelector('b');if(!b)return;
-    const start=(b.dataset.originalStart||b.textContent.match(/\d{2}:\d{2}/)?.[0]||'').slice(0,5);
-    const name=card.querySelector('span')?.textContent.trim()||'';
-    const service=card.querySelector('small')?.textContent.split(' · ')[0].trim()||'';
-    const row=card.dataset.bookingId?bookings.find(r=>r.id===card.dataset.bookingId):bookings.find(r=>String(r.preferredTime||'').slice(0,5)===start&&String(r.customerName||'').trim()===name&&String(r.serviceName||'').trim()===service);
-    if(!row)return;const {end}=range(row);if(!end)return;
-    b.dataset.originalStart=start;const text=`${start}–${end}`;if(b.textContent!==text)b.textContent=text;
-  });
-  document.querySelectorAll('.month-event').forEach(button=>{
-    const raw=button.dataset.originalLabel||button.textContent||'';
-    const m=raw.trim().match(/^(\d{2}:\d{2})(?:–\d{2}:\d{2})?\s+(.+)$/);if(!m)return;
-    const row=button.dataset.bookingId?bookings.find(r=>r.id===button.dataset.bookingId):bookings.find(r=>String(r.preferredTime||'').slice(0,5)===m[1]&&String(r.customerName||'').trim()===m[2].trim());if(!row)return;
-    const {end}=range(row);if(!end)return;
-    button.dataset.originalLabel=`${m[1]} ${m[2].trim()}`;
-    const signature=`${m[1]}|${end}|${m[2].trim()}`;if(button.dataset.criticalMonthRange!==signature){button.dataset.criticalMonthRange=signature;button.innerHTML=`<b>${escapeHtml(m[1])}–${escapeHtml(end)}</b> ${escapeHtml(m[2].trim())}`;}
   });
 }
 async function deleteBooking(id){

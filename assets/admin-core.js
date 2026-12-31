@@ -5,6 +5,8 @@ import { collection, doc, getDoc, getDocFromServer, getDocs, getFirestore, onSna
 import { analyzeCustomers, renderCustomerAnalytics } from './customer-analytics.js?v=20261208-1';
 import { mountBirthdayView } from './admin-birthday.js?v=20261231-fullname';
 import { mountCustomerNotes, clearCustomerNotes } from './customer-notes.js?v=20261209-line';
+import { bookingRange } from "./booking-range.js?v=20261231-fit";
+import { fitCalendar } from "./admin-calendar-fit.js?v=20261231-fit";
 import { mountAdminAccounts } from "./admin-accounts.js?v=20261231-account";
 
 const pad = (n)=>String(n).padStart(2,"0");
@@ -57,8 +59,13 @@ function customerModal(row){
   modal.onclick=(event)=>{if(event.target===modal)modal.hidden=true;};
 }
 
+const calServiceName=(row)=>String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋');
+function calTime(row){const {start,end}=bookingRange(row);return `<b>${escapeHtml(start||"—")}${start&&end?`<i>–${escapeHtml(end)}</i>`:""}</b>`;}
+const calReminder=(row)=>({confirmed:["✅","已回覆會到"],declined:["❌","回覆無法前往"]}[row.reminderResponse]);
+function calTitle(row){const {start,end}=bookingRange(row);return escapeHtml(`${start||"—"}${start&&end?`–${end}`:""} ${row.customerName||"未命名"}｜${calServiceName(row)}｜${statusText(row.status)}${calReminder(row)?`｜${calReminder(row).join(" ")}`:""}`);}
 function bookingCard(row){
-  return `<article class="cal-booking status-${escapeHtml(row.status)}" data-booking-id="${escapeHtml(row.id)}"><b>${escapeHtml(row.preferredTime||"—")}</b><span><button type="button" class="cal-customer-link" data-open-customer="${escapeHtml(row.id)}" title="檢視顧客資料">${escapeHtml(row.customerName||"未命名")}</button></span><small>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))} · ${escapeHtml(statusText(row.status))}${row.reminderResponse==="confirmed"?" · ✅ 已回覆會到":row.reminderResponse==="declined"?" · ❌ 回覆無法前往":""}</small></article>`;
+  const reminder=calReminder(row);
+  return `<article class="cal-booking status-${escapeHtml(row.status)}" data-booking-id="${escapeHtml(row.id)}" title="${calTitle(row)}">${calTime(row)} <span><button type="button" class="cal-customer-link" data-open-customer="${escapeHtml(row.id)}" title="檢視顧客資料">${escapeHtml(row.customerName||"未命名")}</button></span><small><em class="cal-service">${escapeHtml(calServiceName(row))} ·</em> <span class="cal-status">${escapeHtml(statusText(row.status))}</span>${reminder?` <span class="cal-mark">${reminder[0]}<span class="cal-reply"> ${reminder[1]}</span></span>`:""}</small></article>`;
 }
 function rowsForDate(key){return bookings.filter((b)=>b.preferredDate===key&&!["cancelled"].includes(b.status)).sort((a,b)=>String(a.preferredTime||"").localeCompare(String(b.preferredTime||"")));}
 
@@ -75,10 +82,11 @@ function renderCalendar(){
     const start=startOfWeek(calendarDate);const end=addDays(start,6);title=`${start.getMonth()+1}/${start.getDate()} – ${end.getMonth()+1}/${end.getDate()}`;
     body=`<div class="admin-week-calendar">${Array.from({length:7},(_,i)=>{const d=addDays(start,i);const key=dateKey(d);const rows=rowsForDate(key);return `<section class="week-day ${key===dateKey(new Date())?"today":""}"><header><small>週${"日一二三四五六"[d.getDay()]}</small><b>${d.getMonth()+1}/${d.getDate()}</b></header><div>${rows.length?rows.map(bookingCard).join(""):"<span class='empty'>—</span>"}</div></section>`;}).join("")}</div>`;
   } else {
-    const first=startOfMonth(calendarDate);title=monthTitle(first);const offset=first.getDay();const start=addDays(first,-offset);
-    body=`<div class="admin-month-weekdays">${"日一二三四五六".split("").map(x=>`<span>${x}</span>`).join("")}</div><div class="admin-month-calendar">${Array.from({length:42},(_,i)=>{const d=addDays(start,i);const key=dateKey(d);const rows=rowsForDate(key);return `<section class="month-day ${d.getMonth()!==first.getMonth()?"other":""} ${key===dateKey(new Date())?"today":""}" data-calendar-date="${key}" role="button" tabindex="0" title="檢視 ${d.getMonth()+1}/${d.getDate()} 全部預約"><header>${d.getDate()}</header><div>${rows.slice(0,3).map((r)=>`<button type="button" class="month-event" data-booking-id="${escapeHtml(r.id)}" data-calendar-date="${key}"><b>${escapeHtml(r.preferredTime||"")}</b> ${escapeHtml(r.customerName||"")}</button>`).join("")}${rows.length>3?`<small class="month-more">還有 ${rows.length-3} 位</small>`:""}</div></section>`;}).join("")}</div>`;
+    const first=startOfMonth(calendarDate);title=monthTitle(first);const offset=first.getDay();const start=addDays(first,-offset);const days=Math.ceil((offset+new Date(first.getFullYear(),first.getMonth()+1,0).getDate())/7)*7;
+    body=`<div class="admin-month-weekdays">${"日一二三四五六".split("").map(x=>`<span>${x}</span>`).join("")}</div><div class="admin-month-calendar">${Array.from({length:days},(_,i)=>{const d=addDays(start,i);const key=dateKey(d);const rows=rowsForDate(key);return `<section class="month-day ${d.getMonth()!==first.getMonth()?"other":""} ${key===dateKey(new Date())?"today":""}" data-calendar-date="${key}" role="button" tabindex="0" title="檢視 ${d.getMonth()+1}/${d.getDate()} 全部預約"><header>${d.getDate()}</header><div>${rows.map((r)=>`<button type="button" class="month-event status-${escapeHtml(r.status)}" data-booking-id="${escapeHtml(r.id)}" data-calendar-date="${key}" title="${calTitle(r)}">${calTime(r)} <span>${escapeHtml(r.customerName||"未命名")}</span></button>`).join("")}</div></section>`;}).join("")}</div>`;
   }
-  w.innerHTML=`<div class="admin-view-head"><div><span class="tag">CALENDAR</span><h3>預約行事曆</h3></div><div class="calendar-mode">${modeButtons}</div></div><div class="calendar-toolbar"><div><button data-cal-nav="prev">‹</button><button data-cal-today>今天</button><button data-cal-nav="next">›</button></div><strong>${title}</strong></div>${body}`;
+  w.innerHTML=`<div class="calendar-fit" data-mode="${calendarMode}"><div class="calendar-bar"><h3>預約行事曆</h3><div class="calendar-toolbar"><button type="button" data-cal-nav="prev" aria-label="上一頁">‹</button><button type="button" data-cal-today>今天</button><button type="button" data-cal-nav="next" aria-label="下一頁">›</button></div><strong>${title}</strong><div class="calendar-mode">${modeButtons}</div></div>${body}</div>`;
+  fitCalendar(w);
   w.querySelectorAll("[data-cal-mode]").forEach(btn=>btn.onclick=()=>{calendarMode=btn.dataset.calMode;renderCalendar();});
   w.querySelectorAll("[data-cal-nav]").forEach(btn=>btn.onclick=()=>{const dir=btn.dataset.calNav==="next"?1:-1;calendarDate=calendarMode==="month"?new Date(calendarDate.getFullYear(),calendarDate.getMonth()+dir,1):addDays(calendarDate,calendarMode==="week"?dir*7:dir);renderCalendar();});
   w.querySelector("[data-cal-today]").onclick=()=>{calendarDate=new Date();renderCalendar();};
@@ -228,6 +236,10 @@ function startData(generation){
 function init(){
   if(initialized)return; if(!getApps().length)return;
   const app=getApp();auth=getAuth(app);db=getFirestore(app);initialized=true;
+  // 視窗大小、手機選單開合、字型載入都會改變可用空間，重新排一次。
+  const refit=()=>{const w=currentView==="calendar"&&dash()?.querySelector(".admin-v2-workspace");if(w)fitCalendar(w);};
+  addEventListener("resize",refit);document.fonts?.addEventListener?.("loadingdone",refit);
+  addEventListener("admin-menu-closed",refit);
   onAuthStateChanged(auth,async user=>{
     stopPrivateData();const generation=dataGeneration;
     if(!user||user.isAnonymous)return;

@@ -228,20 +228,14 @@ function editor(s) {
   click({ preventDefault() {}, stopImmediatePropagation() {} }); assert.equal(view, 'services');
 
   // Same customer and start time on different dates must use each booking's ID.
-  for (const file of ['assets/admin-time-range.js', 'assets/admin-critical-preserve.js']) {
-    const name = '<img src=x onerror=alert(1)>', label = element(); label.textContent = '20:00 ' + name;
-    const month = { ...element(), dataset: { bookingId: 'B' }, textContent: label.textContent };
-    const bold = { ...element(), textContent: '20:00' };
-    const card = { dataset: { bookingId: 'B' }, querySelector: s => ({ b: bold, span: { textContent: name }, small: { textContent: '保養 · 已確認' } }[s]) };
-    const doc = documentStub(); doc.querySelectorAll = s => s === '.cal-booking' ? [card] : s === '.month-event' ? [month] : [];
-    const c = context(source(file), { document: doc });
-    vm.runInContext((file.includes('critical') ? 'bookings' : 'rows') + '=' + JSON.stringify([
-      { id: 'A', preferredDate: '2026-10-29', preferredTime: '20:00', customerName: name, serviceName: '保養', durationMinutes: 60 },
-      { id: 'B', preferredDate: '2026-10-30', preferredTime: '20:00', customerName: name, serviceName: '保養', durationMinutes: 90 },
-    ]), c);
-    if (file.includes('critical')) c.preserveTimeRanges(); else c.enhanceCalendar();
-    assert.equal(bold.textContent, '20:00–21:30', file);
-    assert.match(month.innerHTML, /20:00–21:30/); assert.doesNotMatch(month.innerHTML, /<img/);
+  {
+    const name = '<img src=x onerror=alert(1)>', base = { preferredTime: '20:00', customerName: name, serviceName: '保養', status: 'confirmed' };
+    const c = context(source('assets/booking-range.js').replace('const pad=', 'var pad=') + source('assets/admin-core.js').replace('const pad =', 'var pad ='));
+    const markup = [60, 90].map((durationMinutes, i) => c.bookingCard({ ...base, id: 'AB'[i], preferredDate: '2026-10-' + (29 + i), durationMinutes }));
+    assert.match(markup[0], /data-booking-id="A"[^]*<b>20:00<i>–21:00<\/i><\/b>/);
+    assert.match(markup[1], /data-booking-id="B"[^]*<b>20:00<i>–21:30<\/i><\/b>/);
+    assert.doesNotMatch(markup.join(''), /<img/);
+    assert.equal(c.bookingRange({ preferredTime: '20:00', lockTimes: ['20:00', '20:30', '21:00'], bufferMinutes: 30 }).end, '21:00');
   }
 
   // Delay OCR, attempt save, finish OCR, then delay save and attempt another scan.
