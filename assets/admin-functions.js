@@ -1,10 +1,12 @@
 import { getApp, getApps } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { collection, doc, getDoc, getFirestore, onSnapshot, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocFromServer, getDocsFromServer, getFirestore, onSnapshot, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { mountCustomerNotes } from './customer-notes.js?v=20261209-line';
 import { customerRecordKey } from './customer-record-list.js?v=20261208-1';
 import { annotateVisitTypes, visitBadge } from './customer-visit.js?v=20261209-visit';
-import { extraTimesOf, isTime, lockOverlaps, onHalfHour } from "./slot-overlap.js?v=20261231-start";
+import { extraTimesOf, isTime, lockOverlaps, minutesOf, onHalfHour } from "./slot-overlap.js?v=20261231-start";
+import { lastBookableDate } from "./booking-window.js?v=20261231-monthly";
+import { datesBetween, dayNote, looksUnset, openSlotsText, openTimes, shortDay } from "./open-slots-text.js?v=20270101-1";
 import { readBookingExtras } from './booking-extras.js?v=20261209-3';
 import { intakeDetailsMarkup } from './booking-intake.js?v=20270101-intake';
 import { normalizeRecordPhone } from './customer-record-data.js?v=20261208-1';
@@ -337,11 +339,89 @@ function subscribeSlotDate(dateValue) {
     renderSlotGrid();
   }, (error) => console.error("manual availability", error));
 }
+const MAX_TEXT_DAYS = 62;
+// 重新從伺服器讀取這段日期的設定與預約，整理成可以貼給顧客的文字。
+async function loadOpenSlots(from, to, withNotes) {
+  const dates = datesBetween(from, to), today = taipeiToday();
+  const [generalSnapshot, lockSnapshot, ...daySnapshots] = await Promise.all([
+    getDocFromServer(doc(db, "settings", "general")),
+    getDocsFromServer(query(collection(db, "availabilityLocks"), where("date", ">=", from), where("date", "<=", to))),
+    ...dates.map((date) => getDocFromServer(doc(db, "settings", manualDocId(date)))),
+  ]);
+  const locks = new Map();
+  lockSnapshot.docs.forEach((snapshotDoc) => {
+    const lock = snapshotDoc.data() || {}, time = String(lock.time || "").slice(0, 5);
+    if (isTime(time)) locks.set(lock.date, [...(locks.get(lock.date) || []), time]);
+  });
+  const now = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const settings = generalSnapshot.exists() ? generalSnapshot.data() : {};
+  const days = dates.map((date, index) => {
+    const day = daySnapshots[index].exists() ? daySnapshots[index].data() : {};
+    const times = openTimes({ general: settings, day, lockTimes: locks.get(date), nowMinutes: date === today ? minutesOf(now) : null });
+    return { date, times, note: withNotes ? dayNote(day) : "", unset: looksUnset(day) && times.length > 0 };
+  });
+  const unset = days.filter((day) => day.unset).map((day) => shortDay(day.date));
+  const lastDate = lastBookableDate(today), notOpen = days.some((day) => day.date > lastDate && day.times.length);
+  const warnings = [
+    unset.length ? `${unset.join("、")} 還沒有關閉任何時段，所以會列出整天，請確認。` : "",
+    notOpen ? `${shortDay(lastDate)} 之後的日期，顧客目前還不能在網站預約。` : "",
+    settings.bookingEnabled === false ? "網站目前暫停線上預約，顧客看到時段也還不能預約。" : "",
+  ];
+  return { text: openSlotsText(days), warnings: warnings.join("") };
+}
+function bindOpenSlotsText(node) {
+  const find = (selector) => node.querySelector(selector);
+  const panel = find("[data-slot-text]"), opener = find("[data-open-text]"), from = find("[data-text-from]"), to = find("[data-text-to]"), output = find("[data-text-output]"), hint = find("[data-text-hint]"), copy = find("[data-text-copy]");
+  let request = 0;
+  const toggle = (open) => { panel.hidden = !open; opener.setAttribute("aria-expanded", String(open)); };
+  const generate = async () => {
+    const current = ++request;
+    output.value = "";
+    copy.disabled = true;
+    if (!from.value || !to.value || from.value > to.value) { hint.textContent = "請選擇正確的開始與結束日期。"; return; }
+    if (from.value < taipeiToday()) { hint.textContent = "開始日期不能早於今天。"; return; }
+    if (datesBetween(from.value, to.value).length > MAX_TEXT_DAYS) { hint.textContent = `一次最多 ${MAX_TEXT_DAYS} 天，請縮短日期範圍。`; return; }
+    hint.textContent = "正在整理空白時段…";
+    try {
+      const { text, warnings } = await loadOpenSlots(from.value, to.value, find("[data-text-notes]").checked);
+      if (current !== request) return;
+      output.value = text;
+      copy.disabled = !text;
+      hint.textContent = !text ? "這段日期沒有可以預約的時段。"
+        : `複製前可以直接修改文字。${warnings}`;
+    } catch (error) {
+      if (current !== request) return;
+      console.error("open slots text failed", error);
+      hint.textContent = "讀取失敗，請稍後再試。";
+    }
+  };
+  opener.onclick = () => {
+    toggle(panel.hidden);
+    if (panel.hidden) return;
+    const today = taipeiToday();
+    from.min = to.min = today;
+    from.value = today;
+    to.value = lastBookableDate(today);
+    generate();
+  };
+  from.onchange = to.onchange = find("[data-text-notes]").onchange = generate;
+  find("[data-text-close]").onclick = () => { request += 1; toggle(false); opener.focus(); };
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(output.value);
+      hint.textContent = "已複製，可以直接貼上。";
+    } catch {
+      output.focus();
+      output.select();
+      hint.textContent = document.execCommand("copy") ? "已複製，可以直接貼上。" : "無法自動複製，文字已選取，請手動複製。";
+    }
+  };
+}
 function renderSlotView() {
   if (route() !== "slots") return;
   const node = showSlotWorkspace();
   if (!node) return setTimeout(renderSlotView, 80);
-  node.innerHTML = `<div class="admin-slot-shell" data-admin-slot-view data-version="${VERSION}"><div class="admin-slot-head"><div><span class="tag">AVAILABILITY</span><h3>時段功能</h3><p class="muted">設定休息、其他行程或私人安排；關閉的時段不會出現在顧客預約頁。關閉只代表顧客不能從那時開始，前一個預約的施作時間仍可以經過。</p></div></div><div class="admin-slot-controls"><label>日期<input type="date" data-slot-date value="${esc(slotDate)}"></label><label>原因<select data-slot-reason><option>其他行程</option><option>休息</option><option>私人行程</option><option>暫停預約</option></select></label><label>備註（只在後台使用）<input type="text" data-slot-note placeholder="可留空"></label></div><div class="admin-slot-actions"><button type="button" class="primary" data-block-day>將當天空白時段全部設為不可預約</button><button type="button" data-open-day>恢復當天店家設定的時段</button><button type="button" data-extra-open aria-expanded="false" aria-controls="admin-slot-extra">新增特殊時段</button></div><div class="admin-slot-extra" id="admin-slot-extra" data-slot-extra hidden><label>輸入時間<input type="text" data-slot-extra-time placeholder="例如 19:45" maxlength="5" autocomplete="off"></label><button type="button" class="primary" data-extra-add>加入</button><button type="button" data-extra-close>關閉</button><p>只在選好的這一天開放，顧客預約頁也會出現。還沒有人預約的特殊時段，點一下就能移除。</p></div><div class="admin-slot-legend"><span><i class="free"></i>可預約</span><span><i class="extra"></i>特殊時段（未預約）</span><span><i class="extra-booked"></i>特殊時段（已預約）</span><span><i class="held"></i>顧客暫時保留</span><span><i class="booked"></i>已預約／店家保留</span></div><div class="admin-slot-note" data-slot-message></div><div class="admin-slot-grid" data-slot-grid></div></div>`;
+  node.innerHTML = `<div class="admin-slot-shell" data-admin-slot-view data-version="${VERSION}"><div class="admin-slot-head"><div><span class="tag">AVAILABILITY</span><h3>時段功能</h3><p class="muted">設定休息、其他行程或私人安排；關閉的時段不會出現在顧客預約頁。關閉只代表顧客不能從那時開始，前一個預約的施作時間仍可以經過。</p></div></div><div class="admin-slot-controls"><label>日期<input type="date" data-slot-date value="${esc(slotDate)}"></label><label>原因<select data-slot-reason><option>其他行程</option><option>休息</option><option>私人行程</option><option>暫停預約</option></select></label><label>備註（只在後台使用）<input type="text" data-slot-note placeholder="可留空"></label></div><div class="admin-slot-actions"><button type="button" class="primary" data-block-day>將當天空白時段全部設為不可預約</button><button type="button" data-open-day>恢復當天店家設定的時段</button><button type="button" data-extra-open aria-expanded="false" aria-controls="admin-slot-extra">新增特殊時段</button><button type="button" data-open-text aria-expanded="false" aria-controls="admin-slot-text">一鍵生成空白時段</button></div><div class="admin-slot-extra" id="admin-slot-extra" data-slot-extra hidden><label>輸入時間<input type="text" data-slot-extra-time placeholder="例如 19:45" maxlength="5" autocomplete="off"></label><button type="button" class="primary" data-extra-add>加入</button><button type="button" data-extra-close>關閉</button><p>只在選好的這一天開放，顧客預約頁也會出現。還沒有人預約的特殊時段，點一下就能移除。</p></div><div class="admin-slot-text" id="admin-slot-text" data-slot-text hidden><div class="admin-slot-text-range"><label>從<input type="date" data-text-from></label><label>到<input type="date" data-text-to></label><label class="admin-slot-text-check"><input type="checkbox" data-text-notes>沒有空檔的日期，有填備註就列出來（例如：進修）</label></div><textarea data-text-output rows="16" aria-label="空白時段文字"></textarea><p data-text-hint aria-live="polite"></p><div class="admin-slot-text-actions"><button type="button" class="primary" data-text-copy>複製文字</button><button type="button" data-text-close>關閉</button></div></div><div class="admin-slot-legend"><span><i class="free"></i>可預約</span><span><i class="extra"></i>特殊時段（未預約）</span><span><i class="extra-booked"></i>特殊時段（已預約）</span><span><i class="held"></i>顧客暫時保留</span><span><i class="booked"></i>已預約／店家保留</span></div><div class="admin-slot-note" data-slot-message></div><div class="admin-slot-grid" data-slot-grid></div></div>`;
   node.querySelector("[data-slot-date]").onchange = (event) => {
     slotDate = event.target.value || taipeiToday();
     node.querySelector("[data-slot-message]").textContent = "";
@@ -410,6 +490,7 @@ function renderSlotView() {
     const time = button.dataset.slotExtraRemove;
     updateExtra(button, () => removeExtraTime(time), `已移除 ${slotDate} ${time} 特殊時段。`);
   });
+  bindOpenSlotsText(node);
   renderSlotGrid();
   subscribeSlotDate(slotDate);
 }
