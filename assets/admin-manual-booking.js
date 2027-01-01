@@ -227,7 +227,7 @@ async function openLink(id, saved = "") {
     find = openHost("已綁定 LINE", subtitle, `<div class="editor-slots"><b>${esc(profile.fullName || "尚未填寫全名")}</b><p>LINE 名稱：${esc(profile.lineName || "—")}。這位顧客可以在「我的紀錄」看到這筆預約，也會收到 LINE 通知。</p></div><p class="editor-message" data-manual-message role="alert"></p><footer>${renew("綁錯人，解除並換新連結")}<button type="button" class="btn dark" data-editor-close>完成</button></footer>`);
   } else {
     const url = claimUrl(row.claimToken);
-    const text = `${row.customerName} 您好，這是你在 77Studio 的預約。請點連結用 LINE 登入，之後就能隨時看到預約內容，也會收到提醒：\n${url}\n連結只能綁定一次，請不要轉傳給別人。`;
+    const text = `${row.customerName} 您好，這是你在 77waxing 的預約。請點連結用 LINE 登入，之後就能隨時看到預約內容，也會收到提醒：\n${url}\n連結只能綁定一次，請不要轉傳給別人。`;
     find = openHost("把連結傳給顧客", subtitle, `<div class="editor-slots"><b>專屬連結</b><p>顧客打開後用 LINE 登入，就會綁定這筆預約。只能綁定一次，請只傳給這位顧客。</p><input class="manual-link" data-claim-url readonly value="${esc(url)}" aria-label="專屬連結"><div class="manual-copy"><button type="button" class="btn dark" data-copy-message>複製訊息和連結</button><button type="button" class="btn" data-copy-link>只複製連結</button></div></div><p class="editor-message" data-manual-message role="alert"></p><footer>${renew("換新連結")}<button type="button" class="btn" data-editor-close>完成</button></footer>`);
     const input = find("[data-claim-url]");
     find("[data-copy-message]").onclick = (event) => copy(event.currentTarget, text, input);
