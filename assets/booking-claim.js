@@ -41,7 +41,7 @@ async function call(action) {
 function showError(error) {
   const code = String(error?.message || "");
   if (code === "claim_used") return show("這個連結已經使用過", "這筆預約已經綁定到另一個 LINE 帳號。如果不是你本人綁定的，請告訴我們。", contact);
-  if (code === "claim_invalid") return show("這個連結不能使用", "連結可能不完整、已經換新，或預約已取消。請向 77waxing 要一條新的連結。", contact);
+  if (code === "claim_invalid") return show("這個連結不能使用", "連結可能不完整、已經換新，或預約已取消。請向 77Studio 要一條新的連結。", contact);
   if (code === "login_required") return showLogin();
   console.error("booking claim failed", error);
   const find = show("目前無法開啟", "請確認網路後再試一次。", '<div class="acts"><button class="btn" type="button" data-again>再試一次</button></div>');
