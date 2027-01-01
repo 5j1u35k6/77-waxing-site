@@ -62,7 +62,7 @@
 - 預約表單不再詢問「匯款帳號後五碼」與「預約當天是否可能在生理期」（店家 2026-12-22）；舊預約的 `transferLast5`、`customerPeriodOnDay` 後台照常顯示，後五碼仍可在編輯預約補填。
 - 生理女必答「目前是否懷孕」(`customerPregnancy`: no/yes/unsure)；選「懷孕中」時必填懷孕週數（1–42），寫進備註 `[懷孕週數] 12 週`。
 - 生理女選了女性熱蠟的私密處主項目時，必填「上次例假日期」(`customerLastPeriodDate`，不能晚於今天)，或勾選「目前沒有例假」（備註 `[例假] 目前沒有例假`）；懷孕中不問。例假日 D 的前 5 天到後 5 天（共 11 天）是高風險期，預約日落在裡面時按「確認內容」會跳出提醒，可改日期，或按「我會使用棉條，維持這天」（備註 `[例假提醒] …`）。目前只看上次例假日，不推算下次週期。
-- 除毛／做臉詳細資料（店家 2027-01-01）：第三步依選的項目顯示，兩類都選就兩份都填，全部必填。分類跟施作前注意事項同一套（`WaxingServiceCare.resolve`）：熱蠟填除毛、肌膚管理與臉部鬆筋填做臉，身體項目不填。題目、讀寫格式與後台顯示都在 `assets/booking-intake.js`，答案一題一行寫進備註（`[除毛] 題目：答案`、`[做臉] …`），不用更新 Firestore rules。懷孕沿用「女生施作前確認」的答案，不重複問；軟膜價格讀後台加購項目，只選小部位時不問。備註超過 1000 字時只截短顧客自己打的文字（`fitBookingNote`）。
+- 除毛／做臉詳細資料（店家 2027-01-01）：第三步依選的項目顯示，兩類都選就兩份都填，全部必填。分類跟施作前注意事項同一套（`WaxingServiceCare.resolve`）：熱蠟填除毛、肌膚管理與臉部鬆筋填做臉，身體項目不填。題目、讀寫格式與後台顯示都在 `assets/booking-intake.js`，答案一題一行寫進備註（`[除毛] 題目：答案`、`[做臉] …`），不用更新 Firestore rules。懷孕沿用「女生施作前確認」的答案，不重複問；軟膜價格讀後台加購項目、每個部位各算一份（私密＋腋下＝ × 2，店家 2027-01-01），只選小部位時不問。備註超過 1000 字時只截短顧客自己打的文字（`fitBookingNote`）。
 - 同一份資料會出現在：送出預約時給顧客與店家的 LINE（`apps-script/LineNotify.gs` 的 `lineIntakeText_`，其他狀態的通知不帶），以及後台 CUSTOMER PROFILE／CUSTOMER HISTORY。只有預約本人和管理員讀得到。
 - 選女性私密處時，施作前中後注意事項關閉後，接著顯示例假避開日期的動畫（`assets/period-care-ui.js`）。共用文字與判斷在 `assets/booking-extras.js`。沒有欄位的資料一律寫進備註，不用更新 Firestore rules。
 - 定金規則（店家 2026-12-09）：NT$1000 多退少補；首次來店或店家按「確認＋收定金」才需要。按下時後台寫入 `depositAmount`（預設 1000）、`depositRequestedAtMs`、`depositDueAtMs`：當天預約或晚上 10 點後才預約隔天的 1 小時，其他 6 小時，不超過預約開始時間（`assets/deposit-rules.js`）。LINE 付款通知寫明金額、期限、匯款資訊（`settings/general.depositBankInfo`）與退款規則。`apps-script/DepositTimeout.gs` 每 10 分鐘把逾期仍「待付款」的預約自動取消（`rejectionReasonCode: deposit_timeout`）、釋出時段並 LINE 通知顧客。取消或改期定金都可退；遲到 15 分鐘以上或未能前來不退（店家 2026-12-22）。預約確認頁列出定金規則。

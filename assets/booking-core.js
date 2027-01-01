@@ -8,7 +8,7 @@ import { bookingWindowText, lastBookableDate } from "./booking-window.js?v=20261
 import { extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-start";
 import { DEPOSIT_RULES } from "./deposit-rules.js?v=20261222-late";
 import { PREGNANCY_MAX_WEEKS, PREGNANCY_TEXT, bookingExtraFields, bookingExtrasNote, bookingHealthNote, inPeriodRisk, isFemalePrivateItem, shiftDate, PERIOD_RISK_DAYS, validPregnancyWeeks } from "./booking-extras.js?v=20261222-1";
-import { bindIntake, fitBookingNote, intakeKinds, intakeMarkup, intakeNote, maskOffer } from "./booking-intake.js?v=20270101-intake";
+import { bindIntake, fitBookingNote, intakeKinds, intakeMarkup, intakeNote, maskOffer } from "./booking-intake.js?v=20270101-mask2";
 import { showPeriodGuide, showPeriodWarning } from "./period-care-ui.js?v=20261222-1";
 
 const B = "";
