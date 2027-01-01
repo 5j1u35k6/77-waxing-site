@@ -7,24 +7,24 @@ import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=202
 import { extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-start";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const addMinutes=(time,amount)=>{const [h,m]=String(time).split(':').map(Number);const total=h*60+m+amount;return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
-const MAX_SLOTS=24;
+export const MAX_SLOTS=24;
 const DAY_SLOTS=48;
-const toSlot=time=>{const [h,m]=String(time||'').split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*2+m/30:NaN};
+export const toSlot=time=>{const [h,m]=String(time||'').split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*2+m/30:NaN};
 const slotTime=slot=>addMinutes('00:00',Math.round(slot*30));
 // 從第幾格開始、共幾格（一格半小時）→ 每一格的開始時間。特殊時段（例如 19:45）的格數會有小數。
-const slotTimes=(start,count)=>Array.from({length:count},(_,i)=>slotTime(start+i));
-const lockIdFor=(date,time)=>`${date}_${time.replace(':','')}`;
-const validRange=(start,count)=>Number.isFinite(start)&&Number.isInteger(count)&&start>=0&&count>=1&&count<=MAX_SLOTS&&Math.round(start*30)+count*30<=DAY_SLOTS*30;
+export const slotTimes=(start,count)=>Array.from({length:count},(_,i)=>slotTime(start+i));
+export const lockIdFor=(date,time)=>`${date}_${time.replace(':','')}`;
+export const validRange=(start,count)=>Number.isFinite(start)&&Number.isInteger(count)&&start>=0&&count>=1&&count<=MAX_SLOTS&&Math.round(start*30)+count*30<=DAY_SLOTS*30;
 const minutesText=minutes=>[Math.floor(minutes/60)?`${Math.floor(minutes/60)} 小時`:'',minutes%60?`${minutes%60} 分鐘`:''].filter(Boolean).join(' ');
-const slotsFor=minutes=>Math.min(MAX_SLOTS,Math.max(1,Math.ceil(minutes/30)));
+export const slotsFor=minutes=>Math.min(MAX_SLOTS,Math.max(1,Math.ceil(minutes/30)));
 // 店家改了預約時長時，施作時間跟著改；沒有改就維持原本的施作時間。
-function durationFor(serviceMinutes,serviceSlots,slots){
+export function durationFor(serviceMinutes,serviceSlots,slots){
   if(slots===serviceSlots)return Math.min(serviceMinutes,slots*30);
   return slots<serviceSlots?Math.min(serviceMinutes,slots*30):slots*30;
 }
 let db=null;
-function ensureDb(){if(db)return db;if(!getApps().length)return null;db=getFirestore(getApp());return db;}
-function modal(){let el=document.querySelector('[data-booking-editor-modal]');if(el)return el;el=document.createElement('div');el.className='booking-editor-modal';el.dataset.bookingEditorModal='1';el.hidden=true;document.body.appendChild(el);return el;}
+export function ensureDb(){if(db)return db;if(!getApps().length)return null;db=getFirestore(getApp());return db;}
+export function modal(){let el=document.querySelector('[data-booking-editor-modal]');if(el)return el;el=document.createElement('div');el.className='booking-editor-modal';el.dataset.bookingEditorModal='1';el.hidden=true;document.body.appendChild(el);return el;}
 function serviceOptions(current,currentDuration,catalog){
   let html=`<option value="${escapeHtml(current)}" data-duration="${escapeHtml(currentDuration||90)}">目前：${escapeHtml(String(current||'未設定').replace(/\u64a5筋/g,'鬆筋'))}</option>`;
   for(const category of publicCatalog(catalog)){
@@ -84,7 +84,7 @@ const SAVE_ERRORS={
   BOOKING_LOCK_CONFLICT:'這筆預約或保留時段已變更，請關閉後重新開啟。',
 };
 // 當天其他預約占用的時段，以及店家自己關閉的時段。打開時讀不到先不擋；儲存時（strict）讀不到就不能存。
-async function loadDaySlots(firestore,id,date,strict=false){
+export async function loadDaySlots(firestore,id,date,strict=false){
   const orElse=fallback=>error=>{if(strict)throw error;console.error(error);return fallback;};
   const [locks,manual]=await Promise.all([
     getDocs(query(collection(firestore,'availabilityLocks'),where('date','==',date))).catch(orElse({docs:[]})),

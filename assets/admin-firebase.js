@@ -74,7 +74,7 @@ function adminLoginMarkup() {
 }
 
 function adminShellMarkup() {
-  return `<aside class="sidebar"><h2><b>77</b>waxing</h2><button class="admin-menu-toggle" type="button" data-admin-menu-toggle aria-expanded="false" aria-label="展開選單">選單</button><a class="on" href="#dashboard">總覽</a><a href="#bookings">預約管理</a><a href="#calendar">預約行事曆</a><a href="#customers">顧客資料</a><a href="#audience">客群分析</a><a href="#services">服務功能</a><a href="#slots">時段功能</a><a href="#pricing">價格功能</a><a href="#settings">網站設定</a><a href="#admins">管理員</a><a class="admin-site-link" href="/" data-admin-site-link>回到網站</a><button class="btn admin-logout" type="button" data-admin-logout>登出</button></aside><main class="dash"><div class="admin-topline"><div><span class="tag">ADMIN</span><h2>77 管理後台</h2></div><span class="firebase-live">● 即時同步</span></div><div class="metrics" data-metrics></div><div class="panel"><h3>預約與時段狀態</h3><div class="booking-filters" data-booking-filters></div><div class="admin-table-scroll"><table><thead><tr><th>日期</th><th>時間</th><th>顧客</th><th>手機</th><th>服務</th><th>客別</th><th>狀態</th><th>操作</th></tr></thead><tbody data-admin-rows></tbody></table></div><nav class="booking-pager" data-booking-pager aria-label="預約分頁"></nav></div></main>`;
+  return `<aside class="sidebar"><h2><b>77</b>waxing</h2><button class="admin-menu-toggle" type="button" data-admin-menu-toggle aria-expanded="false" aria-label="展開選單">選單</button><a class="on" href="#dashboard">總覽</a><a href="#bookings">預約管理</a><a href="#calendar">預約行事曆</a><a href="#customers">顧客資料</a><a href="#audience">客群分析</a><a href="#services">服務功能</a><a href="#slots">時段功能</a><a href="#pricing">價格功能</a><a href="#settings">網站設定</a><a href="#admins">管理員</a><a class="admin-site-link" href="/" data-admin-site-link>回到網站</a><button class="btn admin-logout" type="button" data-admin-logout>登出</button></aside><main class="dash"><div class="admin-topline"><div><span class="tag">ADMIN</span><h2>77 管理後台</h2></div><span class="firebase-live">● 即時同步</span></div><div class="metrics" data-metrics></div><div class="panel"><div class="booking-panel-head"><h3>預約與時段狀態</h3><button type="button" class="btn dark" data-manual-booking>新增預約</button></div><div class="booking-filters" data-booking-filters></div><div class="admin-table-scroll"><table><thead><tr><th>日期</th><th>時間</th><th>顧客</th><th>手機</th><th>服務</th><th>客別</th><th>狀態</th><th>操作</th></tr></thead><tbody data-admin-rows></tbody></table></div><nav class="booking-pager" data-booking-pager aria-label="預約分頁"></nav></div></main>`;
 }
 
 async function applyBookingAction(bookingId, action) {
@@ -137,6 +137,12 @@ async function applyBookingAction(bookingId, action) {
   });
 }
 
+// 店家手動新增的預約：點標籤取得專屬連結，或檢視綁定的會員（admin-manual-booking.js）。
+function claimMarkup(row) {
+  if (row.source !== "manual" || (!row.ownerUid && row.status === "cancelled")) return "";
+  return `<div class="booking-extras"><button type="button" class="booking-extra-chip claim" data-claim-link="${escapeHtml(row.id)}">${row.ownerUid ? "已綁定 LINE" : "未綁定 LINE・取得連結"}</button></div>`;
+}
+
 const taipeiToday = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
 
 function filterBookings(rows, filter, today = taipeiToday()) {
@@ -195,7 +201,7 @@ function renderAdminRows(root, rows) {
     } else if (row.status === "confirmed") {
       actions = `<button type="button" data-admin-action="complete" data-id="${id}">完成</button><button type="button" data-admin-action="no_show" data-id="${id}">未到店</button><button type="button" data-admin-action="cancel" data-id="${id}">取消</button>`;
     }
-    return `<tr data-booking-id="${id}"><td>${escapeHtml(row.preferredDate || "—")}</td><td>${escapeHtml(row.preferredTime || "—")}</td><td>${escapeHtml(row.customerName || "未命名")}</td><td>${escapeHtml(row.customerPhone || "—")}</td><td>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}${bookingExtrasMarkup(row)}</td><td>${escapeHtml(visitTypeLabel(row))}</td><td><span class="status-${escapeHtml(row.status)}">${escapeHtml(statusText(row.status))}</span></td><td class="adminacts">${actions}</td></tr>`;
+    return `<tr data-booking-id="${id}"><td>${escapeHtml(row.preferredDate || "—")}</td><td>${escapeHtml(row.preferredTime || "—")}</td><td>${escapeHtml(row.customerName || "未命名")}</td><td>${escapeHtml(row.customerPhone || "—")}</td><td>${escapeHtml(String(row.serviceName || "—").replace(/\u64a5筋/g, '鬆筋'))}${bookingExtrasMarkup(row)}${claimMarkup(row)}</td><td>${escapeHtml(visitTypeLabel(row))}</td><td><span class="status-${escapeHtml(row.status)}">${escapeHtml(statusText(row.status))}</span></td><td class="adminacts">${actions}</td></tr>`;
   }).join("") || `<tr><td colspan="8" class="muted">${rows.length ? "這個分類目前沒有預約。" : "目前沒有預約資料。"}</td></tr>`;
 
   root.querySelectorAll("[data-admin-action]").forEach((button) => {

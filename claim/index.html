@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>確認你的預約｜77Studio</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="用 LINE 登入，就能看到 77 幫你留好的預約。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="77Studio">
+<meta property="og:title" content="77Studio｜確認你的預約">
+<meta property="og:description" content="用 LINE 登入，就能看到 77 幫你留好的預約。">
+<meta property="og:image" content="https://77studio.win/assets/home/t-door.jpg">
+<link rel="icon" type="image/png" href="/assets/favicon-77waxing.png?v=20261210-t1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon-77waxing.png?v=20261210-t1">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/visit-guide.css?v=20261231-1">
+<style>.btn:disabled{opacity:.5;cursor:default}</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <a class="brand" href="/" aria-label="77waxing 首頁"><span class="mark" aria-hidden="true"></span><b>77waxing</b></a>
+    <a class="btn sm ghost" href="https://line.me/R/ti/p/@517qsogs">LINE 聯絡</a>
+  </div>
+</header>
+<main>
+<section class="top">
+  <h1 id="title">確認你的預約</h1>
+  <p id="lead" role="status">正在開啟…</p>
+</section>
+<section class="sec end" id="claim" aria-live="polite"></section>
+<noscript><p class="hint">請開啟瀏覽器的 JavaScript，或<a href="https://line.me/R/ti/p/@517qsogs">用 LINE 問 77</a>。</p></noscript>
+</main>
+<script type="module" src="/assets/booking-claim.js?v=20270101-1"></script>
+<script type="module">
+import("/assets/member-auth.js?v=20261231-fullname")
+  .then(() => import("/assets/member-auth-popup-fix.js?v=20261231-fullname"))
+  .catch((error) => { console.warn("77waxing member layer unavailable", error); window.dispatchEvent(new Event("77waxing:member-unavailable")); });
+</script>
+</body>
+</html>
