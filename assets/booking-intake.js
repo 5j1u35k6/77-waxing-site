@@ -20,8 +20,8 @@ const QUESTIONS = {
     { name: "waxMask", label: "有需要加購亮白軟膜嗎（私密/腋下）", when: (_answers, context) => Boolean(context.mask),
       // 第一步的加購已經選了軟膜，就只問部位。
       options: (context) => [...(context.mask?.chosen ? [] : ["不需要"]), "私密", "腋下", "私密＋腋下"],
-      // 兩個部位一起做的價格店家還沒說，不自行寫金額。
-      suffix: (answer, context) => ["私密", "腋下"].includes(answer) ? `（+${context.mask.price}）` : "" },
+      // 每個部位各算一份（店家 2027-01-01）：兩個部位女生 $299 × 2、男生 $399 × 2。
+      suffix: (answer, context) => answer === "不需要" ? "" : `（+${maskPrice(answer, context.mask.price)}）` },
   ],
   face: [
     { name: "faceExperience", label: "過往有做臉經驗嗎", options: HAVE },
@@ -32,6 +32,11 @@ const QUESTIONS = {
     { name: "faceGoal", label: "最渴望調理的地方", placeholder: "例：粉刺、毛孔、乾燥" },
   ],
 };
+function maskPrice(answer, price) {
+  if (answer !== "私密＋腋下") return price;
+  const amount = Number(price.replace(/[$,\s]/g, ""));
+  return `${price} × 2${amount ? `，共 $${(amount * 2).toLocaleString("en-US")}` : ""}`;
+}
 const MAX_TEXT = 40;
 const optionsOf = (question, context) => typeof question.options === "function" ? question.options(context) : question.options;
 const cleanText = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
@@ -143,7 +148,7 @@ export function bindIntake(root, getContext) {
       }
     }
     root.querySelector("[data-face-course]").textContent = context.faceCourse || "";
-    root.querySelector("[data-mask-note]").innerHTML = context.mask ? `${context.mask.chosen ? "你已在加購選了亮白軟膜，請選擇部位。<br>" : ""}💡 軟膜有助減緩熱蠟後的不適感<br>🈴 適合皮膚敏感｜孕婦｜乾燥的客人<br>✅ 有助修護、亮白<br>🔆 建議首次除毛的客人加購唷（+${esc(context.mask.price)}${context.mask.male ? "，男士面積比較大" : ""}）` : "";
+    root.querySelector("[data-mask-note]").innerHTML = context.mask ? `${context.mask.chosen ? "你已在加購選了亮白軟膜，請選擇部位。<br>" : ""}💡 軟膜有助減緩熱蠟後的不適感<br>🈴 適合皮膚敏感｜孕婦｜乾燥的客人<br>✅ 有助修護、亮白<br>🔆 建議首次除毛的客人加購唷（每個部位 +${esc(context.mask.price)}${context.mask.male ? "，男士面積比較大" : ""}）` : "";
   };
   root.querySelectorAll("[data-intake]").forEach((panel) => panel.addEventListener("change", (event) => {
     // 「都沒有」和其他選項互斥。

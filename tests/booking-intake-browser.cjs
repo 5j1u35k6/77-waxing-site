@@ -57,13 +57,13 @@ line.lineAppointmentStartMs_=()=>0;
     await toForm(page,[['women','women-vio'],['skin','skin-daily']],'female');
     await page.locator('[name="pregnancy"]').selectOption('yes');await page.locator('[name="pregnancyWeeks"]').fill('16');
     assert.deepEqual(await visible(page),['waxExperience','waxShaved','waxPregnant','waxMask','faceExperience','faceClinic','faceCondition','faceGoal']);
-    assert.match(await page.locator('[data-mask-note]').innerText(),/（\+\$299）/);assert.equal(await page.locator('[data-face-course]').innerText(),'日常清粉刺');
+    assert.match(await page.locator('[data-mask-note]').innerText(),/每個部位 \+\$299）/);assert.equal(await page.locator('[data-face-course]').innerText(),'日常清粉刺');
     assert.doesNotMatch(await page.locator('[data-intake-question="faceCondition"]').innerText(),/懷孕/);
     await next(page).click();assert.match(alerts.pop()||'',/過往有除過毛的經驗嗎/);
     const set=async(name,value)=>{const el=page.locator(`[data-intake] [name="${name}"]`);if(await el.evaluate(e=>e.tagName)==='SELECT')await el.selectOption(value);else await el.fill(value)};
     await set('waxExperience','有');await set('waxMethod','熱蠟、刮毛刀');await set('waxLast','約 4 週前');await set('waxShaved','沒有');await set('waxDiscomfort','有');
     await next(page).click();assert.match(alerts.pop()||'',/不適/,'有不適要說明');
-    await set('waxDiscomfortDetail',process.env.SHOTS?'紅腫，兩天後消退':'紅腫 <img src=x onerror=alert(1)>');await set('waxPregnant','有');await set('waxPregnantDetail','2 次，最近 11/20');await set('waxMask','私密');
+    await set('waxDiscomfortDetail',process.env.SHOTS?'紅腫，兩天後消退':'紅腫 <img src=x onerror=alert(1)>');await set('waxPregnant','有');await set('waxPregnantDetail','2 次，最近 11/20');await set('waxMask','私密＋腋下');
     await set('faceExperience','有');await set('faceDiscomfort','沒有');await set('faceLast','兩個月前');await set('faceClinic','有');await set('faceClinicDetail','雷射，兩頰');
     await page.locator('[name="faceCondition"][value="都沒有"]').check();await page.locator('[name="faceCondition"][value="過敏"]').check();
     assert.equal(await page.locator('[name="faceCondition"][value="都沒有"]').isChecked(),false,'都沒有 is exclusive');
@@ -71,10 +71,10 @@ line.lineAppointmentStartMs_=()=>0;
     assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('[data-step="3"] *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.tagName+'.'+e.className)),[],'fits a phone');
     if(process.env.SHOTS)await page.addStyleTag({content:'.booking-header{display:none!important}'});
     await shot(page.locator('[data-intake="wax"]'),'手機-除毛詳細資料');await shot(page.locator('[data-intake="face"]'),'手機-做臉詳細資料');
-    await next(page).click();assert.deepEqual(alerts,[]);assert.match(await page.locator('.summary').innerText(),/私密（\+\$299）/);assert.equal(await page.locator('.summary img').count(),0);
+    await next(page).click();assert.deepEqual(alerts,[]);assert.match(await page.locator('.summary').innerText(),/私密＋腋下（\+\$299 × 2，共 \$598）/);assert.equal(await page.locator('.summary img').count(),0);
     await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
     const saved=await page.evaluate(()=>window.testWrites.find(w=>w.ref.collection==='bookings').data);
-    for(const text of ['想安靜一點','[懷孕週數] 16 週','[除毛] 過往有除過毛的經驗嗎：有','[除毛] 是用哪一種除毛方式呢：熱蠟、刮毛刀','[除毛] 孕期有除過毛嗎（次數及日期）：有（2 次，最近 11/20）','[除毛] 有需要加購亮白軟膜嗎（私密/腋下）：私密（+$299）','[做臉] 近半年有微整/醫美嗎（部位）：有（雷射，兩頰）','[做臉] 有過敏/曬傷/傷口/服藥/懷孕嗎：過敏、懷孕（對酒精過敏）','[做臉] 最渴望調理的地方：粉刺、毛孔'])assert.ok(saved.note.includes(text),text+'\n'+saved.note);
+    for(const text of ['想安靜一點','[懷孕週數] 16 週','[除毛] 過往有除過毛的經驗嗎：有','[除毛] 是用哪一種除毛方式呢：熱蠟、刮毛刀','[除毛] 孕期有除過毛嗎（次數及日期）：有（2 次，最近 11/20）','[除毛] 有需要加購亮白軟膜嗎（私密/腋下）：私密＋腋下（+$299 × 2，共 $598）','[做臉] 近半年有微整/醫美嗎（部位）：有（雷射，兩頰）','[做臉] 有過敏/曬傷/傷口/服藥/懷孕嗎：過敏、懷孕（對酒精過敏）','[做臉] 最渴望調理的地方：粉刺、毛孔'])assert.ok(saved.note.includes(text),text+'\n'+saved.note);
     // 新欄位不能超出線上 Firestore rules 的清單。
     const allowed=fs.readFileSync(path.join(root,'firebase/firestore.rules'),'utf8').match(/function validPublicBookingCreate[\s\S]*?hasOnly\(\[([\s\S]*?)\]\)/)[1];
     for(const key of Object.keys(saved))assert.ok(allowed.includes(`'${key}'`),key);assert.ok(saved.note.length<=1000);
@@ -93,6 +93,8 @@ line.lineAppointmentStartMs_=()=>0;
     await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time]:not([disabled])').last().click();await page.locator('[data-step="2"] [data-next]').click();await page.locator('[name="gender"]').selectOption('male');
     assert.deepEqual(await visible(page),['waxExperience','waxShaved','waxMask']);assert.match(await page.locator('[data-mask-note]').innerText(),/\+\$399，男士/);
     assert.deepEqual(await page.locator('[name="waxMask"] option').allTextContents(),['請選擇','私密','腋下','私密＋腋下']);
+    await page.locator('[name="waxExperience"]').selectOption('沒有');await page.locator('[name="waxShaved"]').selectOption('有');await page.locator('[name="name"]').fill('測試');await page.locator('[name="phone"]').fill('0900000000');await page.locator('[name="birthday"]').fill('1990-01-01');await page.locator('[name="ok"]').check();
+    for(const [area,text] of [['腋下',/腋下（\+\$399）/],['私密＋腋下',/\+\$399 × 2，共 \$798/]]){await page.locator('[name="waxMask"]').selectOption(area);await next(page).click();assert.match(await page.locator('.summary').innerText(),text);await page.locator('[data-step="4"] [data-prev]').click();}
     // 4. 小部位不問軟膜；臉部鬆筋填做臉；身體放鬆什麼都不問，可以直接下一步。
     await toForm(page,[['women','women-arm']],'male');assert.deepEqual(await visible(page),['waxExperience','waxShaved']);
     await toForm(page,[['face','face-all']],'male');assert.deepEqual(await visible(page),['faceExperience','faceClinic','faceCondition','faceGoal']);
