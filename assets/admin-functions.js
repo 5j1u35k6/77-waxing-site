@@ -5,6 +5,8 @@ import { mountCustomerNotes } from './customer-notes.js?v=20261209-line';
 import { customerRecordKey } from './customer-record-list.js?v=20261208-1';
 import { annotateVisitTypes, visitBadge } from './customer-visit.js?v=20261209-visit';
 import { extraTimesOf, isTime, lockOverlaps, onHalfHour } from "./slot-overlap.js?v=20261231-start";
+import { readBookingExtras } from './booking-extras.js?v=20261209-3';
+import { intakeDetailsMarkup } from './booking-intake.js?v=20270101-intake';
 import { normalizeRecordPhone } from './customer-record-data.js?v=20261208-1';
 
 const VERSION = "20260911-0931";
@@ -72,6 +74,10 @@ function genderText(row) {
 function linkedCustomerLine(booking = {}, profile = {}) {
   return String(profile.lineName || booking.customerLineName || "").trim() || (booking.customerLineId || profile.lineId || profile.lineUserId ? "LINE 已綁定" : "—");
 }
+function intakePregnancy(row) {
+  const extras = readBookingExtras(row);
+  return [extras.pregnancy, extras.pregnancyWeeks].filter(Boolean).join("，");
+}
 function statusText(status) {
   return ({ pending_confirmation: "待確認", pending_payment: "待付款", confirmed: "已確認", cancelled: "已取消", completed: "已完成", no_show: "未到店" }[status] || status || "—");
 }
@@ -129,7 +135,7 @@ function openCustomerModal(bookingId) {
   const history = related.filter((row) => row.id !== selected.id && bookingKey(row) < cutoff).sort((a, b) => bookingKey(b).localeCompare(bookingKey(a)));
   const phoneHtml = phone !== "—" ? `<a href="tel:${esc(String(phone).replace(/[^0-9+]/g, ""))}">${esc(phone)}</a>` : "<b>—</b>";
   const modal = ensureCustomerModal();
-  modal.innerHTML = `<section class="admin-customer-dialog" role="dialog" aria-modal="true" aria-label="顧客聯絡資訊與過去預約紀錄"><header class="admin-customer-dialog-head"><div><small>CUSTOMER PROFILE</small><h3>${esc(selected.customerName || "未命名")}</h3></div><button type="button" class="admin-customer-close" data-customer-close aria-label="關閉">×</button></header><div class="admin-customer-body"><div class="admin-customer-contact"><article><small>姓名</small><b>${esc(selected.customerName || "—")}</b></article><article><small>電話</small>${phoneHtml}</article><article><small>性別</small><b>${esc(gender)}</b></article><article><small>LINE 綁定</small><b data-customer-line-name>${esc(lineId)}</b></article><article><small>會員全名（本人確認）</small><b data-customer-full-name>—</b></article></div><section class="admin-customer-history"><h4>過去預約紀錄</h4><div class="admin-customer-history-list">${history.length ? history.map((row) => `<article class="admin-history-row"><time>${esc(row.preferredDate || "—")}</time><strong>${esc(timeRange(row))}</strong><span title="${esc(String(row.serviceName || "—").replace(/\u64a5筋/g,"鬆筋"))}">${esc(String(row.serviceName || "—").replace(/\u64a5筋/g,"鬆筋"))}</span><small>${esc(statusText(row.status))}</small></article>`).join("") : `<div class="admin-history-empty">目前沒有更早的預約紀錄。</div>`}</div></section><div data-notes-slot></div></div></section>`;
+  modal.innerHTML = `<section class="admin-customer-dialog" role="dialog" aria-modal="true" aria-label="顧客聯絡資訊與過去預約紀錄"><header class="admin-customer-dialog-head"><div><small>CUSTOMER PROFILE</small><h3>${esc(selected.customerName || "未命名")}</h3></div><button type="button" class="admin-customer-close" data-customer-close aria-label="關閉">×</button></header><div class="admin-customer-body"><div class="admin-customer-contact"><article><small>姓名</small><b>${esc(selected.customerName || "—")}</b></article><article><small>電話</small>${phoneHtml}</article><article><small>性別</small><b>${esc(gender)}</b></article><article><small>LINE 綁定</small><b data-customer-line-name>${esc(lineId)}</b></article><article><small>會員全名（本人確認）</small><b data-customer-full-name>—</b></article></div>${intakeDetailsMarkup([selected, ...related.filter((row) => row.id !== selected.id).sort((a, b) => bookingKey(b).localeCompare(bookingKey(a)))], intakePregnancy)}<section class="admin-customer-history"><h4>過去預約紀錄</h4><div class="admin-customer-history-list">${history.length ? history.map((row) => `<article class="admin-history-row"><time>${esc(row.preferredDate || "—")}</time><strong>${esc(timeRange(row))}</strong><span title="${esc(String(row.serviceName || "—").replace(/\u64a5筋/g,"鬆筋"))}">${esc(String(row.serviceName || "—").replace(/\u64a5筋/g,"鬆筋"))}</span><small>${esc(statusText(row.status))}</small></article>`).join("") : `<div class="admin-history-empty">目前沒有更早的預約紀錄。</div>`}</div></section><div data-notes-slot></div></div></section>`;
   modal.hidden = false;
   const lineTarget = modal.querySelector("[data-customer-line-name]"), generation = authGeneration;
   if (selected.ownerUid) getDoc(doc(db, "memberProfiles", selected.ownerUid)).then(snapshot => {

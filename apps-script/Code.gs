@@ -1,6 +1,6 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2026-12-31-no-staff-relay';
+const SCRIPT_VERSION = '2027-01-01-intake';
 const WEBSITE_URL = 'https://77studio.win/';
 const SHOP_URL = 'https://77select.win/';
 

@@ -6,6 +6,8 @@ const catalog=JSON.parse(JSON.stringify(catalogCtx.catalog));
 // 惡意的加購名稱：確認第一步的加購清單會跳脫 HTML。
 {const skinAddons=catalog.find(c=>c.key==='skin').groups.find(g=>g.kind==='addon');skinAddons.items.push({...skinAddons.items[0],id:'fixture-xss',name:'<img src=x onerror=alert(1)>',priceLabel:'<b>價格</b>'});}
 let writes=[];
+// 除毛／做臉詳細資料：每一題選第一個答案。完整檢查在 booking-intake-browser.cjs。
+const fillIntake=async page=>{for(let i=0;i<12;i++){const todo=await page.evaluate(()=>{const el=[...document.querySelectorAll('[data-step="3"] [data-intake] select,[data-step="3"] [data-intake] input:not([type=checkbox])')].find(e=>e.offsetParent&&!e.value&&e.name!=='faceConditionDetail');return el&&{name:el.name,select:el.tagName==='SELECT'}});if(!todo)break;const field=page.locator('[data-intake] [name="'+todo.name+'"]');if(todo.select)await field.selectOption({index:1});else await field.fill('測試');}const none=page.locator('[name="faceCondition"][value="都沒有"]');if(await none.isVisible())await none.check();};
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://test');let route=url.pathname;
   if(route==='/booking/'){
@@ -103,6 +105,7 @@ const server=http.createServer((req,res)=>{
     await page.locator('[name="pregnancyWeeks"]').fill('43');await next3.click();assert.match(alerts.pop()||'',/懷孕週數/);
     await page.locator('[name="pregnancyWeeks"]').fill('39');assert.equal(await page.locator('[data-weeks-hint]').isVisible(),true);
     await page.locator('[name="pregnancyWeeks"]').fill('12');assert.equal(await page.locator('[data-weeks-hint]').isHidden(),true);
+    await fillIntake(page);
     if(process.env.SHOT_DIR)await page.screenshot({path:process.env.SHOT_DIR+'/step3.png',fullPage:true});
     await page.locator('[data-step="3"] [data-next]').click();
     const summary=await page.locator('.summary').innerText();
@@ -114,7 +117,7 @@ const server=http.createServer((req,res)=>{
     const booking=await page.evaluate(()=>window.testWrites.find(row=>row.ref.collection==='bookings').data);
     assert.equal(booking.preferredDate,'2026-12-10');assert.equal(booking.preferredTime,'10:30');assert.equal(booking.durationMinutes,total);
     assert.match(booking.serviceName,/^女性熱蠟｜全腿 \+ 全手、肌膚管理｜/);assert.match(booking.note,/\[加購項目\] 頭刮肩頸加強/);
-    assert.equal(booking.customerPregnancy,'yes');assert.equal(booking.customerLastPeriodDate,null);assert.match(booking.note,/\[懷孕週數\] 12 週$/);
+    assert.equal(booking.customerPregnancy,'yes');assert.equal(booking.customerLastPeriodDate,null);assert.match(booking.note,/\[懷孕週數\] 12 週$/m);
     for(const key of ['transferLast5','customerPeriodOnDay'])assert.equal(key in booking,false);
     assert.match(await page.locator('[data-success-duration]').textContent(),/施作約 \d+ 分鐘/);
     await page.setViewportSize({width:390,height:844});await page.goto(origin+'/booking/');await items.nth(0).click();await page.locator('.care-close').click();
@@ -141,7 +144,7 @@ const server=http.createServer((req,res)=>{
       const next=page.locator('[data-step="3"] [data-next]');alerts.length=0;
       await next.click();assert.match(alerts.pop()||'',/上次例假日期/,'intimate-area bookings need the last period date');
       await page.locator('[name="lastPeriod"]').fill('2026-12-11');await next.click();assert.match(alerts.pop()||'',/不能晚於今天/);
-      await page.locator('[name="lastPeriod"]').fill('2026-12-09');await next.click();
+      await page.locator('[name="lastPeriod"]').fill('2026-12-09');await fillIntake(page);await next.click();
       // 12/9 + 5 = 12/14，12/15 不在範圍內。
       assert.equal(await period.count(),0);assert.equal(await page.locator('[data-step="4"].on').count(),1);await page.locator('[data-step="4"] [data-prev]').click();
       await page.locator('[name="lastPeriod"]').fill('2026-12-10');
@@ -158,7 +161,7 @@ const server=http.createServer((req,res)=>{
       if(width===390){await page.locator('[data-step="4"] [data-prev]').click();await page.locator('[name="noPeriod"]').check();await next.click();assert.match(await page.locator('.summary').innerText(),/目前沒有例假/);}
       await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();
       const saved=await page.evaluate(()=>window.testWrites.find(row=>row.ref.collection==='bookings').data);
-      assert.equal(saved.customerLastPeriodDate,width===390?null:'2026-12-10');assert.match(saved.note,width===390?/\[例假\] 目前沒有例假$/:/\[例假提醒\].*棉條$/);
+      assert.equal(saved.customerLastPeriodDate,width===390?null:'2026-12-10');assert.match(saved.note,width===390?/\[例假\] 目前沒有例假$/m:/\[例假提醒\].*棉條$/m);
     }
     assert.deepEqual(errors,[]);
     console.log('PASS: booking total duration, pregnancy weeks, last period date, risk warning and animated guide at 1440/390px. Firebase mocked; no real bookings.');
