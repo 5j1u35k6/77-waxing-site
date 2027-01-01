@@ -20,7 +20,8 @@ const QUESTIONS = {
     { name: "waxMask", label: "有需要加購亮白軟膜嗎（私密/腋下）", when: (_answers, context) => Boolean(context.mask),
       // 第一步的加購已經選了軟膜，就只問部位。
       options: (context) => [...(context.mask?.chosen ? [] : ["不需要"]), "私密", "腋下", "私密＋腋下"],
-      suffix: (answer, context) => answer === "不需要" ? "" : `（+${context.mask.price}）` },
+      // 兩個部位一起做的價格店家還沒說，不自行寫金額。
+      suffix: (answer, context) => ["私密", "腋下"].includes(answer) ? `（+${context.mask.price}）` : "" },
   ],
   face: [
     { name: "faceExperience", label: "過往有做臉經驗嗎", options: HAVE },
