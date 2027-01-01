@@ -51,10 +51,15 @@ function sendSoonLineReminders() {
       const to = lineCustomerUserId_(b);
       if (!to) return;
       // 跟前一天提醒用同一個去重 key：前一天送過就不會再送。
-      if (lineNotice_(`sent:${b.id}:reminder:${b.preferredDate}`, 'line-customer', to, lineReminderMessage_(b, true), token)) sent++;
+      if (lineNotice_(lineReminderKey_(b, b.preferredDate), 'line-customer', to, lineReminderMessage_(b, true), token)) sent++;
     });
   if (sent) console.log(JSON.stringify({ event:'line_soon_reminder_result', date, sent }));
   return { sent };
+}
+
+// 手動新增的預約可能綁錯人後改綁，key 帶會員，正確的顧客才收得到提醒。
+function lineReminderKey_(b, date) {
+  return `sent:${b.id}:reminder:${date}${b.source === 'manual' ? `:${b.ownerUid}` : ''}`;
 }
 
 function lineReminderRun_(dryRun) {
@@ -73,7 +78,7 @@ function lineReminderRun_(dryRun) {
     if (!to) { skipped++; console.log(JSON.stringify({ event:'line_reminder_no_line', bookingId:b.id, date })); return; }
     const text = lineReminderText_(b);
     if (dryRun) { console.log(`[測試] ${b.customerName || '未命名'} ${b.preferredTime || ''}\n${text}`); return; }
-    if (lineNotice_(`sent:${b.id}:reminder:${date}`, 'line-customer', to, lineReminderMessage_(b), token)) sent++;
+    if (lineNotice_(lineReminderKey_(b, date), 'line-customer', to, lineReminderMessage_(b), token)) sent++;
   });
   const staffSent = lineStaffReminderRun_(bookings, date, token, dryRun);
   console.log(JSON.stringify({ event:'line_reminder_result', date, confirmed:bookings.length, sent, skipped, staffSent, dryRun:Boolean(dryRun) }));
