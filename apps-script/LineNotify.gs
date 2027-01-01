@@ -53,12 +53,34 @@ function lineBookingLines_(b) {
   ].join('\n');
 }
 
+// 預約時填寫的除毛／做臉詳細資料（店家 2027-01-01）：網站 assets/booking-intake.js 一題一行寫在備註。
+const LINE_INTAKE_LINE = /^\[(除毛|做臉)\]\s*(.+)$/;
+const LINE_PREGNANCY_TEXT = { no:'沒有懷孕', yes:'懷孕中', unsure:'不確定' };
+
+function lineIntakeText_(b) {
+  const lines = String(b.note || '').split('\n');
+  return ['除毛', '做臉'].map(kind => {
+    const answers = lines.map(line => line.match(LINE_INTAKE_LINE)).filter(match => match && match[1] === kind).map(match => `▫${match[2].trim()}`);
+    if (!answers.length) return '';
+    if (kind === '除毛' && b.customerPregnancy) {
+      const weeks = (String(b.note).match(/\[懷孕週數\]\s*([^\n]+)/) || [])[1];
+      answers.push(`▫有懷孕嗎（目前週數）：${LINE_PREGNANCY_TEXT[b.customerPregnancy] || b.customerPregnancy}${weeks ? `，${weeks.trim()}` : ''}`);
+    }
+    return `【${kind}的詳細資料】\n${answers.join('\n')}`;
+  }).filter(Boolean).join('\n\n');
+}
+
+function lineNoteWithoutIntake_(b) {
+  return String(b.note || '').split('\n').filter(line => !LINE_INTAKE_LINE.test(line)).join('\n').trim();
+}
+
 function lineCustomerText_(b, s) {
   const name = String(b.customerName || '').trim() || '你';
   const status = String(b.status || '');
   const care = `施作前注意事項：${WEBSITE_URL}services/`;
   if (status === 'pending_confirmation') {
-    return `${name} 您好，已收到你的預約需求！\n\n${lineBookingLines_(b)}\n\n77waxing 確認後會再傳 LINE 通知你。若需要調整，直接在這裡回覆訊息就可以了。\n\n${care}`;
+    const intake = lineIntakeText_(b);
+    return `${name} 您好，已收到你的預約需求！\n\n${lineBookingLines_(b)}\n\n${intake ? `${intake}\n\n` : ''}77waxing 確認後會再傳 LINE 通知你。若需要調整，直接在這裡回覆訊息就可以了。\n\n${care}`;
   }
   if (status === 'pending_payment') {
     return `${name} 您好，你的預約可以安排，請完成定金付款。\n\n${lineBookingLines_(b)}\n\n${depositPaymentText_(b, s)}\n\n${care}`;

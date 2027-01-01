@@ -17,3 +17,13 @@
 .booking .step[data-step="1"] .booking-addon-panel[hidden]{display:none}.booking-addon-category+.booking-addon-category{margin-top:14px}.booking-addon-category h4{margin:12px 0 8px;font-size:13px;color:#9c7650;letter-spacing:.04em}
 .booking-no-slots{grid-column:1/-1;margin:12px 0;text-align:center}
 .booking-health-fields [hidden]{display:none!important}.booking-last-period{display:grid;gap:8px;align-content:start;min-width:0}.booking .booking-no-period{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}.booking .booking-no-period input{flex:none;width:18px;height:18px;margin:0}.booking-health-hint{display:block;margin-top:6px;color:#7d6046;font-size:12px;line-height:1.6}.booking-last-period .booking-health-hint{margin-top:0}.booking-health-hint.warn{color:#a8322b;font-weight:600}
+
+/* 除毛／做臉詳細資料 */
+.booking-intake-question{min-width:0;margin:0;padding:0;border:0}
+.booking-intake-question>input{width:100%;margin-top:8px}
+.booking-intake-question legend{padding:0;margin-bottom:6px}
+fieldset.booking-intake-question,.booking-intake-question[data-intake-question="waxMask"]{grid-column:1/-1}
+.booking-intake-checks{display:flex;flex-wrap:wrap;gap:8px}
+.booking .booking-intake-checks label{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid rgba(67,52,42,.14);border-radius:12px;background:#fff;cursor:pointer}
+.booking .booking-intake-checks input{flex:none;width:18px;height:18px;min-height:0;margin:0}
+.booking-intake-course{margin:10px 0 0;font-size:14px}

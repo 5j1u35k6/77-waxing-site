@@ -109,7 +109,7 @@ let rows={'admins/admin':{loginName:'admin'},'settings/availability_2027-01-09':
     await page.locator('[data-dayrail]').scrollIntoViewIfNeeded();await shot(page,'顧客預約頁-只開三個開始時間');
     await chooseDay(DAY);
     await slot('19:45').click();await next.click();
-    await page.evaluate(()=>{const set=(name,value)=>{const el=document.querySelector(`#booking [name="${name}"]`);if(!el)return;if(el.type==='checkbox')el.checked=true;else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};set('name','測試顧客');set('phone','0912345678');set('birthday','1995-05-05');set('gender','male');set('transferLast5','12345');set('ok',true);});
+    await page.evaluate(()=>{const set=(name,value)=>{const el=document.querySelector(`#booking [name="${name}"]`);if(!el)return;if(el.type==='checkbox')el.checked=true;else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};set('name','測試顧客');set('phone','0912345678');set('birthday','1995-05-05');set('gender','male');set('transferLast5','12345');set('waxExperience','沒有');set('waxShaved','沒有');set('waxMask','不需要');set('ok',true);});
     await next.click();await page.waitForTimeout(300);
     assert.equal(await page.locator('.step.on').getAttribute('data-step'),'4',page.dialogs.join('|'));
     await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();

@@ -39,7 +39,9 @@ function lineStoreBookingCard_(b) {
 }
 
 function lineStoreDetailText_(b) {
-  const health = [b.customerPregnancy ? `懷孕：${({ no:'沒有懷孕', yes:'懷孕中', unsure:'不確定' })[b.customerPregnancy] || b.customerPregnancy}` : '', b.customerPeriodOnDay ? `當天生理期：${({ no:'不會', maybe:'可能會', unsure:'不確定' })[b.customerPeriodOnDay] || b.customerPeriodOnDay}` : ''].filter(Boolean).join('｜');
+  const note = lineNoteWithoutIntake_(b);
+  const intake = lineIntakeText_(b);
+  const health = [b.customerPregnancy ? `懷孕：${LINE_PREGNANCY_TEXT[b.customerPregnancy] || b.customerPregnancy}` : '', b.customerPeriodOnDay ? `當天生理期：${({ no:'不會', maybe:'可能會', unsure:'不確定' })[b.customerPeriodOnDay] || b.customerPeriodOnDay}` : ''].filter(Boolean).join('｜');
   return [
     `姓名：${b.customerName || '未命名'}`,
     `手機：${b.customerPhone || '—'}`,
@@ -48,7 +50,8 @@ function lineStoreDetailText_(b) {
     b.customerLastPeriodDate ? `上次例假：${displayDate_(b.customerLastPeriodDate)}${linePeriodRisk_(b) ? '（⚠ 預約日在例假前後 5 天內）' : ''}` : '',
     lineBookingLines_(b),
     b.isFirstVisit === true ? '首次來店' : '',
-    String(b.note || '').trim() ? `備註：\n${String(b.note).trim().slice(0, 500)}` : '',
+    note ? `備註：\n${note.slice(0, 500)}` : '',
+    intake ? `\n${intake}` : '',
   ].filter(Boolean).join('\n');
 }
 
