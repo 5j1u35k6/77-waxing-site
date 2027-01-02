@@ -52,7 +52,7 @@ async function recheck(event) {
   const known = await check();
   button.disabled = false;
   button.textContent = "我已加入，繼續預約";
-  hint.textContent = known ? "還沒有看到你的好友狀態。請確認已按下「加入」，如果之前封鎖過，也請解除封鎖。" : "目前無法確認，請稍後再按一次。";
+  hint.textContent = known ? "還沒有看到你的好友狀態。請確認已按下「加入」，如果之前封鎖過，也請解除封鎖。還是不行的話，直接在 LINE 留言給我們，我們幫你預約。" : "目前無法確認，請稍後再按一次。";
   hint.hidden = false;
 }
 
