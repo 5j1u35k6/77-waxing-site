@@ -176,6 +176,29 @@ test('friend check answers only for the signed-in member',()=>{
   assert.equal(ask(booking.ownerUid).state,'not_friend'); assert.equal(ask('line_'+STORE,{uid:booking.ownerUid}).state,'ready');
   assert.equal(ask('visitor').state,'no_line'); assert.equal(ask('').ok,false); assert.equal(r.pushes().length,0);
 });
+// ---------- 後台補發定金通知 ----------
+const owing={...booking,status:'pending_payment',depositRequired:true,depositAmount:1000,paymentStatus:'not_requested',depositDueAtMs:Date.UTC(2026,11,21,8)};
+const resend=(r,row=owing,extra={})=>{if(row)r.docs.set('bookings/b1',{...row});r.docs.set('admins/boss',{});r.c.adminUid_=t=>{if(t!=='boss')throw Error('admin_required');return t;};return r.c.doPost({postData:{contents:JSON.stringify({action:'deposit_notice_resend',bookingId:'b1',idToken:'boss',...extra})}});};
+test('admin resends the deposit notice although it was already sent; a double tap sends once; extending sends again',()=>{
+  const r=runtime(); r.props.set('sent:b1:pending_payment','1'); r.props.set('sent:b1:pending_payment:recipient:line-customer','1');
+  assert.equal(resend(r).code,'sent'); assert.equal(resend(r).code,'just_sent');
+  assert.equal(r.pushes().length,1); assert.equal(r.pushes()[0].to,CUSTOMER); assert.match(r.pushes()[0].messages[0].text,/請完成定金付款[\s\S]*NT\$1000[\s\S]*12\/21 16:00/); assert.equal(r.pushes()[0].messages[1].type,'image');
+  assert.equal(resend(r,{...owing,depositDueAtMs:Date.UTC(2026,11,21,12)},{extended:true}).code,'sent');
+  assert.match(r.pushes()[1].messages[0].text,/期限已延長[\s\S]*12\/21 20:00/);
+});
+test('resend needs an admin and a reachable customer with an open, unexpired deposit',()=>{
+  const code=(row,extra,prep)=>{const r=runtime();if(prep)prep(r);const out=resend(r,row,extra);assert.equal(r.pushes().length,0);assert.equal(out.ok,false);assert.ok(out.message);return out.code;};
+  assert.equal(code(owing,{idToken:'x'}),'admin_required'); assert.equal(code(owing,{bookingId:'nope'}),'not_pending');
+  for(const row of [{status:'confirmed'},{status:'cancelled'},{paymentStatus:'paid'}]) assert.equal(code({...owing,...row}),'not_pending');
+  assert.equal(code({...owing,depositDueAtMs:NOW-1}),'overdue'); assert.equal(code({...owing,ownerUid:null}),'no_line');
+  assert.equal(code(owing,{},r=>r.blocked.add(CUSTOMER)),'not_friend');
+});
+test('a resend LINE rejects can be retried at once; a resent notice is not repeated when the customer re-adds the account',()=>{
+  const r=runtime(), real=r.c.lineNotice_; r.c.lineNotice_=()=>false; assert.equal(resend(r).code,'failed'); r.c.lineNotice_=real;
+  assert.equal(resend(r).code,'sent'); r.c.getIdentityLink_=()=>null; r.hook({type:'follow',from:CUSTOMER}); assert.equal(r.pushes().length,1);
+  const q=runtime(), check=q.c.lineFriendState_; q.c.lineFriendState_=()=>'unknown'; assert.equal(resend(q).code,'sent_unverified'); q.c.lineFriendState_=check;
+  q.c.getIdentityLink_=()=>null; q.hook({type:'follow',from:CUSTOMER}); assert.equal(q.pushes().length,2,'not sure it arrived, so adding the account still delivers it');
+});
 // ---------- 熱蠟施作後的關心與去角質提醒 ----------
 const waxed={...booking,status:'completed',serviceName:'女性熱蠟｜腋下'};
 // 從施作當天起連續跑 8 天（每天跑兩次），回傳每天送出的推播。

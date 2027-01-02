@@ -152,7 +152,7 @@ function lineCustomerText_(b, s) {
     return `${name} 您好，已收到你的預約需求！\n\n${lineBookingLines_(b)}\n\n${intake ? `${intake}\n\n` : ''}77waxing 確認後會再傳 LINE 通知你。若需要調整，直接在這裡回覆訊息就可以了。\n\n${care}`;
   }
   if (status === 'pending_payment') {
-    return `${name} 您好，你的預約可以安排，請完成定金付款。\n\n${lineBookingLines_(b)}\n\n${depositPaymentText_(b, s)}\n\n${care}`;
+    return `${name} 您好，${b.depositExtended ? '定金付款期限已延長，請在新的期限前完成付款。' : '你的預約可以安排，請完成定金付款。'}\n\n${lineBookingLines_(b)}\n\n${depositPaymentText_(b, s)}\n\n${care}`;
   }
   if (status === 'confirmed') {
     const deposit = b.paymentStatus === 'paid' ? '已收到你的定金。' : b.depositRequired === false ? '這次不需要付定金。' : '如有付款相關問題，請直接回覆訊息。';

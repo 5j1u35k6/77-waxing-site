@@ -111,3 +111,67 @@ function depositPaymentText_(b, s) {
   lines.push('之後取消或改期，定金都可以退。');
   return lines.join('\n');
 }
+
+// 後台「編輯預約 → 補發定金通知」（arno 2027-01-02）。只有管理員能用，而且每按一次就真的再傳一次，
+// 不受「同一狀態只送一次」限制；30 秒內重複按不會重送。改期限由後台直接寫 Firestore，這裡只負責通知。
+function routeDepositNoticePost_(payload) {
+  if (String(payload && payload.action || '') !== 'deposit_notice_resend') return null;
+  const messages = {
+    sent:'已用 LINE 把定金通知傳給顧客。',
+    sent_unverified:'已送出定金通知，但 LINE 暫時無法確認顧客收不收得到。',
+    just_sent:'剛剛已經傳過了，請等 30 秒再重送。',
+    not_friend:'⚠️ 顧客還沒加官方帳號好友（或已封鎖），收不到通知，請自行聯絡。',
+    no_line:'⚠️ 這位顧客沒有綁定 LINE，無法傳送，請自行聯絡。',
+    not_pending:'這筆預約已經不是待付款，沒有傳送。',
+    overdue:'付款期限已經過了，請先延長期限再通知。',
+    admin_required:'請以管理員帳號重新登入。',
+    failed:'LINE 沒有接受這則通知，請稍後再試，或自行聯絡顧客。',
+  };
+  let code = 'failed';
+  try {
+    adminUid_(payload.idToken);
+    code = depositResendNotice_(String(payload.bookingId || ''), payload.extended === true);
+  } catch (error) {
+    const message = String(error && error.message || error);
+    console.error(JSON.stringify({ event:'deposit_resend_failed', message }));
+    if (message === 'admin_required' || /^firebase_/.test(message)) code = 'admin_required';
+  }
+  return json_({ ok:code === 'sent' || code === 'sent_unverified', service:'deposit-notice-v1', code, message:messages[code] });
+}
+
+function depositResendNotice_(bookingId, extended) {
+  const raw = bookingId ? lineBookingRaw_(bookingId) : null;
+  if (!raw) return 'not_pending';
+  const b = Object.assign({}, identityDecodeMap_(raw.fields || {}), { id:bookingId, depositExtended:extended });
+  if (b.status !== 'pending_payment' || b.paymentStatus === 'paid') return 'not_pending';
+  const due = Number(b.depositDueAtMs);
+  if (due > 0 && due <= Date.now()) return 'overdue';
+  const props = PropertiesService.getScriptProperties();
+  const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
+  if (!token) return 'failed';
+  const to = lineCustomerUserId_(b);
+  if (!to) return 'no_line';
+  const friend = lineFriendState_(to, token);
+  if (friend === 'not_friend') return 'not_friend';
+  const text = lineCustomerText_(b, identityAdminGetDoc_('settings', 'general') || {});
+
+  // 期限不同就是不同的通知，延長後可以馬上再傳。
+  const cache = CacheService.getScriptCache();
+  const claim = `deposit-resend:${bookingId}:${due || 0}`;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return 'failed';
+  try {
+    if (cache.get(claim)) return 'just_sent';
+    cache.put(claim, '1', 30);
+  } finally {
+    lock.releaseLock();
+  }
+  if (!lineCustomerNotice_('', to, text, token, depositQrImageMessages_(b), friend)) {
+    cache.remove(claim);
+    return 'failed';
+  }
+  // 確定收得到才記成已通知；不確定時不記，之後顧客加好友還會補送。
+  if (friend === 'ready') props.setProperty(`${dispatchKey_(bookingId, b.status, b.depositAmount)}:recipient:line-customer`, '1');
+  console.log(JSON.stringify({ event:'deposit_notice_resent', bookingId, extended }));
+  return friend === 'unknown' ? 'sent_unverified' : 'sent';
+}

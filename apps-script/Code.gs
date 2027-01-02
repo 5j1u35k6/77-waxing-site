@@ -1,6 +1,6 @@
 const PROJECT_ID = 'waxing-86909';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
-const SCRIPT_VERSION = '2027-01-02-line-friend';
+const SCRIPT_VERSION = '2027-01-02-deposit-resend';
 const WEBSITE_URL = 'https://77studio.win/';
 const SHOP_URL = 'https://77select.win/';
 
@@ -30,7 +30,7 @@ function doPost(e) {
       return handleLineWebhook_(payload);
     }
     const recordAction = String(payload.action || '');
-    requestKind = ['record_create','record_submit','record_upload','record_list','record_download','record_scan','record_close'].includes(recordAction) ? recordAction : recordAction.startsWith('coupon_') ? 'coupon' : recordAction.startsWith('admin_account_') ? 'admin_account' : recordAction.startsWith('booking_claim') ? 'booking_claim' : recordAction === 'line_friend_check' ? 'line_friend' : recordAction.startsWith('identity_') || recordAction === 'line_link_prepare' ? 'identity' : payload.kind === 'shop_order' ? 'shop_notify' : 'booking_notify';
+    requestKind = ['record_create','record_submit','record_upload','record_list','record_download','record_scan','record_close'].includes(recordAction) ? recordAction : recordAction.startsWith('coupon_') ? 'coupon' : recordAction.startsWith('admin_account_') ? 'admin_account' : recordAction.startsWith('booking_claim') ? 'booking_claim' : recordAction === 'line_friend_check' ? 'line_friend' : recordAction === 'deposit_notice_resend' ? 'deposit_resend' : recordAction.startsWith('identity_') || recordAction === 'line_link_prepare' ? 'identity' : payload.kind === 'shop_order' ? 'shop_notify' : 'booking_notify';
     if (typeof routeIdentityLinkPost_ === 'function') {
       const identityResponse = routeIdentityLinkPost_(payload);
       if (identityResponse) return identityResponse;
@@ -54,6 +54,10 @@ function doPost(e) {
     if (typeof routeLineFriendPost_ === 'function') {
       const friendResponse = routeLineFriendPost_(payload);
       if (friendResponse) return friendResponse;
+    }
+    if (typeof routeDepositNoticePost_ === 'function') {
+      const depositResponse = routeDepositNoticePost_(payload);
+      if (depositResponse) return depositResponse;
     }
     if (String(payload.kind || '').trim() === 'shop_order') return handleShopOrderPost_(payload);
     return handleBookingPost_(payload);
