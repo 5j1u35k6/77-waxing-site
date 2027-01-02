@@ -30,6 +30,7 @@ export const onSnapshot=(t,cb)=>{setTimeout(()=>cb(t.path?none:empty),0);return(
       const page=await context.newPage();page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{alerts.push(d.message());d.dismiss()});
       await context.clock.install({time:new Date('2026-12-10T09:00:00+08:00')});
       await page.goto(origin+'/booking/');
+      const fill=async()=>{
       await page.locator('[data-booking-item="face-all"]').click();
       for(let i=0;i<3;i++){const c=page.locator('dialog[open] .care-close').first();if(!await c.count())break;await c.click();}
       await page.locator('[data-step="1"] [data-next]').click();await page.locator('[data-slot-time]:not([disabled])').last().click();await page.locator('[data-step="2"] [data-next]').click();
@@ -37,24 +38,29 @@ export const onSnapshot=(t,cb)=>{setTimeout(()=>cb(t.path?none:empty),0);return(
       await page.locator('[name="gender"]').selectOption('male');await page.locator('[name="ok"]').check();
       for(const k of ['faceExperience','faceClinic'])await page.locator(`[name="${k}"]`).selectOption('沒有');
       await page.locator('[name="faceCondition"][value="都沒有"]').check();await page.locator('[name="faceGoal"]').fill('放鬆');
-      await page.locator('[data-step="3"] [data-next]').click();await page.locator('[data-step="4"].on').waitFor();await page.waitForTimeout(150);
-      assert.deepEqual(alerts,[]);
+      await page.locator('[data-step="3"] [data-next]').click();await page.locator('[data-step="4"].on').waitFor();assert.deepEqual(alerts,[]);};
       const box=page.locator('[data-line-friend]:visible'),shot=async n=>{if(process.env.SHOTS&&name){await page.addStyleTag({content:'.booking-header{display:none!important}'});await box.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(process.env.SHOTS,`${name}-${n}.png`)})}};
-      return{context,page,box,shot,errors,alerts,bodies,set:v=>{reply=v},back:async()=>{await page.clock.runFor(3000);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForTimeout(200);},submit:async()=>{await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();await page.waitForTimeout(100);}};
+      return{context,page,box,fill,shot,errors,alerts,bodies,set:v=>{reply=v},back:async()=>{await page.clock.runFor(3000);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForTimeout(200);},submit:async()=>{await page.locator('[data-submit]').click();await page.locator('.success.on').waitFor();await page.waitForTimeout(100);}};
     };
     for(const [viewport,name] of [[{width:390,height:844},'手機'],[{width:1280,height:900},'桌機']]){
-      // 沒加好友：送出前、送出後都提醒，但可以照常送出；加好友切回來後提醒消失。
-      const t=await run('not_friend',viewport,name);
-      assert.deepEqual(t.bodies[0],{action:'line_friend_check',idToken:'t'});
-      assert.equal(await t.box.count(),1);assert.match(await t.box.innerText(),/還沒加官方帳號好友/);assert.equal(await t.box.locator('a').getAttribute('href'),'https://line.me/R/ti/p/@517qsogs');
-      assert.equal(await t.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await t.shot('送出前提醒');
-      await t.submit();assert.equal(await t.box.count(),1);assert.match(await t.box.innerText(),/最後一步/);await t.shot('送出後提醒');
-      t.set('down');await t.back();assert.equal(await t.box.count(),1,'a failed recheck keeps the reminder');
-      t.set('ready');await t.back();assert.equal(await t.page.locator('[data-line-friend]').count(),0);
+      // 沒加好友：看不到預約表單；沒加就按繼續會說明；加好友切回來後直接繼續，可以送出。
+      const t=await run('not_friend',viewport,name),form=t.page.locator('#booking');
+      await t.box.waitFor();assert.equal(await form.isVisible(),false);assert.deepEqual(t.bodies[0],{action:'line_friend_check',idToken:'t'});
+      assert.match(await t.box.innerText(),/預約前，先加入 LINE 好友/);assert.equal(await t.box.locator('a').getAttribute('href'),'https://line.me/R/ti/p/@517qsogs');
+      assert.equal(await t.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await t.shot('先加好友');
+      const again=t.page.locator('[data-line-friend-again]'),hint=t.page.locator('[data-line-friend-hint]');
+      await again.click();await hint.waitFor();assert.match(await hint.innerText(),/還沒有看到你的好友狀態/);
+      t.set('down');await again.click();await t.page.locator('[data-line-friend-hint]',{hasText:'目前無法確認'}).waitFor();assert.equal(await form.isVisible(),false);
+      t.set('ready');if(name==='手機')await again.click();else await t.back();
+      await form.waitFor();assert.equal(await t.box.count(),0);await t.fill();await t.submit();assert.equal(await t.box.count(),0);
       assert.deepEqual(t.errors,[]);await t.context.close();
     }
-    // 已加好友、查不到、後端還沒更新：都不顯示，預約照常。
-    for(const reply of ['ready','unknown','old','down']){const t=await run(reply,{width:390,height:844});assert.equal(await t.page.locator('[data-line-friend]').count(),0,reply);await t.submit();assert.equal(await t.page.locator('[data-line-friend]').count(),0,reply);assert.deepEqual(t.errors,[]);await t.context.close();}
-    console.log('PASS: add-friend reminder before and after submitting, clears after adding, never blocks or misleads. Firebase and backend mocked.');
+    // 填到一半才查到沒加好友：先擋住，加好友後資料還在。已送出才查到：改在完成畫面提醒。
+    {const t=await run('down',{width:390,height:844});await t.fill();t.set('not_friend');await t.back();await t.box.waitFor();assert.equal(await t.page.locator('#booking').isVisible(),false);
+     t.set('ready');await t.back();assert.equal(await t.page.locator('[data-step="4"].on').isVisible(),true);assert.equal(await t.page.locator('[name="name"]').inputValue(),'測試顧客');await t.context.close();}
+    {const t=await run('down',{width:390,height:844},'手機');await t.fill();await t.submit();t.set('not_friend');await t.back();assert.equal(await t.page.locator('.success.on').isVisible(),true);assert.match(await t.box.innerText(),/最後一步/);assert.deepEqual(t.errors,[]);await t.context.close();}
+    // 已加好友、查不到、後端還沒更新：都不擋，預約照常。
+    for(const reply of ['ready','unknown','old','down']){const t=await run(reply,{width:390,height:844});await t.fill();assert.equal(await t.page.locator('[data-line-friend]').count(),0,reply);await t.submit();assert.equal(await t.page.locator('[data-line-friend]').count(),0,reply);assert.deepEqual(t.errors,[]);await t.context.close();}
+    console.log('PASS: non-friends must add the account first, answers are kept, unknown state never blocks. Firebase and backend mocked.');
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
