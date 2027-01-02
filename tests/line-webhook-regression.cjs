@@ -214,7 +214,7 @@ test('deposit notice ends with a button whose link saves the digits and tells th
   assert.equal(toOf(r,STORE).length,1); const card=JSON.stringify(toOf(r,STORE)[0]); assert.match(card,/後五碼 54321/); assert.match(card,/a=store&do=paid&b=b1/);
   report(r,'11111'); assert.equal(toOf(r,STORE).length,2,'a corrected number is sent again');
   const before=NOW; NOW+=60000; report(r,'54321'); NOW=before; assert.match(JSON.stringify(toOf(r,STORE).at(-1)),/後五碼 54321/,'changing back is sent too'); assert.equal(toOf(r,STORE).length,3);
-  resend(r,r.docs.get('bookings/b1'),{extended:true}); const again=toOf(r,CUSTOMER).at(-1).messages[0].text; assert.match(again,/12\/21 16:00/); assert.doesNotMatch(again,/自動取消/);
+  resend(r,{...r.docs.get('bookings/b1'),depositDueAtMs:Date.UTC(2026,11,21,12)},{extended:true}); const again=toOf(r,CUSTOMER).at(-1).messages[0].text; assert.match(again,/期限已延長[\s\S]*12\/21 20:00/); assert.doesNotMatch(again,/自動取消/);
 });
 test('digits are refused for a wrong link, bad input, a finished booking or too many tries',()=>{
   const r=runtime(); resend(r); const link=linkOf(r);
