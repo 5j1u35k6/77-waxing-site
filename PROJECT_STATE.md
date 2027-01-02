@@ -172,6 +172,12 @@
 - 網站自有共用模組與入口使用同一載入版本 `20261026-audit1`，避免不同網址版本重複掛載同一模組。
 - 新增檢查：`static-integrity.cjs`、`public-bug-regression.cjs`、`admin-bug-regression.cjs`、`admin-auth-regression.cjs`、`backend-bug-regression.cjs`、`notify-auth-regression.cjs`、`shop-bug-regression.cjs`、`customer-insights-notes.cjs`、`customer-insights-browser.cjs`。商店檢查可用 `--unit-only` 執行純資料測試；完整測試另含獨立瀏覽器，不使用真實訂單。
 
+## 2027-01-02 顧客自填匯款後五碼
+
+- LINE 定金通知最後一則是「我已匯款，填後五碼」按鈕，打開 `/deposit/paid/?b=預約&k=簽章`，不用登入。簽章密鑰是指令碼屬性 `DEPOSIT_REPORT_SECRET`（第一次使用時自動產生，換掉會讓已傳出的按鈕失效）。
+- 填完寫入 `transferLast5` 與 `transferReportedAtMs`，並用附「已收到定金／取消預約」按鈕的卡片通知店家。有 `transferReportedAtMs` 的預約逾期不自動取消，等店家核對；店家自己在後台填後五碼不算。
+- 測試：`line-webhook-regression.cjs`、`deposit-report-browser.cjs`。
+
 ## 77select 商店（已獨立）
 
 - 77select 商店前台、商店後台、肌膚小測驗與前台產生工具都已搬到 `5j1u35k6/77select` repo（網址 `https://77select.win/`），規則寫在那邊的 `PROJECT_STATE.md`。本 repo 的 `shop/` 只剩三個轉址頁（首頁、後台、隱私說明）。

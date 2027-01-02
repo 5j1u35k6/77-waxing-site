@@ -48,6 +48,13 @@ for(const [k,b] of Object.entries(rows))if(k.startsWith('bookings/'))rows['avail
     // 延長後其他欄位照樣能儲存，期限不會被改回去。
     await page.locator('[data-editor-transfer]').fill('12345');await page.locator('[data-editor-save]').click();await page.locator('[data-booking-editor-modal]').waitFor({state:'hidden'});
     assert.deepEqual(await page.evaluate(()=>{const b=window.mockRows['bookings/owe'];return [b.transferLast5,b.depositDueAtMs];}),['12345',due+4*HOUR]);
+    // 視窗開著時顧客剛好填了後五碼：儲存其他欄位不會蓋掉；之後面板說明不會自動取消。
+    await open('owe');await page.evaluate(()=>Object.assign(window.mockRows['bookings/owe'],{transferLast5:'67890',transferReportedAtMs:1}));
+    await page.locator('[data-editor-save]').click();await page.locator('[data-booking-editor-modal]').waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>window.mockRows['bookings/owe'].transferLast5),'67890');
+    await open('owe');assert.match(await page.locator('.editor-deposit').innerText(),/核對前系統不會自動取消/);
+    await page.locator('[data-editor-transfer]').fill('');await page.locator('[data-editor-save]').click();await page.locator('[data-booking-editor-modal]').waitFor({state:'hidden'});
+    assert.deepEqual(await page.evaluate(()=>{const b=window.mockRows['bookings/owe'];return [b.transferLast5,b.transferReportedAtMs];}),[null,null],'clearing the digits restarts the deadline');
     // 視窗開著時已被自動取消：不能延長。
     await open('owe');await page.evaluate(()=>{window.mockRows['bookings/owe'].status='cancelled';});
     await page.locator('[data-deposit-extend]').click();await note.getByText('剛剛有變更').waitFor();assert.equal(await dueNow(),due+4*HOUR);

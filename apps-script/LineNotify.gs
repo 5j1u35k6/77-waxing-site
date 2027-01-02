@@ -24,7 +24,7 @@ function lineNotifyBooking_(b, s, dispatchKey, storeKnows) {
     } else if (friend === 'not_friend' && !storeKnows) {
       lineNotifyStore_(`${dispatchKey}:unreached`, lineUnreachedText_(b), token);
     }
-    if (customerUserId && lineCustomerNotice_(dispatchKey, customerUserId, text, token, depositQrImageMessages_(b), friend)) sent = true;
+    if (customerUserId && lineCustomerNotice_(dispatchKey, customerUserId, text, token, depositNoticeMessages_(b), friend)) sent = true;
   } catch (error) {
     console.error(JSON.stringify({ event:'line_notify_error', status:b && b.status, message:String(error && error.message || error) }));
   }
@@ -92,7 +92,7 @@ function lineFollowCatchUp_(userId, token) {
   open.forEach(b => {
     // 手動新增的預約在綁定時用另一個 key 通知過。
     if (props.getProperty(`sent:${b.id}:claimed:${uid}:recipient:line-customer`) === '1') return;
-    if (lineCustomerNotice_(dispatchKey_(b.id, b.status, b.depositAmount), userId, lineCustomerText_(b, settings), token, depositQrImageMessages_(b), 'ready')) sent++;
+    if (lineCustomerNotice_(dispatchKey_(b.id, b.status, b.depositAmount), userId, lineCustomerText_(b, settings), token, depositNoticeMessages_(b), 'ready')) sent++;
   });
   console.log(JSON.stringify({ event:'line_follow_catch_up', open:open.length, sent }));
   return sent;

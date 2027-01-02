@@ -3,8 +3,8 @@ import { collection, doc, getDoc, getDocs, getFirestore, query, runTransaction, 
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { appointmentStartMs } from "./deposit-rules.js?v=20261209-3";
-import { depositPanelMarkup, mountDepositPanel } from "./admin-deposit-panel.js?v=20270102-deposit";
-import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=20261209-3";
+import { depositPanelMarkup, mountDepositPanel } from "./admin-deposit-panel.js?v=20270102-report";
+import { readBookingExtras, validTransferLast5 } from "./booking-extras.js?v=20270102-report";
 import { extraTimesOf, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-start";
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const addMinutes=(time,amount)=>{const [h,m]=String(time).split(':').map(Number);const total=h*60+m+amount;return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`};
@@ -63,7 +63,11 @@ async function saveBookingEdit(firestore,id,original,{startTime,slots,serviceNam
     locks.filter(lock=>!keep.has(lock.ref.id)).forEach(lock=>tx.delete(lock.ref));
     const lockState=fresh.status==='pending_confirmation'?'held':'confirmed';
     added.forEach(slot=>tx.set(slot.ref,{bookingId:id,date,time:slot.time,state:lockState,createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
-    const update={serviceName,preferredTime:startTime,durationMinutes,actualDurationMinutes:durationMinutes,bufferMinutes:reservedMinutes-durationMinutes,lockTimes,lockIds,slotEnd:addMinutes(startTime,reservedMinutes),transferLast5:transferLast5||null,updatedAt:serverTimestamp()};
+    // 視窗開著時顧客剛好填了後五碼：店家沒動這一格，就保留顧客填的。
+    const nextLast5=transferLast5===readBookingExtras(original).transferLast5&&fresh.transferLast5?fresh.transferLast5:transferLast5||null;
+    const update={serviceName,preferredTime:startTime,durationMinutes,actualDurationMinutes:durationMinutes,bufferMinutes:reservedMinutes-durationMinutes,lockTimes,lockIds,slotEnd:addMinutes(startTime,reservedMinutes),transferLast5:nextLast5,updatedAt:serverTimestamp()};
+    // 店家清空後五碼：等顧客重新填，期限照常計算。
+    if(!nextLast5&&fresh.transferReportedAtMs)update.transferReportedAtMs=null;
     // 定金期限不能晚於新的開始時間。
     const startMs=appointmentStartMs(date,startTime);
     if(fresh.status==='pending_payment'&&startMs>Date.now()&&Number(fresh.depositDueAtMs)>startMs)update.depositDueAtMs=startMs;

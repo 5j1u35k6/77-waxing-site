@@ -10,6 +10,9 @@ const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&
 
 export const validTransferLast5 = (value) => /^\d{5}$/.test(String(value || ""));
 
+// 顧客按定金通知的「我已匯款，填後五碼」填過了（apps-script/DepositTimeout.gs 寫入），系統不會自動取消。
+export const transferReported = (row) => Number(row?.transferReportedAtMs) > 0;
+
 // 例假高風險期：上次例假日（D）的前 5 天到後 5 天，共 11 天（店家 2026-12-22）。
 export const PERIOD_RISK_DAYS = 5;
 export const PREGNANCY_MAX_WEEKS = 42;
@@ -81,6 +84,7 @@ export function bookingExtrasMarkup(row) {
   if (extras.noPeriod) chips.push(`<span class="booking-extra-chip">目前沒有例假</span>`);
   // 依目前的預約日計算，店家改期後會跟著更新。
   if (inPeriodRisk(extras.lastPeriod, row.preferredDate)) chips.push(`<span class="booking-extra-chip warn">例假高風險期${extras.tamponConfirmed ? "（會用棉條）" : ""}</span>`);
-  if (row.status === "pending_payment" && Number.isFinite(row.depositDueAtMs)) chips.push(`<span class="booking-extra-chip warn">定金期限 ${esc(formatTaipei(row.depositDueAtMs))}</span>`);
+  if (row.status === "pending_payment" && transferReported(row)) chips.push(`<span class="booking-extra-chip warn">顧客已匯款，待核對</span>`);
+  else if (row.status === "pending_payment" && Number.isFinite(row.depositDueAtMs)) chips.push(`<span class="booking-extra-chip warn">定金期限 ${esc(formatTaipei(row.depositDueAtMs))}</span>`);
   return chips.length ? `<div class="booking-extras">${chips.join("")}</div>` : "";
 }

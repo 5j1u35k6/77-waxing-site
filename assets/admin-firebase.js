@@ -20,7 +20,7 @@ import { firebaseConfig, firebaseConfigured } from "./firebase-config.js?v=20261
 import { readBookingLocks } from "./admin-booking-locks.js?v=20261026-audit1";
 import { consumeAdminLineCallback, startAdminLineLogin } from "./admin-line-login.js?v=20261209-line";
 import { ACCESS_NOTICE, adminAccess, mountAdminLogin, mountAdminSetup } from "./admin-accounts.js?v=20261231-account";
-import { bookingExtrasMarkup } from "./booking-extras.js?v=20261209-3";
+import { bookingExtrasMarkup } from "./booking-extras.js?v=20270102-report";
 import { DEPOSIT_AMOUNT, depositDueAtMs, validDepositAmount } from "./deposit-rules.js?v=20261209-3";
 import { annotateVisitTypes, visitTypeLabel } from "./customer-visit.js?v=20261209-visit";
 

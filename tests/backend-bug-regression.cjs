@@ -12,7 +12,7 @@ function runtime() {
   const c = vm.createContext({console:{log(){},info(){},warn(){},error(){}},Date,Math,JSON,Set,
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
     LockService:{getScriptLock:()=>({tryLock(){if(locked)return false;locked=true;return true},releaseLock(){locked=false}})},
-    Utilities:{getUuid:()=>Math.random().toString(36),formatDate:(d)=>new Date(d.getTime()+8*3600000).toISOString().slice(5,16).replace('T',' ')},
+    Utilities:{computeHmacSha256Signature:(v,k)=>[...require('node:crypto').createHmac('sha256',k).update(v).digest()].map(b=>b>127?b-256:b),getUuid:()=>Math.random().toString(36),formatDate:(d)=>new Date(d.getTime()+8*3600000).toISOString().slice(5,16).replace('T',' ')},
     UrlFetchApp:{fetch:(url,options)=>{const body=JSON.parse(options.payload);pushes.push({to:body.to,text:body.messages[0].text||body.messages[0].altText||'',messages:body.messages});return {getResponseCode:()=>c.__pushCode||200,getContentText:()=>''};}}
   });
   vm.runInContext(fs.readFileSync(path.join(root,'apps-script/Code.gs'),'utf8'),c);
