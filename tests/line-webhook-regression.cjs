@@ -12,14 +12,14 @@ const STORE='U'+'a'.repeat(32), CUSTOMER='U'+'b'.repeat(32), STRANGER='U'+'d'.re
 const booking={id:'b1',status:'confirmed',ownerUid:'line_'+CUSTOMER,customerName:'小美',customerPhone:'0912',preferredDate:'2026-12-22',preferredTime:'16:00',durationMinutes:60,serviceName:'腋下'};
 const r_commits=[];
 function runtime(){
-  const props=new Map([['LINE_CHANNEL_ACCESS_TOKEN','t'],['LINE_STORE_USER_ID',STORE]]), cache=new Map(), docs=new Map([['bookings/b1',{...booking}]]), calls=[];
+  const props=new Map([['LINE_CHANNEL_ACCESS_TOKEN','t'],['LINE_STORE_USER_ID',STORE]]), cache=new Map(), docs=new Map([['bookings/b1',{...booking}]]), calls=[], blocked=new Set();
   let nextId=100;
   const c=vm.createContext({console:process.env.DEBUG?console:{log(){},info(){},warn(){},error(){}},Date:FakeDate,Math,JSON,Set,encodeURIComponent,decodeURIComponent,
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
     LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
     CacheService:{getScriptCache:()=>({get:k=>cache.has(k)?cache.get(k):null,put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},
     Utilities:{getUuid:()=>Math.random().toString(36).slice(2),formatDate:(d,_tz,f)=>{const t=new Date(d.getTime()+8*3600000),p=n=>String(n).padStart(2,'0');return f.replace('yyyy',t.getUTCFullYear()).replace('MM',p(t.getUTCMonth()+1)).replace('dd',p(t.getUTCDate())).replace('HH',p(t.getUTCHours())).replace('mm',p(t.getUTCMinutes())).replace(/^H$/,String(t.getUTCHours())).replace('M/d',`${t.getUTCMonth()+1}/${t.getUTCDate()}`);}},
-    UrlFetchApp:{fetch:(url,o)=>{const body=o.payload?JSON.parse(o.payload):{};calls.push({url,body});const sent=(body.messages||[]).map(()=>({id:String(nextId++)}));return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sentMessages:sent})};}},
+    UrlFetchApp:{fetch:(url,o)=>{if(url.includes('/bot/profile/'))return {getResponseCode:()=>blocked.has(url.split('/').pop())?404:200,getContentText:()=>'{}'};const body=o.payload?JSON.parse(o.payload):{};calls.push({url,body});const sent=(body.messages||[]).map(()=>({id:String(nextId++)}));return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sentMessages:sent})};}},
   });
   for(const f of ['IdentityLink.gs','Code.gs','LineNotify.gs','LineReminder.gs','ServiceCare.gs','LineAftercare.gs','LineWebhook.gs','LineStoreActions.gs','ShopStoreActions.gs','DepositTimeout.gs']) vm.runInContext(fs.readFileSync(path.join(root,'apps-script',f),'utf8'),c);
   c.json_=x=>x; c.lineAdminUserIds_=()=>[];
@@ -43,7 +43,7 @@ function runtime(){
   const pushes=()=>calls.filter(x=>x.url.endsWith('/push')).map(x=>x.body);
   const replies=()=>calls.filter(x=>x.url.endsWith('/reply')).map(x=>x.body);
   const hook=ev=>c.doPost({postData:{contents:JSON.stringify({destination:'x',events:[{webhookEventId:String(Math.random()),replyToken:'r',source:{type:'user',userId:ev.from},...ev}]})}});
-  return {c,docs,calls,pushes,replies,hook,commits:r_commits};
+  return {c,docs,props,blocked,calls,pushes,replies,hook,commits:r_commits};
 }
 test('day-before reminder: customer gets two buttons, staff get the booking',()=>{
   const r=runtime(); r.c.sendTomorrowLineReminders();
@@ -129,6 +129,52 @@ test('no 1-hour card when the day-before reminder was already sent',()=>{
   r.c.sendTomorrowLineReminders(); const before=r.pushes().length;
   NOW=Date.UTC(2026,11,22,7,5);
   try { r.c.sendSoonLineReminders(); assert.equal(r.pushes().length,before); } finally { NOW=realNow; }
+});
+// ---------- 沒加官方帳號好友（LINE 對沒加好友的人推播也回 200） ----------
+const created=(r,row=pending)=>{r.docs.set('bookings/b1',{...row});r.docs.set('availabilityLocks/L1',{bookingId:'b1',state:'held'});r.c.fetchDocs_=()=>[{...r.docs.get('bookings/b1')},{}];return r.c.handleBookingPost_({bookingId:'b1',idToken:'x'});};
+const toOf=(r,to)=>r.pushes().filter(p=>p.to===to);
+test('non-friend books: store card warns, customer is not recorded as told, adding friend later delivers it once',()=>{
+  const r=runtime(); r.blocked.add(CUSTOMER); created(r);
+  assert.equal(toOf(r,CUSTOMER).length,0); assert.match(JSON.stringify(toOf(r,STORE)[0]),/顧客還沒加官方帳號好友/);
+  assert.equal(r.props.get('sent:b1:created:recipient:line-customer'),undefined);
+  r.blocked.clear(); r.c.getIdentityLink_=()=>null;
+  r.hook({type:'follow',from:CUSTOMER}); r.hook({type:'follow',from:CUSTOMER});
+  assert.equal(toOf(r,CUSTOMER).length,1); assert.match(toOf(r,CUSTOMER)[0].messages[0].text,/已收到你的預約需求/); assert.equal(toOf(r,STORE).length,1);
+});
+test('friend books: no warning, follow event sends nothing again',()=>{
+  const r=runtime(); created(r); r.c.getIdentityLink_=()=>null; r.hook({type:'follow',from:CUSTOMER});
+  assert.equal(toOf(r,CUSTOMER).length,1); assert.doesNotMatch(JSON.stringify(toOf(r,STORE)),/沒加官方帳號/);
+});
+test('follow skips past, cancelled and already-claimed bookings',()=>{
+  for(const row of [{status:'cancelled',rejectionReasonCode:'conflict'},{preferredDate:'2026-12-20'},{status:'completed'}]){const r=runtime();r.docs.set('bookings/b1',{...booking,...row});r.c.getIdentityLink_=()=>null;r.hook({type:'follow',from:CUSTOMER});assert.equal(r.pushes().length,0);}
+  const r=runtime();r.props.set('sent:b1:claimed:'+booking.ownerUid+':recipient:line-customer','1');r.c.getIdentityLink_=()=>null;r.hook({type:'follow',from:CUSTOMER});assert.equal(r.pushes().length,0);
+});
+test('deposit asked on the LINE card of a non-friend says so, and the deposit notice is delivered after adding friend',()=>{
+  const r=runtime(); withPending(r); r.blocked.add(CUSTOMER);
+  r.hook({type:'postback',from:STORE,postback:{data:'a=store&do=deposit&b=b1'}});
+  assert.match(JSON.stringify(r.replies()[0]),/顧客沒有收到定金通知[\s\S]*自行聯絡付款/); assert.equal(r.pushes().length,0);
+  r.blocked.clear(); r.c.getIdentityLink_=()=>null; r.hook({type:'follow',from:CUSTOMER});
+  assert.match(toOf(r,CUSTOMER)[0].messages[0].text,/請完成定金付款/);
+});
+test('an open admin tab already sending the same notice is not reported as unreached',()=>{
+  const r=runtime(); withPending(r); r.props.set('sent:b1:pending_payment:recipient:line-customer','sending:'+NOW);
+  r.hook({type:'postback',from:STORE,postback:{data:'a=store&do=deposit&b=b1'}});
+  assert.match(JSON.stringify(r.replies()[0]),/已通知顧客付定金 ✓/);
+});
+test('status changed in the admin site for a non-friend: store is told once',()=>{
+  const r=runtime(); r.blocked.add(CUSTOMER); created(r,booking); created(r,booking);
+  assert.equal(toOf(r,CUSTOMER).length,0); assert.equal(toOf(r,STORE).length,1); assert.match(toOf(r,STORE)[0].messages[0].text,/沒有收到「預約已確認」通知/);
+});
+test('day-before reminder tells staff when the customer could not get it; LINE outage still pushes',()=>{
+  const r=runtime(); r.blocked.add(CUSTOMER); r.c.sendTomorrowLineReminders();
+  assert.equal(toOf(r,CUSTOMER).length,0); assert.match(toOf(r,STORE)[0].messages[0].text,/顧客沒有收到提醒/);
+  const q=runtime(); q.c.lineFriendState_=()=>'unknown'; q.c.sendTomorrowLineReminders(); assert.equal(toOf(q,CUSTOMER).length,1);
+});
+test('friend check answers only for the signed-in member',()=>{
+  const r=runtime(); r.blocked.add(CUSTOMER); r.c.firebaseLookupUser_=t=>{if(!t)throw Error('firebase_token_missing');return {uid:t};};
+  const ask=(idToken,extra)=>r.c.doPost({postData:{contents:JSON.stringify({action:'line_friend_check',idToken,...extra})}});
+  assert.equal(ask(booking.ownerUid).state,'not_friend'); assert.equal(ask('line_'+STORE,{uid:booking.ownerUid}).state,'ready');
+  assert.equal(ask('visitor').state,'no_line'); assert.equal(ask('').ok,false); assert.equal(r.pushes().length,0);
 });
 // ---------- 熱蠟施作後的關心與去角質提醒 ----------
 const waxed={...booking,status:'completed',serviceName:'女性熱蠟｜腋下'};

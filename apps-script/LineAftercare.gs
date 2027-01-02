@@ -72,7 +72,7 @@ function lineCompletedByCustomer_(treated, kinds) {
 // 用顧客＋施作日去重：重跑、或同一天有多筆預約，同一種提醒都只送一張。
 function lineAftercarePush_(to, b, kind, message, token, dryRun) {
   if (dryRun) { console.log(`[測試] ${b.customerName || '未命名'}（${b.preferredDate} 施作）\n${message.contents.body.contents[1].text}`); return 0; }
-  return lineNotice_(`sent:aftercare:${to}:${b.preferredDate}:${kind}`, 'line-customer', to, message, token) ? 1 : 0;
+  return lineCustomerNotice_(`sent:aftercare:${to}:${b.preferredDate}:${kind}`, to, message, token) ? 1 : 0;
 }
 
 function lineAftercareSend_(treated, kind, buildMessage, token, dryRun) {

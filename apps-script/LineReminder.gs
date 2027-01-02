@@ -51,7 +51,7 @@ function sendSoonLineReminders() {
       const to = lineCustomerUserId_(b);
       if (!to) return;
       // 跟前一天提醒用同一個去重 key：前一天送過就不會再送。
-      if (lineNotice_(lineReminderKey_(b, b.preferredDate), 'line-customer', to, lineReminderMessage_(b, true), token)) sent++;
+      if (lineCustomerNotice_(lineReminderKey_(b, b.preferredDate), to, lineReminderMessage_(b, true), token)) sent++;
     });
   if (sent) console.log(JSON.stringify({ event:'line_soon_reminder_result', date, sent }));
   return { sent };
@@ -71,6 +71,7 @@ function lineReminderRun_(dryRun) {
   const date = Utilities.formatDate(new Date(Date.now() + 24 * 60 * 60 * 1000), 'Asia/Taipei', 'yyyy-MM-dd');
   const bookings = identityAdminQuery_('bookings', 'preferredDate', date)
     .filter(b => String(b.status || '') === 'confirmed');
+  const props = PropertiesService.getScriptProperties();
   let sent = 0;
   let skipped = 0;
   bookings.forEach(b => {
@@ -78,30 +79,30 @@ function lineReminderRun_(dryRun) {
     if (!to) { skipped++; console.log(JSON.stringify({ event:'line_reminder_no_line', bookingId:b.id, date })); return; }
     const text = lineReminderText_(b);
     if (dryRun) { console.log(`[測試] ${b.customerName || '未命名'} ${b.preferredTime || ''}\n${text}`); return; }
-    if (lineNotice_(lineReminderKey_(b, date), 'line-customer', to, lineReminderMessage_(b), token)) sent++;
+    if (lineCustomerNotice_(lineReminderKey_(b, date), to, lineReminderMessage_(b), token)) sent++;
   });
-  const staffSent = lineStaffReminderRun_(bookings, date, token, dryRun);
+  const staffSent = lineStaffReminderRun_(bookings, date, token, dryRun, b => props.getProperty(`${lineReminderKey_(b, date)}:recipient:line-customer`) === '1');
   console.log(JSON.stringify({ event:'line_reminder_result', date, confirmed:bookings.length, sent, skipped, staffSent, dryRun:Boolean(dryRun) }));
   return { sent, skipped, staffSent };
 }
 
 // 員工提醒：每筆預約一則文字訊息，一次推播最多 5 則（LINE 以「一次推播」計算則數）。
-function lineStaffReminderRun_(bookings, date, token, dryRun) {
+function lineStaffReminderRun_(bookings, date, token, dryRun, reached) {
   const rows = bookings.slice().sort((a, b) => String(a.preferredTime || '').localeCompare(String(b.preferredTime || '')));
   if (!rows.length) return 0;
-  if (dryRun) { rows.forEach(b => console.log(`[測試・員工] ${lineStaffReminderText_(b)}`)); return 0; }
+  if (dryRun) { rows.forEach(b => console.log(`[測試・員工] ${lineStaffReminderText_(b, true)}`)); return 0; }
   let sent = 0;
   for (let i = 0; i < rows.length; i += 5) {
     const chunk = rows.slice(i, i + 5);
     const key = `sent:staff-reminder:${date}:${chunk.map(b => b.id).join(',')}`;
-    if (lineNotifyStore_(key, chunk.map(b => ({ type:'text', text:lineStaffReminderText_(b) })), token)) sent++;
+    if (lineNotifyStore_(key, chunk.map(b => ({ type:'text', text:lineStaffReminderText_(b, reached(b)) })), token)) sent++;
   }
   return sent;
 }
 
-function lineStaffReminderText_(b) {
+function lineStaffReminderText_(b, reached) {
   const hasLine = Boolean(lineCustomerUserId_(b));
-  return `明天的預約\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n${hasLine ? '顧客已收到提醒，按下按鈕後會再通知你。' : '這位顧客沒有綁定 LINE，收不到提醒，請直接聯絡。'}`;
+  return `明天的預約\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n${hasLine ? (reached ? '顧客已收到提醒，按下按鈕後會再通知你。' : '⚠️ 顧客沒有收到提醒（可能沒加官方帳號好友），請直接聯絡。') : '這位顧客沒有綁定 LINE，收不到提醒，請直接聯絡。'}`;
 }
 
 function lineReminderMessage_(b, today) {

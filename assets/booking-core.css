@@ -27,3 +27,9 @@ fieldset.booking-intake-question,.booking-intake-question[data-intake-question="
 .booking .booking-intake-checks label{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid rgba(67,52,42,.14);border-radius:12px;background:#fff;cursor:pointer}
 .booking .booking-intake-checks input{flex:none;width:18px;height:18px;min-height:0;margin:0}
 .booking-intake-course{margin:10px 0 0;font-size:14px}
+
+/* 還沒加 LINE 官方帳號好友的提醒 */
+.booking .booking-line-friend{border:2px solid #b3261e!important;background:#fff6f3}
+.booking .booking-line-friend b{color:#8f1f18}
+.booking .booking-line-friend .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:12px;background:#06c755;border-color:#06c755;color:#fff;font-weight:700}
+.success .booking-line-friend{max-width:520px;margin:18px auto;text-align:center}
