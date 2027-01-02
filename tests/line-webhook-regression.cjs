@@ -18,7 +18,7 @@ function runtime(){
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},
     LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
     CacheService:{getScriptCache:()=>({get:k=>cache.has(k)?cache.get(k):null,put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},
-    Utilities:{getUuid:()=>Math.random().toString(36).slice(2),formatDate:(d,_tz,f)=>{const t=new Date(d.getTime()+8*3600000),p=n=>String(n).padStart(2,'0');return f.replace('yyyy',t.getUTCFullYear()).replace('MM',p(t.getUTCMonth()+1)).replace('dd',p(t.getUTCDate())).replace('HH',p(t.getUTCHours())).replace('mm',p(t.getUTCMinutes())).replace(/^H$/,String(t.getUTCHours())).replace('M/d',`${t.getUTCMonth()+1}/${t.getUTCDate()}`);}},
+    Utilities:{computeHmacSha256Signature:(v,k)=>[...require('node:crypto').createHmac('sha256',k).update(v).digest()].map(b=>b>127?b-256:b),getUuid:()=>Math.random().toString(36).slice(2),formatDate:(d,_tz,f)=>{const t=new Date(d.getTime()+8*3600000),p=n=>String(n).padStart(2,'0');return f.replace('yyyy',t.getUTCFullYear()).replace('MM',p(t.getUTCMonth()+1)).replace('dd',p(t.getUTCDate())).replace('HH',p(t.getUTCHours())).replace('mm',p(t.getUTCMinutes())).replace(/^H$/,String(t.getUTCHours())).replace('M/d',`${t.getUTCMonth()+1}/${t.getUTCDate()}`);}},
     UrlFetchApp:{fetch:(url,o)=>{if(url.includes('/bot/profile/'))return {getResponseCode:()=>blocked.has(url.split('/').pop())?404:200,getContentText:()=>'{}'};const body=o.payload?JSON.parse(o.payload):{};calls.push({url,body});const sent=(body.messages||[]).map(()=>({id:String(nextId++)}));return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sentMessages:sent})};}},
   });
   for(const f of ['IdentityLink.gs','Code.gs','LineNotify.gs','LineReminder.gs','ServiceCare.gs','LineAftercare.gs','LineWebhook.gs','LineStoreActions.gs','ShopStoreActions.gs','DepositTimeout.gs']) vm.runInContext(fs.readFileSync(path.join(root,'apps-script',f),'utf8'),c);
@@ -37,7 +37,7 @@ function runtime(){
       r_commits.push(writes);return {getResponseCode:()=>200,getContentText:()=>'{}'};}
     const [path,query='']=rel.slice(1).split('?');const k=path.split('/').map(decodeURIComponent).join('/');const cur=docs.get(k);
     if(o.method==='get')return {getResponseCode:()=>cur?200:404,getContentText:()=>JSON.stringify({name:'projects/p/databases/(default)/documents/'+k,updateTime:ver(k),createTime:'2026-12-20T02:00:00Z',fields:c.identityEncodeValue_(cur).mapValue.fields})};
-    const m=query.match(/currentDocument\.updateTime=([^&]+)/);if(m&&decodeURIComponent(m[1])!==ver(k))return {getResponseCode:()=>409};
+    const m=query.match(/currentDocument\.updateTime=([^&]+)/);if(m&&decodeURIComponent(m[1])!==ver(k))return {getResponseCode:()=>409,getContentText:()=>''};
     docs.set(k,{...cur,...c.identityDecodeMap_(JSON.parse(o.payload).fields)});bump(k);return {getResponseCode:()=>200};};
   c.identityAdminQuery_=(col,field,value)=>col==='bookings'&&(value===booking.ownerUid||value===booking.preferredDate)?[{...docs.get('bookings/b1')}]:[];
   const pushes=()=>calls.filter(x=>x.url.endsWith('/push')).map(x=>x.body);
@@ -198,6 +198,37 @@ test('a resend LINE rejects can be retried at once; a resent notice is not repea
   assert.equal(resend(r).code,'sent'); r.c.getIdentityLink_=()=>null; r.hook({type:'follow',from:CUSTOMER}); assert.equal(r.pushes().length,1);
   const q=runtime(), check=q.c.lineFriendState_; q.c.lineFriendState_=()=>'unknown'; assert.equal(resend(q).code,'sent_unverified'); q.c.lineFriendState_=check;
   q.c.getIdentityLink_=()=>null; q.hook({type:'follow',from:CUSTOMER}); assert.equal(q.pushes().length,2,'not sure it arrived, so adding the account still delivers it');
+});
+// ---------- 顧客填匯款後五碼 ----------
+const post=(r,body)=>r.c.doPost({postData:{contents:JSON.stringify(body)}});
+const linkOf=r=>{const url=new URL(r.pushes().find(p=>p.to===CUSTOMER).messages.at(-1).contents.footer.contents[0].action.uri);return {url,bookingId:url.searchParams.get('b'),key:url.searchParams.get('k')};};
+const report=(r,last5,link=linkOf(r))=>post(r,{action:'deposit_report',bookingId:link.bookingId,key:link.key,last5});
+test('deposit notice ends with a button whose link saves the digits and tells the store once',()=>{
+  const r=runtime(); resend(r); const link=linkOf(r);
+  assert.deepEqual(r.pushes()[0].messages.map(m=>m.type),['text','image','flex']); assert.match(r.pushes()[0].messages[0].text,/我已匯款，填後五碼/); assert.doesNotMatch(r.pushes()[0].messages[0].text,/回覆帳號後五碼/);
+  assert.equal(link.url.origin+link.url.pathname,'https://77studio.win/deposit/paid/'); assert.match(link.key,/^[0-9a-f]{32}$/);
+  const view=post(r,{action:'deposit_report_preview',bookingId:'b1',key:link.key});
+  assert.equal(view.state,'open'); assert.equal(view.booking.last5,''); assert.doesNotMatch(JSON.stringify(view),/小美|09\d{8}/);
+  assert.equal(report(r,'54321').booking.last5,'54321'); report(r,'54321');
+  const saved=r.docs.get('bookings/b1'); assert.equal(saved.transferLast5,'54321'); assert.equal(saved.transferReportedAtMs,NOW); assert.equal(saved.status,'pending_payment');
+  assert.equal(toOf(r,STORE).length,1); const card=JSON.stringify(toOf(r,STORE)[0]); assert.match(card,/後五碼 54321/); assert.match(card,/a=store&do=paid&b=b1/);
+  report(r,'11111'); assert.equal(toOf(r,STORE).length,2,'a corrected number is sent again');
+  const before=NOW; NOW+=60000; report(r,'54321'); NOW=before; assert.match(JSON.stringify(toOf(r,STORE).at(-1)),/後五碼 54321/,'changing back is sent too'); assert.equal(toOf(r,STORE).length,3);
+  resend(r,{...r.docs.get('bookings/b1'),depositDueAtMs:Date.UTC(2026,11,21,12)},{extended:true}); const again=toOf(r,CUSTOMER).at(-1).messages[0].text; assert.match(again,/期限已延長[\s\S]*12\/21 20:00/); assert.doesNotMatch(again,/自動取消/);
+});
+test('digits are refused for a wrong link, bad input, a finished booking or too many tries',()=>{
+  const r=runtime(); resend(r); const link=linkOf(r);
+  for(const bad of [{...link,key:'0'.repeat(32)},{...link,key:''},{...link,bookingId:'b2'},{...link,bookingId:'../admins/boss'}]) assert.equal(report(r,'12345',bad).code,'link_invalid');
+  for(const bad of ['','1234','123456','12a45']) assert.equal(report(r,bad,link).code,'last5_invalid');
+  for(const [row,state] of [[{status:'cancelled'},'cancelled'],[{status:'confirmed',paymentStatus:'paid'},'paid'],[{status:'completed'},'closed']]){r.docs.set('bookings/b1',{...owing,...row});assert.equal(report(r,'12345',link).state,state);}
+  assert.equal(r.docs.get('bookings/b1').transferLast5,undefined); assert.equal(toOf(r,STORE).length,0);
+  r.docs.set('bookings/b1',{...owing}); let last; for(let i=0;i<12;i++)last=report(r,'12345',link); assert.equal(last.code,'too_many');
+});
+test('a booking with reported digits is kept past the deadline; without them it is cancelled',()=>{
+  const overdue={...owing,depositDueAtMs:NOW-1}; let r=runtime();
+  const run=row=>{r=runtime();r.docs.set('bookings/b1',row);r.c.identityAdminQueryDocs_=()=>[JSON.parse(r.c.identityAdminFetch_('https://fs.test/documents/bookings/b1',{method:'get'}).getContentText())];return r.c.cancelOverdueDeposits().cancelled;};
+  assert.equal(run({...overdue,transferLast5:'12345'}),1,'digits typed by the store do not stop it'); assert.equal(run({...overdue,transferLast5:'12345',transferReportedAtMs:NOW-60000}),0);
+  assert.equal(r.docs.get('bookings/b1').status,'pending_payment');
 });
 // ---------- 熱蠟施作後的關心與去角質提醒 ----------
 const waxed={...booking,status:'completed',serviceName:'女性熱蠟｜腋下'};

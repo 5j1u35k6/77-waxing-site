@@ -4,6 +4,7 @@ import { getApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.
 import { getAuth } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 import { doc, getDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import { DEPOSIT_AMOUNT, appointmentStartMs, formatTaipei } from "./deposit-rules.js?v=20261209-3";
+import { transferReported } from "./booking-extras.js?v=20270102-report";
 import { DEFAULT_RECORD_ENDPOINT, validRecordEndpoint } from "./customer-record-upload-api.js?v=20261026-audit1";
 
 const LEGACY_ENDPOINT = "https://script.google.com/macros/s/AKfycby1y-oojBtmNsT8T1UPMydCTPkaZIjRss7QvxXkWi2duOs4mKI8p3tbIzvhi2xwd_Zb/exec";
@@ -62,8 +63,8 @@ export function mountDepositPanel(host, firestore, row) {
   let due = currentDue(row);
   const draw = (note = "", failed = false) => {
     const options = extendOptions({ ...row, depositDueAtMs: due });
-    const overdue = due && due <= Date.now();
-    panel.innerHTML = `<b>定金通知與期限</b><p>定金 NT$${amount}，${due ? `付款期限 ${formatTaipei(due)}${overdue ? "（已過，系統隨時會自動取消）" : "，逾期會自動取消預約"}` : "目前沒有設定付款期限"}。</p>
+    const overdue = due && due <= Date.now() && !transferReported(row);
+    panel.innerHTML = `<b>定金通知與期限</b><p>定金 NT$${amount}，${transferReported(row) ? "顧客已填匯款後五碼，核對前系統不會自動取消。收到款項後把上面的「定金」改成「已收定金」" : due ? `付款期限 ${formatTaipei(due)}${overdue ? "（已過，系統隨時會自動取消）" : "，逾期會自動取消預約"}` : "目前沒有設定付款期限"}。</p>
       <div class="editor-deposit-row"><select data-deposit-until aria-label="延長到什麼時候"${options.length ? "" : " disabled"}>${options.map((option) => `<option value="${option.dueAtMs}">${option.label}</option>`).join("") || "<option>已到預約開始時間，不能再延長</option>"}</select><button type="button" data-deposit-extend${options.length ? "" : " disabled"}>延長期限</button></div>
       <label class="editor-deposit-check"><input type="checkbox" data-deposit-tell checked> 延長後用 LINE 告訴顧客新的期限</label>
       <div class="editor-deposit-row"><span>用目前的金額和期限再傳一次付款通知</span><button type="button" data-deposit-resend${overdue ? " disabled" : ""}>補發定金通知</button></div>

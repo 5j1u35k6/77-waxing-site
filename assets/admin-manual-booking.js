@@ -2,7 +2,7 @@
 // 並產生一條專屬連結，由店家自己傳給顧客；顧客用 LINE 登入後，預約就綁到顧客的帳號。
 // 綁定由 apps-script/BookingClaim.gs 處理，顧客看到的是 /claim/。
 import { doc, getDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-import { MAX_SLOTS, durationFor, ensureDb, loadDaySlots, lockIdFor, modal, slotTimes, slotsFor, toSlot, validRange } from "./admin-booking-editor.js?v=20270102-deposit";
+import { MAX_SLOTS, durationFor, ensureDb, loadDaySlots, lockIdFor, modal, slotTimes, slotsFor, toSlot, validRange } from "./admin-booking-editor.js?v=20270102-report";
 import { loadCatalog, publicCatalog } from "./service-catalog-store.js?v=20261209-dur0b";
 import { isTime, lockOverlaps, nearbyLockTimes } from "./slot-overlap.js?v=20261231-start";
 import { DEPOSIT_AMOUNT, validDepositAmount } from "./deposit-rules.js?v=20261209-3";
