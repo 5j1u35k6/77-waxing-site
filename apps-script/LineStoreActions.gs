@@ -19,7 +19,7 @@ const STORE_CANCEL_REASONS = {
 const STORE_STATUS_TEXT = { pending_confirmation:'待確認', pending_payment:'待付款', confirmed:'已確認', cancelled:'已取消', completed:'已完成', no_show:'未到' };
 
 // 新預約時傳給店家的卡片。卡片一律不放後台連結（店家 2026-12-31）。
-function lineStoreBookingCard_(b) {
+function lineStoreBookingCard_(b, friend) {
   return {
     type:'flex',
     altText:`新預約待確認：${b.customerName || '未命名'} ${displayDate_(b.preferredDate)} ${b.preferredTime || ''}`.trim(),
@@ -28,7 +28,7 @@ function lineStoreBookingCard_(b) {
       body:{ type:'box', layout:'vertical', spacing:'md', contents:[
         { type:'text', text:'新預約待確認', weight:'bold', size:'xl' },
         { type:'text', text:lineStoreDetailText_(b), wrap:true, size:'sm' },
-      ] },
+      ].concat(friend === 'not_friend' ? [{ type:'text', text:'⚠️ 顧客還沒加官方帳號好友，收不到 LINE 通知，請自行聯絡。', wrap:true, size:'sm', weight:'bold', color:'#B3261E' }] : []) },
       footer:{ type:'box', layout:'vertical', spacing:'sm', contents:[
         lineStoreButton_(b, 'nodeposit', '確認預約（免定金）', 'primary', '#06C755'),
         lineStoreButton_(b, 'deposit', '確認＋收定金', 'primary', '#8C6A4F'),
@@ -86,15 +86,16 @@ function lineStoreReasonCard_(b) {
   };
 }
 
-function linePaymentCard_(b) {
+function linePaymentCard_(b, notified) {
+  const title = notified ? '已通知顧客付定金' : '顧客沒有收到定金通知';
   return {
     type:'flex',
-    altText:'已通知顧客付定金',
+    altText:title,
     contents:{
       type:'bubble',
       body:{ type:'box', layout:'vertical', spacing:'sm', contents:[
-        { type:'text', text:'已通知顧客付定金 ✓', weight:'bold', size:'lg' },
-        { type:'text', text:`${b.customerName || '未命名'}｜${displayDate_(b.preferredDate)} ${b.preferredTime || ''}\n定金 NT$${b.depositAmount}，期限 ${depositDueText_(b.depositDueAtMs)}\n收到款項後按下方按鈕。`, wrap:true, size:'sm' },
+        { type:'text', text:notified ? `${title} ✓` : `⚠️ ${title}`, weight:'bold', size:'lg', wrap:true },
+        { type:'text', text:`${b.customerName || '未命名'}｜${displayDate_(b.preferredDate)} ${b.preferredTime || ''}\n定金 NT$${b.depositAmount}，期限 ${depositDueText_(b.depositDueAtMs)}\n${notified ? '' : '顧客沒加官方帳號好友或沒綁定 LINE，請自行聯絡付款，逾期會自動取消。\n'}收到款項後按下方按鈕。`, wrap:true, size:'sm' },
       ] },
       footer:{ type:'box', layout:'vertical', spacing:'sm', contents:[
         lineStoreButton_(b, 'paid', '已收到定金', 'primary', '#06C755'),
@@ -131,10 +132,12 @@ function lineStoreActionPostback_(event, userId, data, token) {
   const key = dispatchKey_(b.id, updated.status, updated.depositAmount);
   const props = PropertiesService.getScriptProperties();
   let notified = props.getProperty(key) === '1';
-  if (!notified && lineNotifyBooking_(updated, settings, key)) { props.setProperty(key, '1'); notified = true; }
+  if (!notified && lineNotifyBooking_(updated, settings, key, true)) { props.setProperty(key, '1'); notified = true; }
+  // 後台分頁開著時會同時送同一筆通知；那邊已經送出或正在送，就不能跟店家說顧客沒收到。
+  if (!notified) notified = /^(1$|sending:)/.test(String(props.getProperty(`${key}:recipient:line-customer`) || ''));
   const who = `${updated.customerName || '顧客'}｜${displayDate_(updated.preferredDate)} ${updated.preferredTime || ''}`;
-  const tail = notified ? '已用 LINE 通知顧客。' : '這位顧客沒有綁定 LINE，請自行聯絡。';
-  if (data.do === 'deposit') return lineReply_(event.replyToken, linePaymentCard_(updated), token);
+  const tail = notified ? '已用 LINE 通知顧客。' : '⚠️ 顧客沒有收到 LINE 通知（沒加官方帳號好友或沒綁定 LINE），請自行聯絡。';
+  if (data.do === 'deposit') return lineReply_(event.replyToken, linePaymentCard_(updated, notified), token);
   if (data.do === 'cancel') return lineReply_(event.replyToken, `已取消（${STORE_CANCEL_REASONS[data.r]}）\n${who}\n${tail}`, token);
   return lineReply_(event.replyToken, `已確認 ✓\n${who}\n${tail}`, token);
 }

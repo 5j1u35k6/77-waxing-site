@@ -7,25 +7,94 @@
 const LINE_PUSH_URL = 'https://api.line.me/v2/bot/message/push';
 const LINE_USER_ID_PATTERN = /^U[0-9a-f]{32}$/;
 
-function lineNotifyBooking_(b, s, dispatchKey) {
+// 店家剛在 LINE 卡片上按按鈕時帶 storeKnows=true：回覆裡已經會寫顧客有沒有收到，不再另外推播。
+function lineNotifyBooking_(b, s, dispatchKey, storeKnows) {
   let sent = false;
   try {
     const props = PropertiesService.getScriptProperties();
     const token = String(props.getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
     if (!token) return false;
     const status = String(b.status || '');
-    if (status === 'pending_confirmation') {
-      // 店家收到附按鈕的卡片，可以直接確認／收定金／婉拒（LineStoreActions.gs）。
-      if (lineNotifyStore_(dispatchKey, lineStoreBookingCard_(b), token)) sent = true;
-    }
     const text = lineCustomerText_(b, s);
     const customerUserId = text ? lineCustomerUserId_(b) : '';
-    if (text && customerUserId) {
-      if (lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token, depositQrImageMessages_(b))) sent = true;
+    const friend = customerUserId ? lineFriendState_(customerUserId, token) : 'no_line';
+    if (status === 'pending_confirmation') {
+      // 店家收到附按鈕的卡片，可以直接確認／收定金／婉拒（LineStoreActions.gs）。
+      if (lineNotifyStore_(dispatchKey, lineStoreBookingCard_(b, friend), token)) sent = true;
+    } else if (friend === 'not_friend' && !storeKnows) {
+      lineNotifyStore_(`${dispatchKey}:unreached`, lineUnreachedText_(b), token);
     }
+    if (customerUserId && lineCustomerNotice_(dispatchKey, customerUserId, text, token, depositQrImageMessages_(b), friend)) sent = true;
   } catch (error) {
     console.error(JSON.stringify({ event:'line_notify_error', status:b && b.status, message:String(error && error.message || error) }));
   }
+  return sent;
+}
+
+function lineUnreachedText_(b) {
+  const what = ({ pending_payment:'付定金', confirmed:'預約已確認', cancelled:'預約已取消' })[b.status] || '預約';
+  return `⚠️ 顧客沒有收到「${what}」通知\n\n姓名：${b.customerName || '未命名'}\n手機：${b.customerPhone || '—'}\n${lineBookingLines_(b)}\n\n原因：還沒加官方帳號好友，或已封鎖。請自行聯絡。`;
+}
+
+// 顧客現在收不收得到官方帳號的推播。
+// 對沒加好友或已封鎖的人推播，LINE 一樣回 200 但對方收不到，所以要先用「取得個人資料」確認。
+// ready：收得到；not_friend：沒加好友或已封鎖；unknown：LINE 暫時沒有回應（照常推播）。
+function lineFriendState_(userId, token) {
+  try {
+    const code = UrlFetchApp.fetch(`https://api.line.me/v2/bot/profile/${userId}`, {
+      method:'get', headers:{ Authorization:'Bearer ' + token }, muteHttpExceptions:true,
+    }).getResponseCode();
+    return code === 200 ? 'ready' : code === 404 ? 'not_friend' : 'unknown';
+  } catch (error) {
+    console.warn(JSON.stringify({ event:'line_friend_check_failed', message:String(error && error.message || error).slice(0, 300) }));
+    return 'unknown';
+  }
+}
+
+// 傳給顧客的通知一律走這裡：收不到的人不推播、也不記成已送出，之後加好友時才能補送。
+function lineCustomerNotice_(dispatchKey, to, message, token, extraMessages, knownState) {
+  if ((knownState || lineFriendState_(to, token)) === 'not_friend') {
+    console.warn(JSON.stringify({ event:'line_customer_not_friend', dispatchKey }));
+    return false;
+  }
+  return lineNotice_(dispatchKey, 'line-customer', to, message, token, extraMessages);
+}
+
+// 預約頁用：登入的顧客查自己有沒有加官方帳號好友。只回覆本人的狀態，不接受指定別人。
+function routeLineFriendPost_(payload) {
+  if (String(payload && payload.action || '') !== 'line_friend_check') return null;
+  const reply = { ok:true, service:'line-friend-v1', state:'unknown' };
+  try {
+    const token = String(PropertiesService.getScriptProperties().getProperty('LINE_CHANNEL_ACCESS_TOKEN') || '').trim();
+    const userId = lineCustomerUserId_({ ownerUid:firebaseLookupUser_(String(payload.idToken || '')).uid });
+    if (!userId) reply.state = 'no_line';
+    else if (token) reply.state = lineFriendState_(userId, token);
+  } catch (error) {
+    console.warn(JSON.stringify({ event:'line_friend_rejected', message:String(error && error.message || error).slice(0, 200) }));
+    return json_({ ok:false, service:'line-friend-v1' });
+  }
+  return json_(reply);
+}
+
+// 顧客加好友（或解除封鎖）時，補送之前因為沒加好友而漏掉的預約通知。
+// 只送還沒到的預約目前狀態的那一則；已經送過的靠去重 key 擋掉。
+function lineFollowCatchUp_(userId, token) {
+  const link = getIdentityLink_('line', userId);
+  const uid = String(link && link.canonicalUid || '').trim() || `line_${userId}`;
+  const open = identityAdminQuery_('bookings', 'ownerUid', uid).filter(b => {
+    const start = lineAppointmentStartMs_(b.preferredDate, b.preferredTime);
+    return start && start > Date.now() && ['pending_confirmation', 'pending_payment', 'confirmed'].indexOf(String(b.status || '')) >= 0;
+  });
+  if (!open.length) return 0;
+  const props = PropertiesService.getScriptProperties();
+  const settings = identityAdminGetDoc_('settings', 'general') || {};
+  let sent = 0;
+  open.forEach(b => {
+    // 手動新增的預約在綁定時用另一個 key 通知過。
+    if (props.getProperty(`sent:${b.id}:claimed:${uid}:recipient:line-customer`) === '1') return;
+    if (lineCustomerNotice_(dispatchKey_(b.id, b.status, b.depositAmount), userId, lineCustomerText_(b, settings), token, depositQrImageMessages_(b), 'ready')) sent++;
+  });
+  console.log(JSON.stringify({ event:'line_follow_catch_up', open:open.length, sent }));
   return sent;
 }
 
@@ -229,7 +298,7 @@ function lineNotifyShopOrder_(o, s, dispatchKey, actorUserId) {
     if (!text) return result;
     const delivered = audience => props.getProperty(`${dispatchKey}:recipient:${audience}`) === '1';
     const customerUserId = lineCustomerUserId_(o);
-    if (customerUserId) result.customer = lineNotice_(dispatchKey, 'line-customer', customerUserId, text, token) || delivered('line-customer');
+    if (customerUserId) result.customer = lineCustomerNotice_(dispatchKey, customerUserId, text, token) || delivered('line-customer');
     // 店家收到附按鈕的卡片，可以直接在 LINE 處理訂單（ShopStoreActions.gs）。
     const title = status === 'pending' ? '77select 新訂單' : `77select 訂單${SHOP_STATUS_TEXT[status]}`;
     const card = lineShopOrderCard_(o, title, result.customer ? '' : '⚠️ 顧客沒有收到 LINE 通知，請自行聯絡。');

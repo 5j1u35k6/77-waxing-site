@@ -3,7 +3,8 @@
 // 2. 店家按「新預約」卡片上的按鈕：直接確認／收定金／婉拒（LineStoreActions.gs）。
 // 3. 店家按「77select 新訂單」卡片上的按鈕：接單、處理中、待取貨／出貨、完成、取消（ShopStoreActions.gs）。
 // 4. 顧客按熱蠟隔天的皮膚狀況按鈕：記在預約上，不舒服時通知員工（LineAftercare.gs）。
-// 只處理按鈕。任何人傳給官方帳號的文字訊息，程式都不回覆、不轉傳（arno 2026-12-31），由店家在官方帳號聊天室自行回覆。
+// 5. 顧客加好友：補送之前因為沒加好友而漏掉的預約通知（LineNotify.gs 的 lineFollowCatchUp_）。
+// 只處理按鈕和加好友。任何人傳給官方帳號的文字訊息，程式都不回覆、不轉傳（arno 2026-12-31），由店家在官方帳號聊天室自行回覆。
 // 設定：LINE Developers → Messaging API → Webhook URL 填這個 Apps Script 網頁應用程式的 /exec 網址，並開啟 Use webhook。
 const LINE_REPLY_URL = 'https://api.line.me/v2/bot/message/reply';
 
@@ -36,6 +37,7 @@ function lineWebhookEvent_(event, token) {
   const source = event.source || {};
   const userId = String(source.userId || '');
   if (source.type !== 'user' || !LINE_USER_ID_PATTERN.test(userId)) return;
+  if (event.type === 'follow') { lineFollowCatchUp_(userId, token); return; }
   if (event.type !== 'postback') return;
   const data = lineParseQuery_(event.postback && event.postback.data);
   if (data.a === 'store') return lineStoreActionPostback_(event, userId, data, token);
